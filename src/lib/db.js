@@ -92,6 +92,9 @@ export const autoSave = (gameData) =>
 /** Load the auto-save record (or null if none). */
 export const loadAutoSave = () => databaseGet(AUTOSAVE_ID);
 
+/** Clear the rolling auto-save record (e.g. on New Game). */
+export const clearAutoSave = () => databaseDelete(AUTOSAVE_ID);
+
 /**
  * Save the current game with a user-visible name.
  * Returns the generated id.

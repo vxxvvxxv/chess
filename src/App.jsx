@@ -21,7 +21,7 @@ import { useChessClock, TIME_CONTROLS } from "@/hooks/use-chess-clock";
 import useDarkMode from "@/hooks/use-dark-mode";
 import useEngineCoach from "@/hooks/use-engine-coach";
 import { migrateMoveHistory } from "@/lib/chess-helpers";
-import { autoSave, loadAutoSave } from "@/lib/db";
+import { autoSave, clearAutoSave, loadAutoSave } from "@/lib/db";
 import { getBestMove } from "@/lib/engine";
 import { recordOpeningResult, detectOpening } from "@/lib/opening-stats";
 import { OPENINGS } from "@/lib/openings";
@@ -131,6 +131,7 @@ const App = () => {
   const aiTimeoutReference = useRef(null);
   const [savedGamesOpen, setSavedGamesOpen] = useState(false);
   const autoSaveTimerReference = useRef(null);
+  const hasRestoredAutoSaveReference = useRef(false);
   const [positionSetupOpen, setPositionSetupOpen] = useState(false);
 
   // ── Game report ──────────────────────────────────────────────────────────
@@ -186,6 +187,7 @@ const App = () => {
   });
 
   // ── Engine coach ─────────────────────────────────────────────────────────
+  const autoExplainMoveReference = useRef(null);
   const {
     applyEvalScore,
     updateEvalBar,
@@ -207,6 +209,7 @@ const App = () => {
     setAnalysisProgress,
     setGameReport,
     setGameReportOpen,
+    onAutoExplainMove: (card) => autoExplainMoveReference.current?.(card),
   });
 
   // ── AI board action callbacks (used by Google Gemini agent) ─────────────
@@ -270,6 +273,8 @@ const App = () => {
     evaluateLastMove,
     handleAskAI,
     handleLearnWithAI,
+    handleExplainMoveError,
+    handleExplainOpening,
     tokenStats,
   } = useAiChat({
     gameRef: gameReference,
@@ -285,18 +290,46 @@ const App = () => {
     },
   });
 
+  useEffect(() => {
+    autoExplainMoveReference.current = handleExplainMoveError;
+  }, [handleExplainMoveError]);
+
   // ── Auto-load last auto-save on mount ────────────────────────────────────
   useEffect(() => {
     loadAutoSave()
       .then((saved) => {
-        if (!saved?.pgn || !saved?.moveHistory?.length) return;
+        const hasMoves = Boolean(saved?.moveHistory?.length);
+        const hasMessages = Boolean(saved?.messages?.length);
+        if (!saved || (!hasMoves && !hasMessages)) return;
         // eslint-disable-next-line promise/always-return
         try {
           const game = new Chess();
-          game.loadPgn(saved.pgn);
+          if (saved.pgn) game.loadPgn(saved.pgn);
+          else if (saved.fen) game.load(saved.fen);
           gameReference.current = game;
           setFen(game.fen());
-          setMoveHistory(migrateMoveHistory(saved.moveHistory));
+          setMoveHistory(migrateMoveHistory(saved.moveHistory || []));
+          if (Array.isArray(saved.messages)) {
+            setMessages(saved.messages);
+          }
+          if (saved.evalScore !== undefined) {
+            setEvalScore(saved.evalScore);
+          }
+          if (saved.moveQuality !== undefined) {
+            setMoveQuality(saved.moveQuality);
+          }
+          if (saved.gameReport !== undefined) {
+            setGameReport(saved.gameReport);
+          }
+          if (saved.annotations && typeof saved.annotations === "object") {
+            setAnnotations(saved.annotations);
+          }
+          if (typeof saved.isLiveMode === "boolean") {
+            setIsLiveMode(saved.isLiveMode);
+          }
+          if (saved.coachMode) {
+            setCoachMode(saved.coachMode);
+          }
           if (saved.boardOrientation) {
             setBoardOrientation(saved.boardOrientation);
           }
@@ -313,32 +346,47 @@ const App = () => {
           if (hist.length > 0) {
             const last = hist.at(-1);
             setLastMoveSquares({ from: last.from, to: last.to });
+            setTimeout(() => {
+              const sf = getStockfishEngine();
+              sf.analyze(game.fen(), 10, 1)
+                // eslint-disable-next-line promise/no-nesting
+                .then((result) => applyEvalScore(result, game.fen()))
+                // eslint-disable-next-line promise/no-nesting
+                .catch(() => {});
+            }, 800);
           }
-          setTimeout(() => {
-            const sf = getStockfishEngine();
-            sf.analyze(game.fen(), 10, 1)
-              // eslint-disable-next-line promise/no-nesting
-              .then((result) => applyEvalScore(result, game.fen()))
-              // eslint-disable-next-line promise/no-nesting
-              .catch(() => {});
-          }, 800);
         } catch (error) {
           console.error("Failed to restore auto-save:", error);
         }
       })
-      .catch(console.error);
+      .catch(console.error)
+      .then(() => {
+        hasRestoredAutoSaveReference.current = true;
+        return null;
+      })
+      .catch(() => {
+        hasRestoredAutoSaveReference.current = true;
+      });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // ── Auto-save debounced 500 ms ───────────────────────────────────────────
+  // ── Auto-save debounced 500 ms (board + engine evals + AI chat) ──────────
   useEffect(() => {
-    if (moveHistory.length === 0) return;
+    if (!hasRestoredAutoSaveReference.current) return;
+    if (moveHistory.length === 0 && messages.length === 0) return;
     clearTimeout(autoSaveTimerReference.current);
     autoSaveTimerReference.current = setTimeout(() => {
       autoSave({
         fen: gameReference.current.fen(),
         pgn: gameReference.current.pgn(),
         moveHistory,
+        messages,
+        evalScore,
+        moveQuality,
+        gameReport,
+        annotations,
+        isLiveMode,
+        coachMode,
         opponent,
         difficulty,
         boardOrientation,
@@ -346,7 +394,22 @@ const App = () => {
         name: `Auto-save · ${moveHistory.length} moves`,
       }).catch(console.error);
     }, 500);
-  }, [fen, moveHistory]); // eslint-disable-line react-hooks/exhaustive-deps
+    return () => clearTimeout(autoSaveTimerReference.current);
+  }, [
+    fen,
+    moveHistory,
+    messages,
+    evalScore,
+    moveQuality,
+    gameReport,
+    annotations,
+    isLiveMode,
+    coachMode,
+    opponent,
+    difficulty,
+    boardOrientation,
+    playerColor,
+  ]);
 
   // ── Load a saved game ────────────────────────────────────────────────────
   const handleLoadGame = useCallback(
@@ -360,18 +423,26 @@ const App = () => {
         gameReference.current = game;
         setFen(game.fen());
         setMoveHistory(migrateMoveHistory(saved.moveHistory || []));
-        setMoveQuality(null);
-        setMessages([]);
+        setMoveQuality(saved.moveQuality ?? null);
+        setMessages(Array.isArray(saved.messages) ? saved.messages : []);
         setIsAIThinking(false);
-        setEvalScore(null);
-        setGameReport(null);
+        setEvalScore(saved.evalScore ?? null);
+        setGameReport(saved.gameReport ?? null);
         setIsAnalyzing(false);
         setAnalysisProgress(0);
         setBlunderReviewOpen(false);
         isAnalyzingRef.current = false;
         setPremove(null);
         premoveReference.current = null;
-        setAnnotations({});
+        setAnnotations(
+          saved.annotations && typeof saved.annotations === "object"
+            ? saved.annotations
+            : {},
+        );
+        if (typeof saved.isLiveMode === "boolean") {
+          setIsLiveMode(saved.isLiveMode);
+        }
+        if (saved.coachMode) setCoachMode(saved.coachMode);
         if (saved.boardOrientation) setBoardOrientation(saved.boardOrientation);
         if (saved.opponent) setOpponent(saved.opponent);
         if (saved.difficulty) setDifficulty(saved.difficulty);
@@ -403,12 +474,32 @@ const App = () => {
       fen: gameReference.current.fen(),
       pgn: gameReference.current.pgn(),
       moveHistory,
+      messages,
+      evalScore,
+      moveQuality,
+      gameReport,
+      annotations,
+      isLiveMode,
+      coachMode,
       opponent,
       difficulty,
       boardOrientation,
       playerColor,
     }),
-    [moveHistory, opponent, difficulty, boardOrientation, playerColor],
+    [
+      moveHistory,
+      messages,
+      evalScore,
+      moveQuality,
+      gameReport,
+      annotations,
+      isLiveMode,
+      coachMode,
+      opponent,
+      difficulty,
+      boardOrientation,
+      playerColor,
+    ],
   );
 
   // ── Trigger AI/engine opponent move ──────────────────────────────────────
@@ -652,6 +743,9 @@ const App = () => {
 
       if (viewIndexReference.current !== null) return false;
 
+      const pieceCode =
+        typeof piece === "string" ? piece : piece?.pieceType || "";
+
       // Queue if not player's turn
       if (
         opponent !== "manual" &&
@@ -663,14 +757,19 @@ const App = () => {
           sourcePiece.color === playerColorReference.current[0]
         ) {
           let promotion;
-          if (piece) {
-            const isPawn = piece[1] === "P" || piece[1] === "p";
+          if (pieceCode) {
+            const isPawn = pieceCode[1] === "P" || pieceCode[1] === "p";
             const isLastRank =
-              (piece[0] === "w" && targetSquare[1] === "8") ||
-              (piece[0] === "b" && targetSquare[1] === "1");
+              (pieceCode[0] === "w" && targetSquare[1] === "8") ||
+              (pieceCode[0] === "b" && targetSquare[1] === "1");
             if (isPawn && isLastRank) promotion = "q";
           }
-          const pm = { from: sourceSquare, to: targetSquare, promotion, piece };
+          const pm = {
+            from: sourceSquare,
+            to: targetSquare,
+            promotion,
+            piece: pieceCode,
+          };
           setPremove(pm);
           premoveReference.current = pm;
         }
@@ -679,11 +778,11 @@ const App = () => {
 
       // Detect pawn promotion
       let promotion;
-      if (piece) {
-        const isPawn = piece[1] === "P" || piece[1] === "p";
+      if (pieceCode) {
+        const isPawn = pieceCode[1] === "P" || pieceCode[1] === "p";
         const isLastRank =
-          (piece[0] === "w" && targetSquare[1] === "8") ||
-          (piece[0] === "b" && targetSquare[1] === "1");
+          (pieceCode[0] === "w" && targetSquare[1] === "8") ||
+          (pieceCode[0] === "b" && targetSquare[1] === "1");
         if (isPawn && isLastRank) promotion = "q";
       } else {
         const p = game.get(sourceSquare);
@@ -815,6 +914,8 @@ const App = () => {
   // ── New game ─────────────────────────────────────────────────────────────
   const handleNewGame = useCallback(() => {
     clearTimeout(aiTimeoutReference.current);
+    clearTimeout(autoSaveTimerReference.current);
+    clearAutoSave().catch(console.error);
     destroyStockfishEngine();
     gameReference.current = new Chess();
     setFen(gameReference.current.fen());
@@ -1018,6 +1119,7 @@ const App = () => {
               isLoading={isLoading}
               onAskAI={handleAskAI}
               onLearnWithAI={handleLearnWithAI}
+              onExplainOpening={handleExplainOpening}
               tokenStats={tokenStats}
               setMessages={setMessages}
             />
@@ -1038,6 +1140,13 @@ const App = () => {
               }}
               onAskAI={handleAskAI}
               onLearnWithAI={handleLearnWithAI}
+              onExplainMove={handleExplainMoveError}
+              onClearChat={() => {
+                setMessages([]);
+                if (moveHistory.length === 0) {
+                  clearAutoSave().catch(console.error);
+                }
+              }}
               tokenStats={tokenStats}
             />
           )}
