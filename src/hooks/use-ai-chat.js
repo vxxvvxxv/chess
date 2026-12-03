@@ -25,6 +25,7 @@ import {
   getTtsSettings,
 } from "@/lib/settings";
 import { speakText } from "@/lib/tts";
+import { buildMoveCues } from "@/lib/tts-move-cues";
 
 const NON_CHAT_MESSAGE_TYPES = new Set([
   "engine",
@@ -210,10 +211,12 @@ const actionToMessage = (action) => {
 const MOVE_RATING_PROMPT = (lastMove) =>
   `Rate the last move "${lastMove}" as one of: Excellent, Good, Inaccuracy, Mistake, or Blunder. Respond with ONLY the rating word on the first line, then a brief explanation on the next line.`;
 
-const maybeAutoSpeak = (text, messageId) => {
+const maybeAutoSpeak = (text, messageId, boardFens) => {
   const tts = getTtsSettings();
   if (tts.enabled && tts.autoSpeak && text) {
-    speakText(text, { id: messageId }).catch(() => {});
+    // Moves are shown on the board as the voice reaches them.
+    const cues = buildMoveCues({ text, fens: boardFens, linkKey: messageId });
+    speakText(text, { id: messageId, cues }).catch(() => {});
   }
 };
 
@@ -553,7 +556,7 @@ const useAiChat = ({
         ]);
 
         if (replyText) {
-          maybeAutoSpeak(replyText, messageId);
+          maybeAutoSpeak(replyText, messageId, boardFens);
         }
 
         return replyText;

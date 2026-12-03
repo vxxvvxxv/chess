@@ -59,7 +59,7 @@ const SettingsDialog = ({ open, onOpenChange }) => {
   const [ttsVoice, setTtsVoice] = useState("ru-RU-DmitryNeural");
   const [ttsPiperVoice, setTtsPiperVoice] = useState("ru_RU-denis-medium");
   const [engineStatus, setEngineStatus] = useState(null);
-  const [ttsRate, setTtsRate] = useState(1.05);
+  const [ttsRate, setTtsRate] = useState(0.95);
   const [testingVoice, setTestingVoice] = useState(false);
 
   useEffect(() => {

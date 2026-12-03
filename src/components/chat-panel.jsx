@@ -41,6 +41,7 @@ import { Input } from "@/components/ui/input";
 import useI18n from "@/hooks/use-i18n";
 import useTts from "@/hooks/use-tts";
 import { translateQuality } from "@/lib/i18n";
+import { buildMoveCues, setMovePreviewHandler } from "@/lib/tts-move-cues";
 import {
   linkMovesByLine,
   parseMoveLinkHref,
@@ -1636,7 +1637,19 @@ const MessageBubble = ({
               <div className="flex justify-end pt-1 border-t border-white/10">
                 <button
                   type="button"
-                  onClick={() => onSpeak(msg.content, msg.id || msgKey)}
+                  onClick={() =>
+                    onSpeak(
+                      msg.content,
+                      msg.id || msgKey,
+                      // Show each move on the board as the voice reaches it.
+                      buildMoveCues({
+                        text: msg.content,
+                        fens: boardFens,
+                        linkKey: msg.id || msgKey,
+                        onPreviewVariation,
+                      }),
+                    )
+                  }
                   className="inline-flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground transition-colors"
                   title="Озвучить / остановить"
                 >
@@ -1730,6 +1743,12 @@ const ChatPanel = ({
   useEffect(() => {
     messagesEndReference.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, activeTab]);
+
+  // Lets auto-speak (use-ai-chat) show moves on the board while speaking.
+  useEffect(
+    () => setMovePreviewHandler(onPreviewVariation),
+    [onPreviewVariation],
+  );
 
   /**
    *

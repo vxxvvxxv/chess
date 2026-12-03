@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { normalizeChessTextForSpeech } from "./tts";
+import { buildSpeechSegments, normalizeChessTextForSpeech } from "./tts";
 
 describe("normalizeChessTextForSpeech (Russian)", () => {
   it("expands standard SAN moves and captures into Russian speech", () => {
@@ -55,5 +55,54 @@ describe("normalizeChessTextForSpeech (Russian prosody fixes)", () => {
       "ru",
     );
     expect(result).toBe("диагональ а́ 1 — аш 8, пешка а́ 6");
+  });
+});
+
+describe("normalizeChessTextForSpeech (outline numbers)", () => {
+  it("does not read outline numbers and rules, but keeps move numbers", () => {
+    const result = normalizeChessTextForSpeech(
+      "### 1. Почему ход плохой\nТекст.\n\n---\n\n2) План\n\n1. e4 e5 2. Nf3",
+      "ru",
+    );
+    expect(result).toBe(
+      "Почему ход плохой. Текст. План. 1. е 4, е 5, 2. конь эф 3",
+    );
+  });
+});
+
+describe("buildSpeechSegments", () => {
+  const cuesFor = (text, moves) =>
+    moves.map((move) => ({ offset: text.indexOf(move), run: () => move }));
+
+  it("puts a cue at the start of a bullet line and inside a sentence by fraction", () => {
+    const text =
+      "### 1. Почему ход плохой\n\nПосле **Nxd5** чёрные отвечают `Qxd5` — конь съеден.\n\n- Bf3 — белые пытаются спасти";
+    const segments = buildSpeechSegments(
+      text,
+      cuesFor(text, ["Nxd5", "Qxd5", "Bf3"]),
+      "ru",
+    );
+
+    expect(segments.map((segment) => segment.text)).toEqual([
+      "Почему ход плохой",
+      "После конь бьёт дэ 5 чёрные отвечают ферзь бьёт дэ 5 — конь съеден.",
+      "слон эф 3 — белые пытаются спасти",
+    ]);
+    const [nxd5, qxd5] = segments[1].cues;
+    expect(nxd5.run()).toBe("Nxd5");
+    expect(nxd5.fraction).toBeGreaterThan(0);
+    expect(nxd5.fraction).toBeLessThan(qxd5.fraction);
+    expect(segments[2].cues[0].fraction).toBe(0);
+  });
+
+  it("merges neighbouring segments without cues and keeps a pause after headings", () => {
+    const segments = buildSpeechSegments(
+      "## План\nРазвить слона. Сделать рокировку.",
+      [],
+      "ru",
+    );
+    expect(segments).toEqual([
+      { text: "План. Развить слона. Сделать рокировку.", cues: [] },
+    ]);
   });
 });

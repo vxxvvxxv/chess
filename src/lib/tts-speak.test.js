@@ -25,7 +25,7 @@ const saveSettings = (settings) =>
       enabled: true,
       autoSpeak: true,
       rate: 1,
-      schema: 2,
+      schema: 3,
       ...settings,
     }),
   );
@@ -105,6 +105,20 @@ describe("speakText", () => {
   afterEach(() => {
     stopSpeaking();
     vi.unstubAllGlobals();
+  });
+
+  it("migrates the old default rate 1.05 to the slower 0.95 default", async () => {
+    const { getTtsSettings } = await import("./settings");
+    localStorage.setItem(
+      "chess-tts-settings",
+      JSON.stringify({ engine: "piper", rate: 1.05, schema: 2 }),
+    );
+    expect(getTtsSettings().rate).toBe(0.95);
+    localStorage.setItem(
+      "chess-tts-settings",
+      JSON.stringify({ engine: "piper", rate: 1.2, schema: 2 }),
+    );
+    expect(getTtsSettings().rate).toBe(1.2);
   });
 
   it("auto-speak with the same id replaces the current speech instead of stopping", () => {
@@ -236,5 +250,122 @@ describe("speakText", () => {
     await expect(result).resolves.toBe(false);
     expect(FakeAudio.instances).toHaveLength(0);
     expect(toastMock.warning).not.toHaveBeenCalled();
+  });
+});
+
+describe("Piper through Web Audio with board cues", () => {
+  const SAMPLE_RATE = 1000;
+  let sources;
+
+  class FakeAudioContext {
+    constructor() {
+      this.state = "running";
+      this.destination = {};
+      this.t0 = performance.now();
+    }
+    get currentTime() {
+      return (performance.now() - this.t0) / 1000;
+    }
+    resume() {
+      return Promise.resolve();
+    }
+    createBuffer(_channels, length, sampleRate) {
+      return { duration: length / sampleRate, copyToChannel() {} };
+    }
+    createBufferSource() {
+      const source = { connect() {}, start: vi.fn(), stop: vi.fn() };
+      sources.push(source);
+      return source;
+    }
+  }
+
+  // 44-byte WAV header + `samples` silent PCM16 samples.
+  const wavBytes = (samples) => {
+    const bytes = new Uint8Array(44 + samples * 2);
+    new DataView(bytes.buffer).setUint32(24, SAMPLE_RATE, true);
+    return bytes;
+  };
+  const streamResponse = (bytes) => {
+    let sent = false;
+    return {
+      ok: true,
+      status: 200,
+      body: {
+        getReader: () => ({
+          read: async () => {
+            if (sent) return { done: true };
+            sent = true;
+            return { done: false, value: bytes };
+          },
+        }),
+      },
+    };
+  };
+
+  beforeEach(() => {
+    vi.stubGlobal("localStorage", createStorage());
+    saveSettings({ engine: "piper", piperVoice: "ru_RU-denis-medium" });
+    sources = [];
+    window.AudioContext = FakeAudioContext;
+    let job = 0;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url) => {
+        if (url === "/api/tts") {
+          job += 1;
+          return jsonResponse(200, {
+            url: `/api/tts/stream/${job}`,
+            contentType: "audio/wav",
+          });
+        }
+        return streamResponse(wavBytes(150)); // 0.15 s per segment
+      }),
+    );
+  });
+
+  afterEach(() => {
+    stopSpeaking();
+    window.AudioContext = undefined;
+    vi.unstubAllGlobals();
+  });
+
+  it("speaks segment by segment and runs each move cue when its line is reached", async () => {
+    const text = "- Qxd5 — ферзь бьёт коня\n- Bf3 — белые спасают";
+    const seen = [];
+    const cues = ["Qxd5", "Bf3"].map((move) => ({
+      offset: text.indexOf(move),
+      run: () => seen.push([move, performance.now()]),
+    }));
+    const started = performance.now();
+
+    await expect(speakText(text, { id: "m1", cues })).resolves.toBe(true);
+
+    expect(seen.map(([move]) => move)).toEqual(["Qxd5", "Bf3"]);
+    // Bf3 starts after the first 0.15 s segment.
+    expect(seen[1][1] - started).toBeGreaterThanOrEqual(120);
+    const bodies = fetch.mock.calls
+      .filter(([url]) => url === "/api/tts")
+      .map(([, options]) => JSON.parse(options.body).text);
+    expect(bodies).toEqual([
+      "ферзь бьёт дэ 5 — ферзь бьёт коня",
+      "слон эф 3 — белые спасают",
+    ]);
+  });
+
+  it("stopSpeaking silences scheduled audio and drops pending cues", async () => {
+    const text = "- Qxd5 — ферзь бьёт коня\n- Bf3 — белые спасают";
+    const run = vi.fn();
+    const result = speakText(text, {
+      id: "m1",
+      cues: [{ offset: text.indexOf("Bf3"), run }],
+    });
+    await vi.waitFor(() => expect(sources.length).toBe(2));
+
+    stopSpeaking();
+
+    await expect(result).resolves.toBe(false);
+    for (const source of sources) expect(source.stop).toHaveBeenCalled();
+    await new Promise((resolve) => setTimeout(resolve, 250));
+    expect(run).not.toHaveBeenCalled();
   });
 });

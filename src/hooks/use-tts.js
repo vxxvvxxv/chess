@@ -47,8 +47,9 @@ const useTts = () => {
   }, []);
 
   // Speaker buttons: clicking the message that is speaking stops it.
+  // `cues` ([{ offset, run }]) show moves on the board while they are spoken.
   const speak = useCallback(
-    (text, id) => speakText(text, { id, toggle: true }),
+    (text, id, cues = []) => speakText(text, { id, toggle: true, cues }),
     [],
   );
   const stop = useCallback(() => stopSpeaking(), []);

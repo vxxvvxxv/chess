@@ -1,5 +1,7 @@
 // v2: local Piper became the default engine (Edge is the online fallback).
-const TTS_SETTINGS_SCHEMA = 2;
+// v3: default speech rate lowered from 1.05 to 0.95.
+const TTS_SETTINGS_SCHEMA = 3;
+const OLD_DEFAULT_RATE = 1.05;
 
 export const DEFAULT_TTS_SETTINGS = {
   enabled: true,
@@ -7,7 +9,7 @@ export const DEFAULT_TTS_SETTINGS = {
   engine: "piper", // "piper" (local) | "edge" (online) | "browser"
   voice: "ru-RU-DmitryNeural", // Edge voice
   piperVoice: "ru_RU-denis-medium",
-  rate: 1.05,
+  rate: 0.95,
   schema: TTS_SETTINGS_SCHEMA,
 };
 
@@ -115,14 +117,20 @@ export const getTtsSettings = () => {
     const settings = {
       ...DEFAULT_TTS_SETTINGS,
       ...parsed,
-      rate: Math.max(0.75, Math.min(1.5, Number(parsed.rate) || 1.05)),
+      rate: Math.max(
+        0.75,
+        Math.min(1.5, Number(parsed.rate) || DEFAULT_TTS_SETTINGS.rate),
+      ),
     };
+    const schema = parsed.schema || 1;
     // Settings saved before Piper existed always contain engine "edge" (the
     // old default): move them to the local engine once.
-    if ((parsed.schema || 1) < TTS_SETTINGS_SCHEMA) {
-      if (settings.engine === "edge") settings.engine = "piper";
-      settings.schema = TTS_SETTINGS_SCHEMA;
+    if (schema < 2 && settings.engine === "edge") settings.engine = "piper";
+    // The old default rate was a bit fast; keep any rate the user picked.
+    if (schema < 3 && Number(parsed.rate) === OLD_DEFAULT_RATE) {
+      settings.rate = DEFAULT_TTS_SETTINGS.rate;
     }
+    settings.schema = TTS_SETTINGS_SCHEMA;
     if (!TTS_ENGINES.includes(settings.engine)) settings.engine = "piper";
     if (!PIPER_VOICES.some((voice) => voice.id === settings.piperVoice)) {
       settings.piperVoice = DEFAULT_TTS_SETTINGS.piperVoice;
