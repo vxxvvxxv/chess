@@ -41,6 +41,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import useI18n from "@/hooks/use-i18n";
 import useTts from "@/hooks/use-tts";
+import { stripBoardMarkers } from "@/lib/board-annotations";
 import { translateQuality } from "@/lib/i18n";
 import { scrollContainerToEnd } from "@/lib/scroll";
 import { buildMoveCues, setMovePreviewHandler } from "@/lib/tts-move-cues";
@@ -303,7 +304,8 @@ const AiMarkdown = ({
         remarkPlugins={plugins}
         skipHtml
       >
-        {content}
+        {/* Hidden board markers ({{arrow:c4-f7}}) are for speech only. */}
+        {stripBoardMarkers(content)}
       </ReactMarkdown>
     </MoveLinkContext.Provider>
   );

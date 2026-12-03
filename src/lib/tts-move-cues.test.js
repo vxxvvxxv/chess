@@ -50,3 +50,88 @@ describe("buildMoveCues", () => {
     ).toEqual([]);
   });
 });
+
+describe("buildMoveCues: board overlays", () => {
+  const ITALIAN =
+    "r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3";
+
+  it("turns AI markers into overlays on the position reached so far", () => {
+    const onPreviewVariation = vi.fn();
+    const text =
+      "После 3...Nf6 слон давит на f7 {{arrow:c4-f7}}. Важны поля d5 и e4 {{mark:d5,e4}}.";
+    const cues = buildMoveCues({
+      text,
+      fens: [ITALIAN],
+      linkKey: "ai-2",
+      onPreviewVariation,
+    });
+    for (const cue of cues) cue.run();
+
+    const calls = onPreviewVariation.mock.calls.map(([call]) => call);
+    expect(calls).toHaveLength(3);
+    expect(calls[0]).toMatchObject({ moves: ["Nf6"], step: 1 });
+    expect(calls[1]).toMatchObject({
+      cardKey: "ai-2#speech-overlay",
+      moves: ["Nf6"],
+      step: 1,
+      overlayArrows: [
+        expect.objectContaining({ startSquare: "c4", endSquare: "f7" }),
+      ],
+      overlaySquares: [],
+    });
+    expect(calls[2]).toMatchObject({ overlaySquares: ["d5", "e4"] });
+    // Squares inside markers are not guessed as extra cues.
+    expect(cues).toHaveLength(3);
+  });
+
+  it("without markers: outlines named squares and guesses a unique attacker arrow", () => {
+    const onPreviewVariation = vi.fn();
+    const text = "Слон давит на f7. Пешка e5 и поле d4 важны.";
+    const cues = buildMoveCues({
+      text,
+      fens: [ITALIAN],
+      linkKey: "ai-3",
+      onPreviewVariation,
+    });
+    for (const cue of cues) cue.run();
+
+    const calls = onPreviewVariation.mock.calls.map(([call]) => call);
+    expect(calls[0]).toMatchObject({
+      startFen: ITALIAN,
+      moves: [],
+      step: 0,
+      overlayArrows: [
+        expect.objectContaining({ startSquare: "c4", endSquare: "f7" }),
+      ],
+    });
+    // Squares accumulate within a sentence and reset on the next one.
+    expect(calls.slice(1).map((call) => call.overlaySquares)).toEqual([
+      ["e5"],
+      ["e5", "d4"],
+    ]);
+  });
+});
+
+describe("buildMoveCues: square mentions vs moves", () => {
+  it("does not jump back to a bare pawn 'move' that is really a square mention", () => {
+    const onPreviewVariation = vi.fn();
+    const text =
+      "После 1.e4 e5 2.Nf3 Nc6 3.Bc4 слон давит на f7 {{arrow:c4-f7}}. Важны поля d5 и e4 {{mark:d5,e4}}.";
+    const cues = buildMoveCues({
+      text,
+      fens: [START],
+      linkKey: "ai-4",
+      onPreviewVariation,
+    });
+    for (const cue of cues) cue.run();
+    const last = onPreviewVariation.mock.calls.at(-1)[0];
+    expect(last).toMatchObject({
+      moves: ["e4", "e5", "Nf3", "Nc6", "Bc4"],
+      step: 5,
+      overlaySquares: ["d5", "e4"],
+    });
+    expect(onPreviewVariation.mock.calls.map(([call]) => call.step)).toEqual([
+      1, 2, 3, 4, 5, 5, 5,
+    ]);
+  });
+});

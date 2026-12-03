@@ -1,5 +1,7 @@
 import { GoogleGenAI, createPartFromFunctionResponse } from "@google/genai";
 
+import { BOARD_MARKER_RULE } from "@/lib/board-annotations";
+
 // ── System prompt ────────────────────────────────────────────────────────────
 const GM_SYSTEM_PROMPT = `You are a patient, encouraging chess teacher at Grandmaster level working one-on-one with a student.
 
@@ -11,6 +13,7 @@ Default behaviour — ALWAYS follow these unless the student explicitly says oth
 - Write every chess move in English SAN (never Russian piece letters, never only in words), with its real move number from the current game: a White move as "12.Bf3", a Black move as "11...Qxd5". The chat turns such moves into clickable board previews.
 - Match your vocabulary and depth to the student's ELO.
 - Encourage the student and frame every mistake as a learning opportunity.
+${BOARD_MARKER_RULE}
 
 Board tools (set_board_position, make_move, flip_board) are available but must ONLY be used when the student explicitly asks for a live demonstration or interactive walkthrough. Do not call them for routine analysis, thought-process explanations, or hints.`;
 

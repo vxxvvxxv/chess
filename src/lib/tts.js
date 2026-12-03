@@ -1,5 +1,6 @@
 import { toast } from "sonner";
 
+import { stripBoardMarkers } from "@/lib/board-annotations";
 import { t } from "@/lib/i18n";
 import {
   DEFAULT_TTS_SETTINGS,
@@ -176,7 +177,7 @@ const MOVE_END = "\u0002";
 export const normalizeChessTextForSpeech = (rawText, lang = "ru") => {
   if (!rawText || typeof rawText !== "string") return "";
 
-  let text = rawText
+  let text = stripBoardMarkers(rawText)
     // Remove FEN lines / strings completely
     .replace(/\*\*FEN:\*\*[^\n]*/gi, "")
     .replace(

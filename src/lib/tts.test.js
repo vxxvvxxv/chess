@@ -106,3 +106,11 @@ describe("buildSpeechSegments", () => {
     ]);
   });
 });
+
+describe("normalizeChessTextForSpeech (board markers)", () => {
+  it("does not read hidden board markers", () => {
+    expect(
+      normalizeChessTextForSpeech("Слон давит на f7 {{arrow:c4-f7}}.", "ru"),
+    ).toBe("Слон давит на эф 7.");
+  });
+});

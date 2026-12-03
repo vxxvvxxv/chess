@@ -1,5 +1,7 @@
 // ── Anthropic Claude AI Chess Coach ──────────────────────────────────────────
 
+import { BOARD_MARKER_RULE } from "@/lib/board-annotations";
+
 export const CLAUDE_MODELS = [
   {
     id: "claude-sonnet-4-6",
@@ -41,6 +43,7 @@ Core rules:
 - Write every chess move in English SAN (never Russian piece letters, never only in words), with its real move number from the current game: a White move as "12.Bf3", a Black move as "11...Qxd5". The chat turns such moves into clickable board previews.
 - Match vocabulary and depth to the student's ELO (~${elo}).
 - Encourage the student and frame mistakes as learning opportunities.
+${BOARD_MARKER_RULE}
 
 Board tools (set_board_position, make_move, flip_board) are available ONLY when the student explicitly asks for a live demonstration on the board.
 
