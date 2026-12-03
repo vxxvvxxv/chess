@@ -38,18 +38,27 @@ export const getApiKey = () =>
 export const getModel = () =>
   localStorage.getItem("chess-coach-model") || "gpt-4o-mini";
 
+// Keys saved by the user in Settings (never the .env fallback).
+export const getStoredGoogleApiKey = () =>
+  localStorage.getItem("chess-google-api-key") || "";
+
+export const getStoredClaudeApiKey = () =>
+  localStorage.getItem("chess-claude-api-key") || "";
+
+// `.env` keys are a dev-only convenience. `import.meta.env.DEV` is a build-time
+// constant, so in a production build the whole ternary folds to "" and the key
+// is never inlined into the public bundle (e.g. GitHub Pages). Keep the
+// ternary inline — moving the env read into a helper argument would defeat it.
 export const getGoogleApiKey = () =>
-  localStorage.getItem("chess-google-api-key") ||
-  import.meta.env.VITE_GOOGLE_AI_API_KEY ||
-  "";
+  getStoredGoogleApiKey() ||
+  (import.meta.env.DEV ? import.meta.env.VITE_GOOGLE_AI_API_KEY || "" : "");
 
 export const getGoogleModel = () =>
   localStorage.getItem("chess-google-model") || "gemini-2.5-flash";
 
 export const getClaudeApiKey = () =>
-  localStorage.getItem("chess-claude-api-key") ||
-  import.meta.env.VITE_ANTHROPIC_API_KEY ||
-  "";
+  getStoredClaudeApiKey() ||
+  (import.meta.env.DEV ? import.meta.env.VITE_ANTHROPIC_API_KEY || "" : "");
 
 export const getClaudeModel = () =>
   localStorage.getItem("chess-claude-model") || "claude-sonnet-4-6";

@@ -5,12 +5,16 @@ import {
   Eye,
   Crown,
   CircleUser,
+  ChevronLeft,
+  ChevronRight,
+  Undo2,
 } from "lucide-react";
 import { useMemo, useRef, useState, useEffect, useCallback } from "react";
 import { Chessboard } from "react-chessboard";
 
 import useI18n from "@/hooks/use-i18n";
 import { getLegalMovesForSquare } from "@/lib/chess-helpers";
+import { USER_ARROW_BOARD_OPTIONS } from "@/lib/variation-preview";
 
 import { Dropdown } from "./control-bar";
 
@@ -126,6 +130,80 @@ const CapturedRow = ({ totalPts, adv, ptsLabel }) => (
   </div>
 );
 
+// ── Variation preview bar — shown above the board while a line is previewed ──
+const VariationPreviewBar = ({ preview, maxWidth }) => {
+  const { t } = useI18n();
+  const lineName =
+    preview.kind === "punishment"
+      ? t("preview.linePunishment")
+      : preview.kind === "ai"
+        ? t("preview.lineAi")
+        : t("preview.lineBest");
+  const title =
+    preview.total === 0
+      ? t("preview.titlePosition", { line: lineName })
+      : preview.step === 0
+        ? t("preview.titleStart", { line: lineName, total: preview.total })
+        : t("preview.title", {
+            line: lineName,
+            step: preview.step,
+            total: preview.total,
+          });
+  const accent =
+    preview.kind === "punishment"
+      ? "border-red-500/50 bg-red-500/10"
+      : "border-emerald-500/50 bg-emerald-500/10";
+  const iconButton =
+    "inline-flex h-7 w-7 items-center justify-center rounded-md border border-border bg-background/60 hover:bg-accent disabled:opacity-40 disabled:pointer-events-none transition-colors";
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className={`w-full flex items-center gap-2 px-2 py-1 rounded-md border text-xs ${accent}`}
+      style={{ maxWidth }}
+    >
+      <Eye className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+      <span className="flex-1 min-w-0 truncate font-medium" title={title}>
+        {title}
+        {preview.san && (
+          <span className="ml-1.5 font-mono text-muted-foreground">
+            {preview.san}
+          </span>
+        )}
+      </span>
+      <button
+        type="button"
+        className={iconButton}
+        onClick={preview.onPrevious}
+        disabled={preview.step <= 0}
+        aria-label={t("preview.prev")}
+        title={`${t("preview.prev")} (←)`}
+      >
+        <ChevronLeft className="h-4 w-4" />
+      </button>
+      <button
+        type="button"
+        className={iconButton}
+        onClick={preview.onNext}
+        disabled={preview.step >= preview.total}
+        aria-label={t("preview.next")}
+        title={`${t("preview.next")} (→)`}
+      >
+        <ChevronRight className="h-4 w-4" />
+      </button>
+      <button
+        type="button"
+        className="inline-flex h-7 items-center gap-1 rounded-md bg-primary px-2 text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
+        onClick={preview.onExit}
+        title={`${t("preview.exit")} (Esc)`}
+      >
+        <Undo2 className="h-3.5 w-3.5" />
+        {t("preview.exit")}
+      </button>
+    </div>
+  );
+};
+
 /**
  *
  */
@@ -140,10 +218,14 @@ const BoardPanel = ({
   boardOrientation = "white",
   arrows = [],
   isReviewMode = false,
+  variationPreview = null,
   premove = null,
   onCancelPremove = null,
 }) => {
   const { t } = useI18n();
+  // Moves are blocked while reviewing history or previewing a variation.
+  const isPreviewMode = Boolean(variationPreview);
+  const isLocked = isReviewMode || isPreviewMode;
   const containerReference = useRef(null);
   const [boardWidth, setBoardWidth] = useState(400);
   const [selectedSquare, setSelectedSquare] = useState(null);
@@ -226,16 +308,17 @@ const BoardPanel = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fen, inCheck, turn]); // fen is sufficient — game is mutable object
 
-  // ── Clear selection & move dots whenever board position changes ──
+  // ── Clear selection, move dots and right-click marks on position change ──
   useEffect(() => {
     setSelectedSquare(null);
     setOptionSquares({});
+    setRightClickedSquares({});
   }, [fen]);
 
   // ── Compute legal moves strictly for the piece on `square` ──
   const getMoveOptions = useCallback(
     (square) => {
-      if (isReviewMode) return false;
+      if (isLocked) return false;
       const moves = getLegalMovesForSquare(game, square);
       if (moves.length === 0) {
         setOptionSquares({});
@@ -263,7 +346,7 @@ const BoardPanel = ({
       setSelectedSquare(square);
       return true;
     },
-    [game, isReviewMode],
+    [game, isLocked],
   );
 
   // ── Handle square click (click-to-move) ──
@@ -271,7 +354,7 @@ const BoardPanel = ({
    *
    */
   const onSquareClick = ({ square }) => {
-    if (isReviewMode) return;
+    if (isLocked) return;
     setRightClickedSquares({});
 
     // A piece is already selected — try to move or reselect
@@ -329,7 +412,8 @@ const BoardPanel = ({
 
   // ── Handle piece drag begin (react-chessboard v5 passes { square, piece }) ──
   const onPieceDrag = ({ square, sourceSquare }) => {
-    if (isReviewMode) return;
+    setRightClickedSquares({});
+    if (isLocked) return;
     const fromSquare = square || sourceSquare;
     if (!fromSquare) return;
     getMoveOptions(fromSquare);
@@ -340,13 +424,21 @@ const BoardPanel = ({
    *
    */
   const onDrop = (sourceSquare, targetSquare, piece) => {
-    if (isReviewMode) return false;
+    if (isLocked) return false;
     setSelectedSquare(null);
     setOptionSquares({});
     setRightClickedSquares({});
 
     const result = onMove(sourceSquare, targetSquare, piece);
     return Boolean(result);
+  };
+
+  // ── Left mouse-down anywhere on the board erases the user's right-click
+  //    square marks (like lichess / chess.com). User arrows are cleared by
+  //    react-chessboard itself (clearArrowsOnClick); programmatic arrows are
+  //    passed via `arrows` and are unaffected. ──
+  const onSquareMouseDown = (_square, event) => {
+    if (event?.button === 0) setRightClickedSquares({});
   };
 
   // ── Right-click to highlight squares ──
@@ -429,8 +521,13 @@ const BoardPanel = ({
       ref={containerReference}
       className="flex flex-col items-center justify-center gap-2 w-full h-full"
     >
+      {/* Variation preview bar (replaces the status banner while active) */}
+      {variationPreview && (
+        <VariationPreviewBar preview={variationPreview} maxWidth={boardWidth} />
+      )}
+
       {/* Game status banner */}
-      {gameStatus && (
+      {gameStatus && !isPreviewMode && (
         <div
           className={`flex items-center gap-2 px-3 py-1.5 rounded-md text-sm font-medium ${
             gameStatus.type === "checkmate"
@@ -512,7 +609,7 @@ const BoardPanel = ({
           </div>
         )}
         {/* Review mode overlay badge */}
-        {isReviewMode && (
+        {isReviewMode && !isPreviewMode && (
           <div className="absolute top-2 left-1/2 -translate-x-1/2 z-20 pointer-events-none">
             <div className="bg-amber-500/90 text-black text-[11px] font-bold px-2.5 py-1 rounded-full flex items-center gap-1.5 shadow-md">
               <Eye className="h-3 w-3" />
@@ -539,14 +636,14 @@ const BoardPanel = ({
             position: fen,
             onPieceDrop: ({ sourceSquare, targetSquare, piece }) =>
               onDrop(sourceSquare, targetSquare, piece),
-            onSquareClick:
-              isAIThinking || isReviewMode ? () => {} : onSquareClick,
+            onSquareClick: isAIThinking || isLocked ? () => {} : onSquareClick,
+            onSquareMouseDown,
             onSquareRightClick,
             onPieceDrag,
             boardOrientation,
             animationDurationInMs: 200,
-            allowDragging: !isGameOver && !isAIThinking && !isReviewMode,
-            canDragPiece: () => !isGameOver && !isAIThinking && !isReviewMode,
+            allowDragging: !isGameOver && !isAIThinking && !isLocked,
+            canDragPiece: () => !isGameOver && !isAIThinking && !isLocked,
             boardStyle: { borderRadius: "0px" },
             darkSquareStyle: { backgroundColor: "#779952" },
             lightSquareStyle: { backgroundColor: "#edeed1" },
@@ -554,8 +651,7 @@ const BoardPanel = ({
             dropSquareStyle: { boxShadow: "inset 0 0 1px 6px rgba(0,0,0,.1)" },
             showNotation: true,
             arrows,
-            clearArrowsOnPositionChange: false,
-            clearArrowsOnClick: false,
+            ...USER_ARROW_BOARD_OPTIONS,
           }}
         />
       </div>

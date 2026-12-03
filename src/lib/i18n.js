@@ -38,6 +38,16 @@ export const TRANSLATIONS = {
     "common.stopSpeaking": "Остановить озвучку",
     "common.autoSpeakOn": "Автоозвучка включена (нажмите, чтобы выключить)",
     "common.autoSpeakOff": "Автоозвучка выключена (нажмите, чтобы включить)",
+    "common.speakStop": "Озвучить / Стоп",
+    "ai.requestError": "Ошибка запроса к ИИ",
+    "ai.errorPrefix": "Ошибка ИИ: {message}",
+    "engine.queryAnalyze": "🔍 Анализ позиции",
+    "engine.queryBestMove": "💡 Лучший ход",
+    "engine.queryHint": "🎯 Подсказка",
+    "engine.error": "Ошибка движка: {message}",
+    "engine.noLegalMoves": "В этой позиции нет допустимых ходов.",
+    "engine.gmUnavailable":
+      "Не удалось рассчитать план гроссмейстера: {message}",
 
     // Control bar
     "control.opponent": "Соперник",
@@ -124,6 +134,19 @@ export const TRANSLATIONS = {
     "card.cpLost": "−{cp} сп от лучшего хода",
     "card.punishment": "Угроза / ответ соперника:",
     "card.betterWas": "Лучше было:",
+
+    // Variation preview (move-card lines shown on the board)
+    "preview.title": "Просмотр варианта: {line}, ход {step} из {total}",
+    "preview.titleStart":
+      "Просмотр варианта: {line}, исходная позиция (ходов: {total})",
+    "preview.lineBest": "Лучше было",
+    "preview.linePunishment": "Угроза / ответ соперника",
+    "preview.lineAi": "Демонстрация ИИ-тренера",
+    "preview.titlePosition": "Просмотр позиции: {line}",
+    "preview.prev": "Предыдущий ход варианта",
+    "preview.next": "Следующий ход варианта",
+    "preview.exit": "Вернуться к партии",
+    "preview.showMove": "Показать вариант на доске до хода {n}: {move}",
     "card.explainError": "Разобрать ошибку с ИИ и озвучить",
     "card.explainMove": "Объяснить этот ход с ИИ",
     "card.bestMoveTitle": "Лучший ход",
@@ -383,6 +406,16 @@ export const TRANSLATIONS = {
     "common.stopSpeaking": "Stop voice",
     "common.autoSpeakOn": "Auto-speak ON (click to mute)",
     "common.autoSpeakOff": "Auto-speak OFF (click to enable)",
+    "common.speakStop": "Speak / Stop",
+    "ai.requestError": "AI request failed",
+    "ai.errorPrefix": "AI error: {message}",
+    "engine.queryAnalyze": "🔍 Analyze position",
+    "engine.queryBestMove": "💡 Best Move",
+    "engine.queryHint": "🎯 Hint",
+    "engine.error": "Engine error: {message}",
+    "engine.noLegalMoves": "No legal moves in this position.",
+    "engine.gmUnavailable":
+      "Unable to calculate the GM plan right now: {message}",
 
     "control.opponent": "Opponent",
     "control.difficulty": "Difficulty",
@@ -463,6 +496,19 @@ export const TRANSLATIONS = {
     "card.cpLost": "−{cp} cp vs engine best",
     "card.punishment": "Opponent threat / punishment:",
     "card.betterWas": "Better:",
+
+    // Variation preview (move-card lines shown on the board)
+    "preview.title": "Previewing line: {line}, move {step} of {total}",
+    "preview.titleStart":
+      "Previewing line: {line}, starting position ({total} moves)",
+    "preview.lineBest": "Better was",
+    "preview.linePunishment": "Opponent threat / punishment",
+    "preview.lineAi": "AI coach demonstration",
+    "preview.titlePosition": "Previewing position: {line}",
+    "preview.prev": "Previous move in line",
+    "preview.next": "Next move in line",
+    "preview.exit": "Back to game",
+    "preview.showMove": "Show the line on the board up to move {n}: {move}",
     "card.explainError": "Explain error with AI & voice",
     "card.explainMove": "Explain this move with AI",
     "card.bestMoveTitle": "Best Move",

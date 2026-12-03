@@ -338,11 +338,11 @@ const uciBestMoveToSan = (fen, uciMove) => {
 /**
  *
  */
-const pvToSan = (fen, pvUci) => {
+const pvToSan = (fen, pvUci, maxPlies = 6) => {
   try {
     const g = new Chess(fen);
     const sans = [];
-    for (const uci of (pvUci || []).slice(0, 5)) {
+    for (const uci of (pvUci || []).slice(0, maxPlies)) {
       const mv = g.move({
         from: uci.slice(0, 2),
         to: uci.slice(2, 4),
@@ -393,6 +393,7 @@ const scoreFromPerspective = (
  * @param {object}  postResult    Stockfish analyze() result for postFen
  * @param {number}  userElo       Player's self-reported ELO
  * @param {number}  messageSeed       Seed for picking varied messages
+ * @param {string}  [knownPostFen] FEN after the move, when the caller has it
  */
 export const buildMyMoveCard = (
   preFen,
@@ -401,6 +402,7 @@ export const buildMyMoveCard = (
   postResult,
   userElo = 1000,
   messageSeed = 0,
+  knownPostFen = null,
 ) => {
   const preTurn = new Chess(preFen).turn(); // color that just moved
   const playerColor = preTurn; // the player color who made the move
@@ -408,15 +410,20 @@ export const buildMyMoveCard = (
   // Best move from pre-position
   const bestUci = preResult?.bestMove;
   const bestSan = uciBestMoveToSan(preFen, bestUci);
-  const bestPvSan = pvToSan(preFen, preResult?.pv?.slice(0, 6) || []);
-  const postFenGame = new Chess(preFen);
-  try {
-    postFenGame.move(moveSan);
-  } catch {
-    // fallback if moveSan could not be replayed
+  const bestPvSan = pvToSan(preFen, preResult?.pv || [], 6);
+  let postFen = knownPostFen;
+  if (!postFen) {
+    try {
+      const postFenGame = new Chess(preFen);
+      postFenGame.move(moveSan);
+      postFen = postFenGame.fen();
+    } catch {
+      postFen = null; // move could not be replayed — no punishment line
+    }
   }
-  const postFen = postFenGame.fen();
-  const punishmentPvSan = pvToSan(postFen, postResult?.pv?.slice(0, 6) || []);
+  const punishmentPvSan = postFen
+    ? pvToSan(postFen, postResult?.pv || [], 6)
+    : [];
   const punishmentUci = postResult?.pv?.[0] || postResult?.bestMove || null;
 
   // Played move is the same as best? (within SAN comparison)

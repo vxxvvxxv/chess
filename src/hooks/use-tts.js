@@ -37,7 +37,11 @@ const useTts = () => {
     }
   }, []);
 
-  const speak = useCallback((text, id) => speakText(text, { id }), []);
+  // Speaker buttons: clicking the message that is speaking stops it.
+  const speak = useCallback(
+    (text, id) => speakText(text, { id, toggle: true }),
+    [],
+  );
   const stop = useCallback(() => stopSpeaking(), []);
 
   return {

@@ -303,13 +303,10 @@ export default function PuzzleMode({ onClose, initialDifficulty = null }) {
     0,
   );
 
-  // Total puzzles solved in the session
-  const _totalDone = sessionStats.solved + sessionStats.failed;
-
   const statusMessage =
     {
-      idle: "Find the best move — drag a piece!",
-      "correct-step": "✓ Good move! Keep going…",
+      idle: t("quiz.statusIdle"),
+      "correct-step": t("quiz.statusCorrectStep"),
       wrong: t("quiz.statusWrong"),
       solved: t("quiz.statusSolved"),
       revealed: t("quiz.statusRevealed"),

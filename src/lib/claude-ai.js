@@ -128,56 +128,83 @@ const toClaudeMessages = (messages) => {
   return normalized;
 };
 
-const callClaudeEndpoint = async ({ apiKey, body }) => {
+// Mounted at the server root by vite-local-api-plugin.js (dev / preview).
+const LOCAL_CLAUDE_PROXY_PATH = "/api/claude/messages";
+
+const toClaudeApiError = async (response) => {
+  const payload = await response.json().catch(() => ({}));
+  return new Error(
+    payload.error?.message || `Claude API error: ${response.status}`,
+  );
+};
+
+/**
+ * The local Vite proxy (/api/claude/messages) exists only in `vite dev` /
+ * `vite preview`. A static build (GitHub Pages) must never send the API key to
+ * its hosting origin, so the proxy is used only when the app runs in dev mode
+ * or `VITE_USE_LOCAL_API_PROXY=true` is set explicitly.
+ */
+// Read individual fields: referencing `import.meta.env` as a whole object
+// would make Vite inline every VITE_* variable (including keys) into the bundle.
+export const shouldUseLocalClaudeProxy = (
+  env = {
+    DEV: import.meta.env.DEV,
+    VITE_USE_LOCAL_API_PROXY: import.meta.env.VITE_USE_LOCAL_API_PROXY,
+  },
+) => Boolean(env?.DEV) || env?.VITE_USE_LOCAL_API_PROXY === "true";
+
+export const callClaudeEndpoint = async ({
+  apiKey,
+  body,
+  fetchImpl = fetch,
+  useProxy = shouldUseLocalClaudeProxy(),
+}) => {
   const headers = {
     "Content-Type": "application/json",
     "x-api-key": apiKey,
     "anthropic-version": "2023-06-01",
   };
 
-  // Try local Vite proxy first to avoid browser CORS restrictions
-  try {
-    const proxyResponse = await fetch("/api/claude/messages", {
-      method: "POST",
-      headers,
-      body: JSON.stringify(body),
-    });
+  if (useProxy) {
+    let proxyResponse = null;
+    try {
+      proxyResponse = await fetchImpl(LOCAL_CLAUDE_PROXY_PATH, {
+        method: "POST",
+        headers,
+        body: JSON.stringify(body),
+      });
+    } catch {
+      proxyResponse = null; // proxy unreachable — fall back to a direct call
+    }
 
-    // If proxy route does not exist (e.g. static build), fall through to direct call
-    if (proxyResponse.status !== 404 && proxyResponse.status !== 405) {
-      if (!proxyResponse.ok) {
-        const error = await proxyResponse.json().catch(() => ({}));
-        throw new Error(
-          error.error?.message || `Claude API error: ${proxyResponse.status}`,
-        );
-      }
+    // 404/405 or an explicit "local API unavailable" refusal (non-loopback
+    // client) mean "no proxy here"; anything else is the real API answer and
+    // must not be retried (no duplicate requests, original error preserved).
+    const proxyUnavailable =
+      !proxyResponse ||
+      proxyResponse.status === 404 ||
+      proxyResponse.status === 405 ||
+      proxyResponse.headers?.get?.("x-chess-local-api") === "unavailable";
+    if (!proxyUnavailable) {
+      if (!proxyResponse.ok) throw await toClaudeApiError(proxyResponse);
       return proxyResponse.json();
     }
-  } catch (proxyError) {
-    if (
-      proxyError instanceof Error &&
-      proxyError.message.startsWith("Claude API error:")
-    ) {
-      throw proxyError;
-    }
   }
 
-  // Fallback: direct browser call supported by Anthropic header
-  const directResponse = await fetch("https://api.anthropic.com/v1/messages", {
-    method: "POST",
-    headers: {
-      ...headers,
-      "anthropic-dangerous-direct-browser-access": "true",
+  // Direct browser call supported by Anthropic header
+  const directResponse = await fetchImpl(
+    "https://api.anthropic.com/v1/messages",
+    {
+      method: "POST",
+      headers: {
+        ...headers,
+        "anthropic-dangerous-direct-browser-access": "true",
+      },
+      body: JSON.stringify(body),
     },
-    body: JSON.stringify(body),
-  });
+  );
 
-  if (!directResponse.ok) {
-    const error = await directResponse.json().catch(() => ({}));
-    throw new Error(
-      error.error?.message || `Claude API error: ${directResponse.status}`,
-    );
-  }
+  if (!directResponse.ok) throw await toClaudeApiError(directResponse);
 
   return directResponse.json();
 };

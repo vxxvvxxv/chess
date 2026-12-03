@@ -201,7 +201,7 @@ const evalIcon = (wScore) => {
 /**
  *
  */
-const MoveChip = ({ move, idx }) => {
+const MoveChip = ({ move, idx, onClick, isActive = false, ariaLabel }) => {
   // Detect special SAN features for mini colouring
   const isCapture = move.includes("x");
   const isCheck = move.includes("+");
@@ -220,17 +220,34 @@ const MoveChip = ({ move, idx }) => {
     cls = "bg-purple-500/15 text-purple-300 border-purple-500/25";
   }
 
-  return (
-    <span
-      className={`inline-flex items-center gap-0.5 text-[11px] font-mono font-medium px-1.5 py-0.5 rounded border ${cls}`}
-    >
+  const content = (
+    <>
       {idx !== undefined && (
         <span className="text-[9px] text-muted-foreground/60 mr-0.5">
           {idx}.
         </span>
       )}
       {move}
-    </span>
+    </>
+  );
+  const base = `inline-flex items-center gap-0.5 text-[11px] font-mono font-medium px-1.5 py-0.5 rounded border ${cls}`;
+
+  if (!onClick) return <span className={base}>{content}</span>;
+
+  // Clickable chip: shows this point of the line on the board (preview only)
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={isActive}
+      aria-label={ariaLabel}
+      title={ariaLabel}
+      className={`${base} cursor-pointer transition-all hover:brightness-125 hover:border-white/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70 ${
+        isActive ? "ring-2 ring-cyan-400 border-cyan-300/80 brightness-125" : ""
+      }`}
+    >
+      {content}
+    </button>
   );
 };
 
@@ -238,12 +255,25 @@ const MoveChip = ({ move, idx }) => {
 /**
  *
  */
-const MoveLine = ({ moves, startMoveNum: startMoveNumber = 1 }) => {
+const MoveLine = ({
+  moves,
+  startMoveNum: startMoveNumber = 1,
+  onSelect,
+  activeIndex = -1,
+  getAriaLabel,
+}) => {
   if (!moves || moves.length === 0) return null;
   return (
     <div className="flex flex-wrap gap-1 items-center">
       {moves.map((m, index) => (
-        <MoveChip key={index} move={m} idx={startMoveNumber + index} />
+        <MoveChip
+          key={index}
+          move={m}
+          idx={startMoveNumber + index}
+          onClick={onSelect ? () => onSelect(index) : undefined}
+          isActive={index === activeIndex}
+          ariaLabel={getAriaLabel?.(m, startMoveNumber + index)}
+        />
       ))}
     </div>
   );
@@ -253,7 +283,12 @@ const MoveLine = ({ moves, startMoveNum: startMoveNumber = 1 }) => {
 /**
  *
  */
-const MyMoveCard = ({ card, onExplainMove }) => {
+const MyMoveCard = ({
+  card,
+  onExplainMove,
+  activeVariation,
+  onPreviewVariation,
+}) => {
   const { lang, t } = useI18n();
   const qs = QUALITY_STYLES[card.quality] || QUALITY_STYLES.Good;
   const hasSuggestion = card.suggestion && card.suggestion.bestMove;
@@ -265,6 +300,39 @@ const MyMoveCard = ({ card, onExplainMove }) => {
     isErrorMove &&
     Array.isArray(card.punishmentLine) &&
     card.punishmentLine.length > 0;
+
+  // ── Clickable lines → variation preview on the board ──
+  // "Better was" starts before the player's move (preFen), the opponent's
+  // punishment line starts after it (postFen).
+  const cardKey = `${card.preFen}|${card.moveSan}`;
+  const punishmentMoves = hasPunishment ? card.punishmentLine.slice(0, 4) : [];
+  const bestMoves = hasSuggestion
+    ? [card.suggestion.bestMove, ...(card.suggestion.line || []).slice(0, 4)]
+    : [];
+  const canPreview = typeof onPreviewVariation === "function";
+  const previewLine = (kind, startFen, moves) =>
+    canPreview && startFen && moves.length > 0
+      ? (index) =>
+          onPreviewVariation({
+            cardKey,
+            kind,
+            startFen,
+            moves,
+            step: index + 1,
+          })
+      : undefined;
+  const activeStep = (kind) =>
+    activeVariation?.cardKey === cardKey && activeVariation?.kind === kind
+      ? activeVariation.step
+      : 0;
+  const chipLabel = (move, n) => t("preview.showMove", { move, n });
+  const selectPunishment = previewLine(
+    "punishment",
+    card.postFen,
+    punishmentMoves,
+  );
+  const selectBest = previewLine("best", card.preFen, bestMoves);
+  const bestActiveStep = activeStep("best");
 
   return (
     <div
@@ -308,7 +376,13 @@ const MyMoveCard = ({ card, onExplainMove }) => {
           <span className="text-[11px] font-semibold text-red-300">
             {t("card.punishment")}
           </span>
-          <MoveLine moves={card.punishmentLine.slice(0, 4)} startMoveNum={1} />
+          <MoveLine
+            moves={punishmentMoves}
+            startMoveNum={1}
+            onSelect={selectPunishment}
+            activeIndex={activeStep("punishment") - 1}
+            getAriaLabel={selectPunishment ? chipLabel : undefined}
+          />
         </div>
       )}
 
@@ -320,13 +394,25 @@ const MyMoveCard = ({ card, onExplainMove }) => {
             <span className="text-[11px] font-semibold text-cyan-300">
               {t("card.betterWas")}
             </span>
-            <MoveChip move={card.suggestion.bestMove} />
+            <MoveChip
+              move={card.suggestion.bestMove}
+              onClick={selectBest ? () => selectBest(0) : undefined}
+              isActive={bestActiveStep === 1}
+              ariaLabel={
+                selectBest ? chipLabel(card.suggestion.bestMove, 1) : undefined
+              }
+            />
           </div>
           {card.suggestion.line.length > 0 && (
             <div className="pl-5">
               <MoveLine
-                moves={card.suggestion.line.slice(0, 4)}
+                moves={bestMoves.slice(1)}
                 startMoveNum={2}
+                onSelect={
+                  selectBest ? (index) => selectBest(index + 1) : undefined
+                }
+                activeIndex={bestActiveStep - 2}
+                getAriaLabel={selectBest ? chipLabel : undefined}
               />
             </div>
           )}
@@ -1147,6 +1233,8 @@ const MessageBubble = ({
   onExplainMove,
   speakingId,
   onSpeak,
+  activeVariation,
+  onPreviewVariation,
 }) => {
   // Special structured cards
   if (msg.type === "my-move-analysis" && typeof msg.content === "object") {
@@ -1156,7 +1244,12 @@ const MessageBubble = ({
           <Cpu className="h-3.5 w-3.5 text-cyan-400" />
         </div>
         <div className="flex-1 min-w-0">
-          <MyMoveCard card={msg.content} onExplainMove={onExplainMove} />
+          <MyMoveCard
+            card={msg.content}
+            onExplainMove={onExplainMove}
+            activeVariation={activeVariation}
+            onPreviewVariation={onPreviewVariation}
+          />
         </div>
       </div>
     );
@@ -1311,6 +1404,8 @@ const ChatPanel = ({
   onExplainMove,
   onClearChat,
   tokenStats,
+  activeVariation = null,
+  onPreviewVariation,
 }) => {
   const [input, setInput] = useState("");
   const messagesEndReference = useRef(null);
@@ -1355,6 +1450,8 @@ const ChatPanel = ({
   const visibleMessages = messages.filter((m) => {
     if (activeTab === "engine") {
       return (
+        // Auto-explained blunders (live engine mode) are shown on both tabs.
+        m.showInEngine ||
         m.type === "engine" ||
         m.type === "engine-query" ||
         m.type === "my-move-analysis" ||
@@ -1512,6 +1609,8 @@ const ChatPanel = ({
             onExplainMove={onExplainMove}
             speakingId={speakingId}
             onSpeak={speak}
+            activeVariation={activeVariation}
+            onPreviewVariation={onPreviewVariation}
           />
         ))}
 

@@ -25,14 +25,21 @@ import { autoSave, clearAutoSave, loadAutoSave } from "@/lib/db";
 import { getBestMove } from "@/lib/engine";
 import { recordOpeningResult, detectOpening } from "@/lib/opening-stats";
 import { OPENINGS } from "@/lib/openings";
+import { getActiveApiKey } from "@/lib/settings";
 import {
   getStockfishEngine,
   destroyStockfishEngine,
   StockfishEngine,
 } from "@/lib/stockfish";
-
-// ── Local helpers ─────────────────────────────────────────────────────────────
-const getApiKey = () => localStorage.getItem("chess-coach-api-key") || "";
+import {
+  appendMoveToPreview,
+  createPositionPreview,
+  createVariationPreview,
+  getVariationFrame,
+  isVariationPreviewCurrent,
+  selectProgrammaticArrows,
+  stepVariationPreview,
+} from "@/lib/variation-preview";
 
 // ─────────────────────────────────────────────────────────────────────────────
 const App = () => {
@@ -103,6 +110,29 @@ const App = () => {
   // ── Training display overrides ────────────────────────────────────────────
   // When learning mode is on and a training scenario is loaded, override the
   // board with the training position.
+  // ── Variation preview (engine line from a move card shown on the board) ──
+  // Purely a display override: the real game (gameReference, moveHistory,
+  // evals, autosave, live analysis) never sees these positions. The preview
+  // is dropped automatically as soon as the real game state changes.
+  const [variationPreviewState, setVariationPreviewState] = useState(null);
+  const variationPreview = isVariationPreviewCurrent(variationPreviewState, {
+    fen,
+    moveHistory,
+    viewIndex,
+    isLiveMode,
+  })
+    ? variationPreviewState
+    : null;
+  const variationFrame = getVariationFrame(variationPreview);
+  const variationPreviewReference = useRef(null);
+  // Snapshot of the real game a new preview is tied to (read by async AI
+  // board actions, which arrive after the request was sent).
+  const previewBaseReference = useRef(null);
+  useEffect(() => {
+    variationPreviewReference.current = variationPreview;
+    previewBaseReference.current = { fen, moveHistory, viewIndex, isLiveMode };
+  }, [variationPreview, fen, moveHistory, viewIndex, isLiveMode]);
+
   const displayBoardGame = useMemo(() => {
     if (trainingBoard.isTrainingActive && trainingBoard.fen) {
       const g = new Chess();
@@ -113,20 +143,37 @@ const App = () => {
       }
       return g;
     }
+    if (variationFrame?.fen) {
+      try {
+        return new Chess(variationFrame.fen);
+      } catch {
+        /* fall back to the real game */
+      }
+    }
     return displayGame;
-  }, [trainingBoard.isTrainingActive, trainingBoard.fen, displayGame]);
+  }, [
+    trainingBoard.isTrainingActive,
+    trainingBoard.fen,
+    variationFrame?.fen,
+    displayGame,
+  ]);
 
   const displayBoardOrientation = trainingBoard.isTrainingActive
     ? trainingBoard.orientation
     : boardOrientation;
 
-  const displayBoardArrows = trainingBoard.isTrainingActive
-    ? trainingBoard.arrows
-    : bestMoveArrows;
+  // Programmatic arrows only — user right-click arrows live inside the board.
+  const displayBoardArrows = selectProgrammaticArrows({
+    trainingBoard,
+    variationPreview,
+    bestMoveArrows,
+  });
 
   const displayBoardLastMove = trainingBoard.isTrainingActive
     ? null
-    : displayLastMoveSquares;
+    : variationFrame
+      ? variationFrame.lastMove
+      : displayLastMoveSquares;
 
   const aiTimeoutReference = useRef(null);
   const [savedGamesOpen, setSavedGamesOpen] = useState(false);
@@ -179,7 +226,7 @@ const App = () => {
     incrementMs: clockTimeControl?.inc ?? 2000,
     currentTurn: gameReference.current.turn(),
     isGameOver: gameReference.current.isGameOver(),
-    isReviewMode: viewIndex !== null,
+    isReviewMode: viewIndex !== null || variationPreview !== null,
   });
   const clockReference = useRef(clock);
   useEffect(() => {
@@ -188,6 +235,12 @@ const App = () => {
 
   // ── Engine coach ─────────────────────────────────────────────────────────
   const autoExplainMoveReference = useRef(null);
+  // Bumped on New Game / Load / Clear chat: async engine and AI work started
+  // before the bump drops its results instead of leaking into the new game.
+  const gameEpochReference = useRef(0);
+  const bumpGameEpoch = useCallback(() => {
+    gameEpochReference.current += 1;
+  }, []);
   const {
     applyEvalScore,
     updateEvalBar,
@@ -209,58 +262,44 @@ const App = () => {
     setAnalysisProgress,
     setGameReport,
     setGameReportOpen,
-    onAutoExplainMove: (card) => autoExplainMoveReference.current?.(card),
+    onAutoExplainMove: (card) =>
+      autoExplainMoveReference.current?.(card, { auto: true }),
+    gameEpochRef: gameEpochReference,
   });
 
-  // ── AI board action callbacks (used by Google Gemini agent) ─────────────
+  // ── AI board action callbacks (Claude / Gemini board tools) ─────────────
+  // AI demonstrations are shown as a variation preview and never touch the
+  // real game: previously set_board_position replaced the game (history
+  // wiped, wrong side to move → only premoves possible) and make_move played
+  // moves in it. "Back to game" / Esc restores the real position.
   const handleAISetPosition = useCallback((newFen) => {
-    try {
-      const game = new Chess();
-      game.load(newFen);
-      gameReference.current = game;
-      setFen(game.fen());
-      setMoveHistory([]);
-      setLastMoveSquares(null);
-      setBestMoveArrows([]);
-    } catch {
-      // ignore invalid FEN from AI
-    }
+    const preview = createPositionPreview({
+      kind: "ai",
+      startFen: newFen,
+      base: previewBaseReference.current,
+    });
+    if (preview) setVariationPreviewState(preview); // invalid FEN → ignore
   }, []);
 
   const handleAIMakeMove = useCallback((san) => {
-    try {
-      const move = gameReference.current.move(san);
-      if (move) {
-        const newFen = gameReference.current.fen();
-        setFen(newFen);
-        setMoveHistory((previous) => [
-          ...previous,
-          {
-            san: move.san,
-            fen: newFen,
-            from: move.from,
-            to: move.to,
-          },
-        ]);
-        setLastMoveSquares({ from: move.from, to: move.to });
-        // Trigger opponent to respond
-        if (
-          opponentReference.current !== "manual" &&
-          !gameReference.current.isGameOver() &&
-          triggerAIMoveReference.current
-        ) {
-          const historyForEngine = gameReference.current
-            .history({ verbose: true })
-            .map((m) => ({ san: m.san, fen: m.after, from: m.from, to: m.to }));
-          setTimeout(
-            () => triggerAIMoveReference.current(newFen, historyForEngine),
-            150,
-          );
-        }
+    setVariationPreviewState((previous) => {
+      const base = previewBaseReference.current;
+      // Continue the AI's own demonstration while it is still on screen…
+      if (
+        previous?.kind === "ai" &&
+        isVariationPreviewCurrent(previous, base)
+      ) {
+        return appendMoveToPreview(previous, san);
       }
-    } catch {
-      // ignore invalid move from AI
-    }
+      // …otherwise demonstrate the move from the real current position.
+      const fresh = createPositionPreview({
+        kind: "ai",
+        startFen: gameReference.current.fen(),
+        base,
+      });
+      const next = appendMoveToPreview(fresh, san);
+      return next && next.positions.length > 0 ? next : previous;
+    });
   }, []);
 
   const handleAIFlipBoard = useCallback((orientation) => {
@@ -288,6 +327,7 @@ const App = () => {
       makeMove: handleAIMakeMove,
       flipBoard: handleAIFlipBoard,
     },
+    gameEpochRef: gameEpochReference,
   });
 
   useEffect(() => {
@@ -415,6 +455,7 @@ const App = () => {
   const handleLoadGame = useCallback(
     (saved) => {
       clearTimeout(aiTimeoutReference.current);
+      bumpGameEpoch();
       destroyStockfishEngine();
       try {
         const game = new Chess();
@@ -465,7 +506,7 @@ const App = () => {
         console.error("Failed to load saved game:", error);
       }
     },
-    [applyEvalScore, isAnalyzingRef],
+    [applyEvalScore, bumpGameEpoch, isAnalyzingRef],
   );
 
   // ── Get snapshot for saving ──────────────────────────────────────────────
@@ -594,7 +635,7 @@ const App = () => {
             if (
               isLiveModeReference.current &&
               coachModeReference.current === "ai" &&
-              getApiKey()
+              getActiveApiKey()
             ) {
               evaluateLastMove(
                 move.san,
@@ -675,6 +716,30 @@ const App = () => {
     });
   }, [moveHistory.length]);
 
+  // ── Variation preview controls ───────────────────────────────────────────
+  const handlePreviewVariation = useCallback(
+    ({ cardKey, kind, startFen, moves, step }) => {
+      const preview = createVariationPreview({
+        cardKey,
+        kind,
+        startFen,
+        moves,
+        step,
+        base: { fen, moveHistory, viewIndex, isLiveMode },
+      });
+      if (preview) setVariationPreviewState(preview);
+    },
+    [fen, moveHistory, viewIndex, isLiveMode],
+  );
+  const handleVariationStep = useCallback((delta) => {
+    setVariationPreviewState((previous) =>
+      stepVariationPreview(previous, delta),
+    );
+  }, []);
+  const handleExitVariationPreview = useCallback(() => {
+    setVariationPreviewState(null);
+  }, []);
+
   // ── Keyboard navigation ──────────────────────────────────────────────────
   useEffect(() => {
     const onKey = (event) => {
@@ -682,6 +747,21 @@ const App = () => {
         event.target.tagName === "INPUT" ||
         event.target.tagName === "TEXTAREA"
       ) {
+        return;
+      }
+      // While a variation is previewed, arrows step through the line and
+      // Escape returns to the game (instead of navigating the move history).
+      if (variationPreviewReference.current) {
+        if (event.key === "ArrowLeft") {
+          event.preventDefault();
+          handleVariationStep(-1);
+        } else if (event.key === "ArrowRight") {
+          event.preventDefault();
+          handleVariationStep(1);
+        } else if (event.key === "Escape") {
+          event.preventDefault();
+          handleExitVariationPreview();
+        }
         return;
       }
       if (event.key === "ArrowLeft") {
@@ -699,7 +779,13 @@ const App = () => {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [handleNavigateBack, handleNavigateForward, handleExitReview]);
+  }, [
+    handleNavigateBack,
+    handleNavigateForward,
+    handleExitReview,
+    handleVariationStep,
+    handleExitVariationPreview,
+  ]);
 
   // ── Reset training state when switching TO live mode ────────────────────
   useEffect(() => {
@@ -742,6 +828,8 @@ const App = () => {
       const preFen = game.fen();
 
       if (viewIndexReference.current !== null) return false;
+      // The board shows a previewed line, not the game — never move from it.
+      if (variationPreviewReference.current) return false;
 
       const pieceCode =
         typeof piece === "string" ? piece : piece?.pieceType || "";
@@ -858,7 +946,7 @@ const App = () => {
         }
       } else {
         updateEvalBar(postFen);
-        if (isLiveMode && coachMode === "ai" && getApiKey()) {
+        if (isLiveMode && coachMode === "ai" && getActiveApiKey()) {
           evaluateLastMove(
             move.san,
             postFen,
@@ -900,6 +988,8 @@ const App = () => {
       setFen(game.fen());
       setMoveHistory((previous) => previous.slice(0, -1));
       setMoveQuality(null);
+      // Blunder / best-move arrows refer to a position that no longer exists.
+      setBestMoveArrows([]);
       const history = game.history({ verbose: true });
       if (history.length > 0) {
         const last = history.at(-1);
@@ -915,6 +1005,7 @@ const App = () => {
   const handleNewGame = useCallback(() => {
     clearTimeout(aiTimeoutReference.current);
     clearTimeout(autoSaveTimerReference.current);
+    bumpGameEpoch();
     clearAutoSave().catch(console.error);
     destroyStockfishEngine();
     gameReference.current = new Chess();
@@ -939,12 +1030,13 @@ const App = () => {
     if (playerColorReference.current === "black" && opponent !== "manual") {
       setTimeout(() => triggerAIMove(gameReference.current.fen(), []), 150);
     }
-  }, [opponent, triggerAIMove, isAnalyzingRef]);
+  }, [opponent, triggerAIMove, isAnalyzingRef, bumpGameEpoch]);
 
   // ── Load position from FEN/PGN ───────────────────────────────────────────
   const handleLoadPosition = useCallback(
     ({ type, fen: loadFen, pgn, game: loadedGame }) => {
       clearTimeout(aiTimeoutReference.current);
+      bumpGameEpoch();
       destroyStockfishEngine();
       try {
         const g = loadedGame || new Chess();
@@ -991,7 +1083,7 @@ const App = () => {
 
       return true;
     },
-    [triggerPostGameAnalysis, isAnalyzingRef],
+    [triggerPostGameAnalysis, isAnalyzingRef, bumpGameEpoch],
   );
 
   // ── Copy PGN ─────────────────────────────────────────────────────────────
@@ -1097,8 +1189,21 @@ const App = () => {
             isAIThinking={isAIThinking && !trainingBoard.isTrainingActive}
             boardOrientation={displayBoardOrientation}
             isReviewMode={viewIndex !== null && !trainingBoard.isTrainingActive}
+            variationPreview={
+              variationFrame && !trainingBoard.isTrainingActive
+                ? {
+                    kind: variationPreview.kind,
+                    step: variationFrame.step,
+                    total: variationFrame.total,
+                    san: variationFrame.san,
+                    onPrevious: () => handleVariationStep(-1),
+                    onNext: () => handleVariationStep(1),
+                    onExit: handleExitVariationPreview,
+                  }
+                : null
+            }
             arrows={displayBoardArrows}
-            premove={premove}
+            premove={variationFrame ? null : premove}
             playerColor={playerColor}
             onPlayerColorChange={handlePlayerColorChange}
             isGameInProgress={moveHistory.length > 0}
@@ -1141,7 +1246,19 @@ const App = () => {
               onAskAI={handleAskAI}
               onLearnWithAI={handleLearnWithAI}
               onExplainMove={handleExplainMoveError}
+              activeVariation={
+                variationPreview
+                  ? {
+                      cardKey: variationPreview.cardKey,
+                      kind: variationPreview.kind,
+                      step: variationPreview.step,
+                    }
+                  : null
+              }
+              onPreviewVariation={handlePreviewVariation}
               onClearChat={() => {
+                setVariationPreviewState(null);
+                bumpGameEpoch();
                 setMessages([]);
                 if (moveHistory.length === 0) {
                   clearAutoSave().catch(console.error);

@@ -15,6 +15,8 @@ import { withBaseUrl } from "./base-url.js";
 const SKILL = { easy: 3, medium: 12, hard: 20 };
 const MOVETIME = { easy: 150, medium: 800, hard: 2000 };
 const INIT_TIMEOUT_MS = 90_000;
+const MOVE_TIMEOUT_EXTRA_MS = 15_000;
+const ANALYZE_TIMEOUT_MS = 120_000;
 
 export class StockfishEngine {
   constructor() {
@@ -23,6 +25,10 @@ export class StockfishEngine {
     this._initPromise = null;
     this._initTimeoutId = null;
     this._pending = null;
+    // Requests are strictly serialized: one UCI search at a time, so a
+    // `bestmove` line can never be attributed to the wrong request.
+    this._chain = Promise.resolve();
+    this._destroyed = false;
   }
 
   _clearInitTimeout() {
@@ -75,6 +81,11 @@ export class StockfishEngine {
         this._worker.onerror = (error) => {
           console.error("Stockfish worker error:", error);
           this._resetInitState();
+          if (this._pending) {
+            const pending = this._pending;
+            this._pending = null;
+            pending.reject(error);
+          }
           reject(error);
         };
 
@@ -146,16 +157,55 @@ export class StockfishEngine {
     }
   }
 
-  // ── Abort any in-flight operation ─────────────────────────────────────────
-  async _abort() {
-    if (!this._pending) return;
-    this._worker.postMessage("stop");
-    // Give the engine a tick to reply with bestmove before we stomp on state
-    await new Promise((r) => setTimeout(r, 60));
-    if (this._pending) {
-      this._pending.reject(new Error("Aborted"));
-      this._pending = null;
+  // ── Serialized request scheduler ──────────────────────────────────────────
+  /**
+   * Queue a UCI search. A newer request preempts the running search with
+   * `stop`: the running request still resolves (with the engine's best result
+   * so far) and only then does the next one start. Requests are never
+   * orphaned and never receive another request's `bestmove`.
+   */
+  _schedule(type, commands, timeoutMs) {
+    if (this._destroyed) {
+      return Promise.reject(new Error("Engine destroyed"));
     }
+    if (this._pending && this._worker) {
+      this._worker.postMessage("stop");
+    }
+
+    const task = this._chain.then(async () => {
+      if (this._destroyed) throw new Error("Engine destroyed");
+      await this.init();
+      if (this._destroyed) throw new Error("Engine destroyed");
+
+      return new Promise((resolve, reject) => {
+        let timeoutId = null;
+        const pending = {
+          type,
+          infoLines: {},
+          resolve: (value) => {
+            clearTimeout(timeoutId);
+            resolve(value);
+          },
+          reject: (error) => {
+            clearTimeout(timeoutId);
+            reject(error);
+          },
+        };
+        timeoutId = setTimeout(() => {
+          if (this._pending !== pending) return;
+          this._pending = null;
+          // A hung worker cannot be trusted any more — restart it lazily.
+          this._resetInitState();
+          reject(new Error("Stockfish request timed out"));
+        }, timeoutMs);
+
+        this._pending = pending;
+        for (const command of commands) this._worker.postMessage(command);
+      });
+    });
+
+    this._chain = task.catch(() => {});
+    return task;
   }
 
   // ── Get best move (game mode) ─────────────────────────────────────────────
@@ -164,20 +214,20 @@ export class StockfishEngine {
    * @param {'easy'|'medium'|'hard'} difficulty controls skill level and movetime
    * @returns {Promise<string|null>} UCI move like "e2e4"
    */
-  async getMove(fen, difficulty = "medium") {
-    await this.init();
-    await this._abort();
-
+  getMove(fen, difficulty = "medium") {
     const skill = SKILL[difficulty] ?? 12;
     const movetime = MOVETIME[difficulty] ?? 800;
 
-    return new Promise((resolve, reject) => {
-      this._pending = { type: "move", resolve, reject };
-      this._worker.postMessage("setoption name MultiPV value 1");
-      this._worker.postMessage(`setoption name Skill Level value ${skill}`);
-      this._worker.postMessage(`position fen ${fen}`);
-      this._worker.postMessage(`go movetime ${movetime}`);
-    });
+    return this._schedule(
+      "move",
+      [
+        "setoption name MultiPV value 1",
+        `setoption name Skill Level value ${skill}`,
+        `position fen ${fen}`,
+        `go movetime ${movetime}`,
+      ],
+      movetime + MOVE_TIMEOUT_EXTRA_MS,
+    );
   }
 
   // ── Analyze position (coach mode) ────────────────────────────────────────
@@ -187,17 +237,17 @@ export class StockfishEngine {
    * @param {number} [multiPV]   number of top lines to return
    * @returns {Promise<{ lines, bestMove, scoreCp, isMate, mateIn, pv }>} analysis result with multiple lines and best move
    */
-  async analyze(fen, depth = 18, multiPV = 3) {
-    await this.init();
-    await this._abort();
-
-    return new Promise((resolve, reject) => {
-      this._pending = { type: "analyze", resolve, reject, infoLines: {} };
-      this._worker.postMessage(`setoption name MultiPV value ${multiPV}`);
-      this._worker.postMessage("setoption name Skill Level value 20"); // full strength for analysis
-      this._worker.postMessage(`position fen ${fen}`);
-      this._worker.postMessage(`go depth ${depth}`);
-    });
+  analyze(fen, depth = 18, multiPV = 3) {
+    return this._schedule(
+      "analyze",
+      [
+        `setoption name MultiPV value ${multiPV}`,
+        "setoption name Skill Level value 20", // full strength for analysis
+        `position fen ${fen}`,
+        `go depth ${depth}`,
+      ],
+      ANALYZE_TIMEOUT_MS,
+    );
   }
 
   // ── Convert UCI move string → chess.js move object ────────────────────────
@@ -212,6 +262,7 @@ export class StockfishEngine {
 
   // ── Cleanup ───────────────────────────────────────────────────────────────
   destroy() {
+    this._destroyed = true;
     this._clearInitTimeout();
     if (this._pending) {
       this._pending.reject(new Error("Engine destroyed"));

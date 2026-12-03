@@ -15,20 +15,153 @@ const escapeXml = (value) =>
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&apos;");
 
-const readJsonBody = (request) =>
+// ── Request hardening ───────────────────────────────────────────────────────
+// TTS text is capped at 3000 chars; chat payloads are compacted to ~6k tokens.
+export const TTS_MAX_BODY_BYTES = 32 * 1024;
+export const CLAUDE_MAX_BODY_BYTES = 1024 * 1024;
+const CLAUDE_UPSTREAM_TIMEOUT_MS = 120_000;
+// Header the client uses to tell "local API refused" from a real API error.
+export const LOCAL_API_UNAVAILABLE_HEADER = "x-chess-local-api";
+
+export class HttpError extends Error {
+  constructor(status, message) {
+    super(message);
+    this.status = status;
+  }
+}
+
+/**
+ * Read a JSON body with a hard size limit. Requiring `application/json` also
+ * forces browsers to send a CORS preflight for cross-site requests, so a
+ * random web page cannot fire "simple" no-cors POSTs at the dev server.
+ */
+export const readJsonBody = (request, maxBytes) =>
   new Promise((resolve, reject) => {
+    let settled = false;
+    const fail = (error) => {
+      if (settled) return;
+      settled = true;
+      request.removeAllListeners("data");
+      request.resume(); // drain and discard the rest of the body
+      reject(error);
+    };
+
+    const contentType = String(request.headers["content-type"] || "");
+    if (!/^application\/json\b/i.test(contentType)) {
+      fail(new HttpError(415, "Content-Type must be application/json."));
+      return;
+    }
+    const declaredLength = Number(request.headers["content-length"]);
+    if (Number.isFinite(declaredLength) && declaredLength > maxBytes) {
+      fail(new HttpError(413, "Request body is too large."));
+      return;
+    }
+
     const chunks = [];
-    request.on("data", (chunk) => chunks.push(chunk));
+    let received = 0;
+    request.on("data", (chunk) => {
+      received += chunk.length;
+      if (received > maxBytes) {
+        fail(new HttpError(413, "Request body is too large."));
+        return;
+      }
+      chunks.push(chunk);
+    });
     request.on("end", () => {
+      if (settled) return;
+      settled = true;
       try {
         const raw = Buffer.concat(chunks).toString("utf8");
         resolve(raw ? JSON.parse(raw) : {});
-      } catch (error) {
-        reject(error);
+      } catch {
+        reject(new HttpError(400, "Invalid JSON body."));
       }
     });
-    request.on("error", reject);
+    request.on("error", (error) => fail(error));
   });
+
+const LOOPBACK_HOSTNAMES = new Set(["localhost", "127.0.0.1", "::1", "[::1]"]);
+
+const isLoopbackHostname = (hostname) => {
+  const host = String(hostname || "").toLowerCase();
+  return (
+    LOOPBACK_HOSTNAMES.has(host) ||
+    host.endsWith(".localhost") ||
+    /^127(?:\.\d{1,3}){3}$/.test(host)
+  );
+};
+
+const isLoopbackAddress = (address) => {
+  const value = String(address || "");
+  return (
+    value === "::1" ||
+    /^127(?:\.\d{1,3}){3}$/.test(value) ||
+    /^::ffff:127(?:\.\d{1,3}){3}$/.test(value)
+  );
+};
+
+const hostnameFromHostHeader = (hostHeader) => {
+  try {
+    return new URL(`http://${hostHeader}`).hostname;
+  } catch {
+    return "";
+  }
+};
+
+/**
+ * The proxies are meant for the person running `vite` on this machine.
+ * Unless CHESS_LOCAL_API_ALLOW_LAN=1 is set, refuse:
+ *  - clients that are not on loopback (`vite --host` exposes the server);
+ *  - non-loopback Host headers (DNS rebinding);
+ *  - cross-origin requests (Origin must match Host).
+ */
+export const getLocalApiAccessError = (
+  request,
+  { allowLan = process.env.CHESS_LOCAL_API_ALLOW_LAN === "1" } = {},
+) => {
+  const hostHeader = String(request.headers.host || "");
+  const origin = request.headers.origin;
+
+  if (origin) {
+    let originHost = "";
+    try {
+      originHost = new URL(origin).host;
+    } catch {
+      return "Invalid Origin header.";
+    }
+    if (originHost !== hostHeader) return "Cross-origin requests are not allowed.";
+  }
+
+  if (allowLan) return null;
+
+  if (!isLoopbackAddress(request.socket?.remoteAddress)) {
+    return "The local API only accepts requests from this machine (set CHESS_LOCAL_API_ALLOW_LAN=1 to allow LAN clients).";
+  }
+  if (!isLoopbackHostname(hostnameFromHostHeader(hostHeader))) {
+    return "The local API only accepts loopback Host headers.";
+  }
+  return null;
+};
+
+const sendJsonError = (response, status, message, { unavailable = false } = {}) => {
+  if (response.headersSent) {
+    response.end();
+    return;
+  }
+  response.statusCode = status;
+  response.setHeader("Content-Type", "application/json");
+  if (unavailable) response.setHeader(LOCAL_API_UNAVAILABLE_HEADER, "unavailable");
+  response.end(JSON.stringify({ error: { message } }));
+};
+
+/** AbortController that fires when the client goes away before we answer. */
+const abortOnClientClose = (response) => {
+  const controller = new AbortController();
+  response.on("close", () => {
+    if (!response.writableFinished) controller.abort();
+  });
+  return controller;
+};
 
 const formatRatePercent = (rate) => {
   const numeric = Math.max(0.75, Math.min(1.5, Number(rate) || 1.0));
@@ -86,7 +219,7 @@ const synthesizeChunk = async ({ text, voice, rate }) => {
   }
 };
 
-export const synthesizeEdgeTts = async ({ text, voice, rate }) => {
+export const synthesizeEdgeTts = async ({ text, voice, rate, signal }) => {
   const safeVoice = ALLOWED_VOICES.has(voice) ? voice : "ru-RU-DmitryNeural";
   const chunks = splitIntoChunks(String(text || "").slice(0, 3000));
   if (chunks.length === 0) {
@@ -97,6 +230,8 @@ export const synthesizeEdgeTts = async ({ text, voice, rate }) => {
   for (const chunk of chunks) {
     let lastError = null;
     for (let attempt = 0; attempt < 3; attempt += 1) {
+      // Client went away (speech stopped / new text): stop synthesizing.
+      if (signal?.aborted) throw new Error("TTS request aborted by client.");
       try {
         buffers.push(
           await synthesizeChunk({ text: chunk, voice: safeVoice, rate }),
@@ -114,60 +249,72 @@ export const synthesizeEdgeTts = async ({ text, voice, rate }) => {
   return Buffer.concat(buffers);
 };
 
-const attachApiMiddleware = (middlewares) => {
-  // ── Edge Neural TTS endpoint ──────────────────────────────────────────────
-  middlewares.use("/api/tts", async (request, response, next) => {
+/** Reject non-local / cross-origin callers before touching the body. */
+const guardLocalRequest = (request, response) => {
+  const accessError = getLocalApiAccessError(request);
+  if (!accessError) return true;
+  request.resume();
+  sendJsonError(response, 403, accessError, { unavailable: true });
+  return false;
+};
+
+export const createTtsHandler =
+  ({ synthesize = synthesizeEdgeTts } = {}) =>
+  async (request, response, next) => {
     if (request.method !== "POST") {
       next();
       return;
     }
+    if (!guardLocalRequest(request, response)) return;
 
+    const clientAbort = abortOnClientClose(response);
     try {
-      const body = await readJsonBody(request);
-      const audioBuffer = await synthesizeEdgeTts({
+      const body = await readJsonBody(request, TTS_MAX_BODY_BYTES);
+      const audioBuffer = await synthesize({
         text: body.text,
         voice: body.voice,
         rate: body.rate,
+        signal: clientAbort.signal,
       });
+      if (clientAbort.signal.aborted) return;
 
       response.statusCode = 200;
       response.setHeader("Content-Type", "audio/mpeg");
       response.setHeader("Cache-Control", "no-store");
       response.end(audioBuffer);
     } catch (error) {
-      response.statusCode = 500;
-      response.setHeader("Content-Type", "application/json");
-      response.end(
-        JSON.stringify({
-          error: error instanceof Error ? error.message : "TTS synthesis failed",
-        }),
+      if (clientAbort.signal.aborted) return;
+      sendJsonError(
+        response,
+        error instanceof HttpError ? error.status : 500,
+        error instanceof Error ? error.message : "TTS synthesis failed",
       );
     }
-  });
+  };
 
-  // ── Anthropic Claude proxy endpoint (avoids browser CORS issues) ──────────
-  middlewares.use("/api/claude/messages", async (request, response, next) => {
+export const createClaudeProxyHandler =
+  ({ fetchImpl = fetch, timeoutMs = CLAUDE_UPSTREAM_TIMEOUT_MS } = {}) =>
+  async (request, response, next) => {
     if (request.method !== "POST") {
       next();
       return;
     }
+    if (!guardLocalRequest(request, response)) return;
 
+    const clientAbort = abortOnClientClose(response);
+    const timeoutId = setTimeout(() => clientAbort.abort(), timeoutMs);
     try {
-      const body = await readJsonBody(request);
       const apiKey = request.headers["x-api-key"];
-      const anthropicVersion =
-        request.headers["anthropic-version"] || "2023-06-01";
-
       if (!apiKey) {
-        response.statusCode = 400;
-        response.setHeader("Content-Type", "application/json");
-        response.end(
-          JSON.stringify({ error: { message: "Missing x-api-key header" } }),
-        );
+        request.resume();
+        sendJsonError(response, 400, "Missing x-api-key header");
         return;
       }
+      const anthropicVersion =
+        request.headers["anthropic-version"] || "2023-06-01";
+      const body = await readJsonBody(request, CLAUDE_MAX_BODY_BYTES);
 
-      const upstream = await fetch("https://api.anthropic.com/v1/messages", {
+      const upstream = await fetchImpl("https://api.anthropic.com/v1/messages", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -175,6 +322,7 @@ const attachApiMiddleware = (middlewares) => {
           "anthropic-version": String(anthropicVersion),
         },
         body: JSON.stringify(body),
+        signal: clientAbort.signal,
       });
 
       const payload = await upstream.text();
@@ -182,18 +330,31 @@ const attachApiMiddleware = (middlewares) => {
       response.setHeader("Content-Type", "application/json");
       response.end(payload);
     } catch (error) {
-      response.statusCode = 502;
-      response.setHeader("Content-Type", "application/json");
-      response.end(
-        JSON.stringify({
-          error: {
-            message:
-              error instanceof Error ? error.message : "Claude proxy error",
-          },
-        }),
+      if (response.writableEnded) return;
+      if (error instanceof HttpError) {
+        sendJsonError(response, error.status, error.message);
+        return;
+      }
+      sendJsonError(
+        response,
+        clientAbort.signal.aborted ? 504 : 502,
+        clientAbort.signal.aborted
+          ? "Claude proxy timed out or the client disconnected."
+          : error instanceof Error
+            ? error.message
+            : "Claude proxy error",
       );
+    } finally {
+      clearTimeout(timeoutId);
     }
-  });
+  };
+
+const attachApiMiddleware = (middlewares) => {
+  // ── Edge Neural TTS endpoint ──────────────────────────────────────────────
+  middlewares.use("/api/tts", createTtsHandler());
+
+  // ── Anthropic Claude proxy endpoint (avoids browser CORS issues) ──────────
+  middlewares.use("/api/claude/messages", createClaudeProxyHandler());
 };
 
 export const localApiPlugin = () => ({

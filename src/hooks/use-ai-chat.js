@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
-import { sendChatMessage, evaluateMove, summarizeConversation } from "@/lib/ai";
+import { sendChatMessage, summarizeConversation } from "@/lib/ai";
 import {
   sendClaudeChatMessage,
   summarizeClaudeConversation,
@@ -9,6 +9,8 @@ import {
   sendGoogleChatMessage,
   summarizeGoogleConversation,
 } from "@/lib/google-ai";
+import { getLanguage, t, translateQuality } from "@/lib/i18n";
+import { askActiveCoachOnce } from "@/lib/quick-ai";
 import {
   getApiKey,
   getClaudeApiKey,
@@ -22,18 +24,6 @@ import {
   getTtsSettings,
 } from "@/lib/settings";
 import { speakText } from "@/lib/tts";
-
-// Re-export helpers for backwards compatibility
-export {
-  getProvider,
-  getApiKey,
-  getGoogleApiKey,
-  getGoogleModel,
-  getClaudeApiKey,
-  getClaudeModel,
-  getModel,
-  getElo,
-};
 
 const NON_CHAT_MESSAGE_TYPES = new Set([
   "engine",
@@ -203,17 +193,21 @@ const buildPositionAwarePrompt = (
 };
 
 const actionToMessage = (action) => {
+  const isRu = getLanguage() === "ru";
   if (action.type === "SET_POSITION") {
-    return `\u{1F4CD} *Позиция установлена* — ${action.explanation}`;
+    return `\u{1F4CD} *${isRu ? "Позиция установлена" : "Position set"}* — ${action.explanation}`;
   }
   if (action.type === "MAKE_MOVE") {
     return `\u{265F} *${action.san}* — ${action.explanation}`;
   }
   if (action.type === "FLIP_BOARD") {
-    return `\u{21C4} *Доска перевёрнута* (${action.orientation}).`;
+    return `\u{21C4} *${isRu ? "Доска перевёрнута" : "Board flipped"}* (${action.orientation}).`;
   }
   return "";
 };
+
+const MOVE_RATING_PROMPT = (lastMove) =>
+  `Rate the last move "${lastMove}" as one of: Excellent, Good, Inaccuracy, Mistake, or Blunder. Respond with ONLY the rating word on the first line, then a brief explanation on the next line.`;
 
 const maybeAutoSpeak = (text, messageId) => {
   const tts = getTtsSettings();
@@ -234,9 +228,25 @@ const useAiChat = ({
   setMoveQuality,
   setCoachMode,
   boardActions,
+  gameEpochRef = null,
 }) => {
   const [conversationSummary, setConversationSummary] = useState("");
   const [tokenStats, setTokenStats] = useState(createTokenStats);
+  // Replies that arrive after New Game / Load / Clear chat (epoch bump) are
+  // dropped. Concurrent requests share one spinner via a counter.
+  const activeRequestsReference = useRef(0);
+  const getEpoch = useCallback(() => gameEpochRef?.current ?? 0, [gameEpochRef]);
+  const beginRequest = useCallback(() => {
+    activeRequestsReference.current += 1;
+    setIsLoading(true);
+  }, [setIsLoading]);
+  const endRequest = useCallback(() => {
+    activeRequestsReference.current = Math.max(
+      0,
+      activeRequestsReference.current - 1,
+    );
+    if (activeRequestsReference.current === 0) setIsLoading(false);
+  }, [setIsLoading]);
 
   useEffect(() => {
     if (messages.length === 0) {
@@ -283,7 +293,14 @@ const useAiChat = ({
   );
 
   const compactConversation = useCallback(
-    async ({ provider, apiKey, model, rawUserMessage, fenOverride = null }) => {
+    async ({
+      provider,
+      apiKey,
+      model,
+      rawUserMessage,
+      fenOverride = null,
+      isStale = () => false,
+    }) => {
       const history = getConversationHistory(messages);
       const isSummaryRequest = SUMMARY_REQUEST_PATTERN.test(rawUserMessage);
 
@@ -316,7 +333,7 @@ const useAiChat = ({
             model,
             olderSlice,
           );
-          setConversationSummary(nextSummary);
+          if (!isStale()) setConversationSummary(nextSummary);
           prompt = buildPromptWithSummary(nextSummary);
           estimatedTokens =
             estimateConversationTokens(recentHistory) +
@@ -379,7 +396,13 @@ const useAiChat = ({
 
   // ── Unified AI dispatch (Gemini / Claude / OpenAI) ────────────────────────
   const dispatchToProvider = useCallback(
-    async (userMessageContent, promptOverride, { fenOverride = null } = {}) => {
+    async (
+      userMessageContent,
+      promptOverride,
+      { fenOverride = null, messageFields = {} } = {},
+    ) => {
+      const epoch = getEpoch();
+      const isStale = () => getEpoch() !== epoch;
       const provider = getProvider();
       const language = getCoachLanguage();
       const elo = getElo();
@@ -409,6 +432,7 @@ const useAiChat = ({
         setMessages((previous) => [
           ...previous,
           {
+            ...messageFields,
             role: "assistant",
             content:
               language === "ru"
@@ -419,7 +443,13 @@ const useAiChat = ({
         return null;
       }
 
-      setIsLoading(true);
+      beginRequest();
+
+      // Board actions requested by the model only apply to the game the
+      // request was made for.
+      const onAction = (action, pendingActionMessages) => {
+        if (!isStale()) executeBoardAction(action, pendingActionMessages);
+      };
 
       try {
         const { recentHistory, prompt, estimatedTokens, summaryEnabled } =
@@ -429,7 +459,9 @@ const useAiChat = ({
             model,
             rawUserMessage,
             fenOverride,
+            isStale,
           });
+        if (isStale()) return null;
         const allMessages = [
           ...recentHistory,
           { role: "user", content: prompt },
@@ -448,8 +480,7 @@ const useAiChat = ({
             language,
             apiKey,
             model,
-            onAction: (action) =>
-              executeBoardAction(action, pendingActionMessages),
+            onAction: (action) => onAction(action, pendingActionMessages),
           });
           replyText = result.text;
           usageMetadata = result.usageMetadata;
@@ -461,8 +492,7 @@ const useAiChat = ({
             language,
             apiKey,
             model,
-            onAction: (action) =>
-              executeBoardAction(action, pendingActionMessages),
+            onAction: (action) => onAction(action, pendingActionMessages),
           });
           replyText = result.text;
           usageMetadata = result.usageMetadata;
@@ -475,6 +505,9 @@ const useAiChat = ({
             model,
           });
         }
+
+        // New Game / Load / Clear chat happened while waiting: drop the reply.
+        if (isStale()) return null;
 
         setTokenStats({
           activeTokens: usageMetadata?.promptTokenCount || estimatedTokens,
@@ -491,7 +524,14 @@ const useAiChat = ({
           ...previous,
           ...pendingActionMessages,
           ...(replyText
-            ? [{ id: messageId, role: "assistant", content: replyText }]
+            ? [
+                {
+                  ...messageFields,
+                  id: messageId,
+                  role: "assistant",
+                  content: replyText,
+                },
+              ]
             : []),
         ]);
 
@@ -501,20 +541,27 @@ const useAiChat = ({
 
         return replyText;
       } catch (error) {
+        if (isStale()) return null;
         setMessages((previous) => [
           ...previous,
-          { role: "assistant", content: `Ошибка ИИ: ${error.message}` },
+          {
+            ...messageFields,
+            role: "assistant",
+            content: t("ai.errorPrefix", { message: error?.message ?? "" }),
+          },
         ]);
         return null;
       } finally {
-        setIsLoading(false);
+        endRequest();
       }
     },
     [
+      beginRequest,
       compactConversation,
+      endRequest,
       executeBoardAction,
       gameRef,
-      setIsLoading,
+      getEpoch,
       setMessages,
     ],
   );
@@ -529,18 +576,16 @@ const useAiChat = ({
     [setMessages, dispatchToProvider],
   );
 
-  // ── Evaluate last move quality (OpenAI fast path) ─────────────────────────
+  // ── Evaluate last move quality (active provider: Gemini / Claude / OpenAI) ─
   const evaluateLastMove = useCallback(
     async (lastMove, currentFen) => {
-      const apiKey = getApiKey();
-      if (!apiKey) return;
+      const epoch = getEpoch();
       try {
-        const result = await evaluateMove({
+        const result = await askActiveCoachOnce({
           fen: currentFen,
-          lastMove,
-          apiKey,
-          model: getModel(),
+          prompt: MOVE_RATING_PROMPT(lastMove),
         });
+        if (getEpoch() !== epoch || typeof result !== "string") return;
         const firstLine = result.split("\n")[0].trim();
         const quality = firstLine.replace(/[^A-Za-z]/g, "");
         const validQualities = [
@@ -555,47 +600,47 @@ const useAiChat = ({
         );
         if (matched) setMoveQuality(matched);
       } catch {
-        // silently ignore evaluation errors
+        // silently ignore evaluation errors (including a missing API key)
       }
     },
-    [setMoveQuality],
+    [getEpoch, setMoveQuality],
   );
 
   // ── Stockfish-grounded blunder / mistake explanation ──────────────────────
+  // `auto: true` (auto-explain after a blunder in live engine mode) keeps the
+  // current coach mode, so live engine analysis keeps running; the exchange is
+  // marked `showInEngine` so it is visible on the engine tab too.
   const handleExplainMoveError = useCallback(
-    async (card) => {
+    async (card, { auto = false } = {}) => {
       if (!card) return;
       const language = getCoachLanguage();
+      const isRu = language === "ru";
       const elo = getElo();
+      const messageFields = auto ? { showInEngine: true } : {};
 
-      setCoachMode("ai");
+      if (!auto) setCoachMode("ai");
 
-      const qualityRuMap = {
-        Blunder: "зевок",
-        Mistake: "ошибка",
-        Inaccuracy: "неточность",
-        Good: "неплохой ход",
-        Excellent: "сильный ход",
-        Brilliant: "блестящий ход",
-      };
+      const qualityLabel = isRu
+        ? String(translateQuality(card.quality, "ru") ?? "").toLowerCase()
+        : card.quality;
+      const unknown = isRu ? "не определена" : "n/a";
 
       const punishment = card.punishmentLine?.length
         ? card.punishmentLine.join(" ")
-        : "не определена";
+        : unknown;
       const bestLine = card.bestLine?.length
         ? card.bestLine.join(" ")
-        : card.suggestion?.bestMove || "не определён";
+        : card.suggestion?.bestMove || unknown;
       const bestMove = card.suggestion?.bestMove || card.bestLine?.[0] || "—";
 
-      const userLabel =
-        language === "ru"
-          ? `🔍 Разобрать ход ${card.moveSan} (${qualityRuMap[card.quality] || card.quality})`
-          : `🔍 Explain move ${card.moveSan} (${card.quality})`;
+      const userLabel = isRu
+        ? `🔍 Разобрать ход ${card.moveSan} (${qualityLabel})`
+        : `🔍 Explain move ${card.moveSan} (${card.quality})`;
 
       const prompt =
         language === "ru"
           ? [
-              `Ученик (~${elo} ELO) сыграл ход ${card.moveSan}. Stockfish оценил этот ход как "${qualityRuMap[card.quality] || card.quality}" (потеря ${card.cpLost ?? "?"} сантипешек, оценка после хода: ${card.evalAfter || "?"}).`,
+              `Ученик (~${elo} ELO) сыграл ход ${card.moveSan}. Stockfish оценил этот ход как "${qualityLabel}" (потеря ${card.cpLost ?? "?"} сантипешек, оценка после хода: ${card.evalAfter || "?"}).`,
               `Позиция ДО хода (FEN): ${card.preFen || gameRef.current.fen()}`,
               `Позиция ПОСЛЕ хода (FEN): ${card.postFen || gameRef.current.fen()}`,
               `Линия наказания соперника по Stockfish после ${card.moveSan}: ${punishment}`,
@@ -620,11 +665,12 @@ const useAiChat = ({
 
       setMessages((previous) => [
         ...previous,
-        { role: "user", content: userLabel },
+        { ...messageFields, role: "user", content: userLabel },
       ]);
 
       await dispatchToProvider(userLabel, prompt, {
         fenOverride: card.preFen || gameRef.current.fen(),
+        messageFields,
       });
     },
     [dispatchToProvider, gameRef, setCoachMode, setMessages],

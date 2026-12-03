@@ -13,6 +13,7 @@ import {
 } from "@/lib/chess-helpers";
 import { getClaudeGMThoughtProcess } from "@/lib/claude-ai";
 import { getGoogleGMThoughtProcess } from "@/lib/google-ai";
+import { getLanguage, t } from "@/lib/i18n";
 import { buildMyMoveCard, buildThreatCard } from "@/lib/intelligence";
 import {
   getActiveApiKey,
@@ -41,11 +42,16 @@ const toLineBullet = (line) => {
   return `- ${sequence}${suffix}${verdict}`;
 };
 
+/** Pick the Russian or English variant for the current UI language. */
+const localized = (ru, en) => (getLanguage() === "ru" ? ru : en);
+
 const buildGMMarkdownFromAI = (gmData, fen) => {
-  const sections = ["# Think Like a GM"];
+  const sections = [`# ${t("chat.thinkLikeGm")}`];
 
   if (gmData.positionLabel) {
-    sections.push(`**Position:** ${gmData.positionLabel}`);
+    sections.push(
+      `**${localized("Позиция", "Position")}:** ${gmData.positionLabel}`,
+    );
   }
 
   sections.push(`**FEN:** \`${fen}\``);
@@ -53,7 +59,7 @@ const buildGMMarkdownFromAI = (gmData, fen) => {
   if (gmData.step1?.points?.length) {
     sections.push(
       "",
-      `## ${gmData.step1.title || "What's Happening?"}`,
+      `## ${gmData.step1.title || localized("Что происходит?", "What's Happening?")}`,
       ...gmData.step1.points.map((point) => `- ${point}`),
     );
   }
@@ -61,7 +67,7 @@ const buildGMMarkdownFromAI = (gmData, fen) => {
   if (gmData.step2?.moves?.length) {
     sections.push(
       "",
-      `## ${gmData.step2.title || "Candidate Moves"}`,
+      `## ${gmData.step2.title || localized("Ходы-кандидаты", "Candidate Moves")}`,
       ...gmData.step2.moves.map(toMoveBullet),
     );
   }
@@ -69,7 +75,7 @@ const buildGMMarkdownFromAI = (gmData, fen) => {
   if (gmData.step3?.lines?.length) {
     sections.push(
       "",
-      `## ${gmData.step3.title || "Calculation"}`,
+      `## ${gmData.step3.title || localized("Расчёт вариантов", "Calculation")}`,
       ...gmData.step3.lines.map(toLineBullet),
     );
   }
@@ -77,16 +83,19 @@ const buildGMMarkdownFromAI = (gmData, fen) => {
   if (gmData.step4) {
     const immediate = gmData.step4.immediate || [];
     const longTerm = gmData.step4.longTerm || [];
-    sections.push("", `## ${gmData.step4.title || "The Plan"}`);
+    sections.push("", `## ${gmData.step4.title || localized("План", "The Plan")}`);
 
     if (immediate.length) {
-      sections.push("### Immediate", ...immediate.map((point) => `- ${point}`));
+      sections.push(
+        `### ${localized("Сейчас", "Immediate")}`,
+        ...immediate.map((point) => `- ${point}`),
+      );
     }
 
     if (longTerm.length) {
       sections.push(
         "",
-        "### Long-term",
+        `### ${t("card.gmLongTerm")}`,
         ...longTerm.map((point) => `- ${point}`),
       );
     }
@@ -95,8 +104,12 @@ const buildGMMarkdownFromAI = (gmData, fen) => {
   if (gmData.bestMove) {
     sections.push(
       "",
-      `## Best Move: \`${gmData.bestMove}\``,
-      gmData.bestMoveReason || "This move best matches the engine's top line.",
+      `## ${localized("Лучший ход", "Best Move")}: \`${gmData.bestMove}\``,
+      gmData.bestMoveReason ||
+        localized(
+          "Этот ход лучше всего совпадает с главной линией движка.",
+          "This move best matches the engine's top line.",
+        ),
     );
   }
 
@@ -105,25 +118,34 @@ const buildGMMarkdownFromAI = (gmData, fen) => {
 
 const buildGMMarkdownFromEngine = (fen, moveHistorySan, result) => {
   const position = new Chess(fen);
-  const sideToMove = position.turn() === "w" ? "White" : "Black";
+  const isWhite = position.turn() === "w";
+  const sideToMove = isWhite
+    ? localized("белые", "White")
+    : localized("чёрные", "Black");
   const overallEval = fmtScore(
     result.scoreCp,
     result.isMate,
     result.mateIn,
-    position.turn() === "w",
+    isWhite,
   );
   const lines = result.lines
     .slice(0, 3)
     .map((line, index) => {
       const sanMoves = pvToSan(fen, line.pv || []).slice(0, 6);
       const evalString = line.isMate
-        ? `Mate in ${Math.abs(line.mateIn)}`
+        ? localized(
+            `мат в ${Math.abs(line.mateIn)}`,
+            `Mate in ${Math.abs(line.mateIn)}`,
+          )
         : line.scoreCp !== null
           ? `${line.scoreCp >= 0 ? "+" : ""}${(line.scoreCp / 100).toFixed(2)}`
           : "?";
 
       return {
-        label: index === 0 ? "Best line" : `Alternative ${index}`,
+        label:
+          index === 0
+            ? localized("лучшая линия", "Best line")
+            : localized(`альтернатива ${index}`, `Alternative ${index}`),
         moves: sanMoves,
         evalString,
       };
@@ -131,41 +153,65 @@ const buildGMMarkdownFromEngine = (fen, moveHistorySan, result) => {
     .filter((line) => line.moves.length > 0);
 
   const bestLine = lines[0];
-  const bestMove = bestLine?.moves[0] || "No legal move";
+  const bestMove =
+    bestLine?.moves[0] || localized("нет допустимого хода", "No legal move");
   const moveHistoryText =
-    moveHistorySan.length > 0 ? moveHistorySan.join(" ") : "No moves yet";
+    moveHistorySan.length > 0
+      ? moveHistorySan.join(" ")
+      : localized("ходов ещё не было", "No moves yet");
   const bestLineText = bestLine
     ? bestLine.moves.join(" ")
-    : "No principal variation available.";
+    : localized("главная линия недоступна.", "No principal variation available.");
   const runnerUp = lines[1];
   const comparison = runnerUp
-    ? `Compared with ${runnerUp.moves[0]}, Stockfish keeps a stronger evaluation in the main line.`
-    : `Stockfish's main line is ${bestLineText}.`;
+    ? localized(
+        `По сравнению с ${runnerUp.moves[0]} главная линия Stockfish даёт более высокую оценку.`,
+        `Compared with ${runnerUp.moves[0]}, Stockfish keeps a stronger evaluation in the main line.`,
+      )
+    : localized(
+        `Главная линия Stockfish: ${bestLineText}.`,
+        `Stockfish's main line is ${bestLineText}.`,
+      );
 
   return [
-    "# Think Like a GM",
-    `**Moves so far:** ${moveHistoryText}`,
+    `# ${t("chat.thinkLikeGm")}`,
+    `**${localized("Сыграно", "Moves so far")}:** ${moveHistoryText}`,
     `**FEN:** \`${fen}\``,
-    `**Side to move:** ${sideToMove}`,
-    `**Evaluation:** ${overallEval}`,
+    `**${localized("Ход", "Side to move")}:** ${sideToMove}`,
+    `**${localized("Оценка", "Evaluation")}:** ${overallEval}`,
     "",
-    "## Plan",
-    `Start by calculating forcing moves for ${sideToMove.toLowerCase()}, then compare them against the engine's top continuation before committing.`,
+    `## ${localized("План", "Plan")}`,
+    localized(
+      `Сначала посчитайте форсированные ходы (шахи, взятия, угрозы) за ${isWhite ? "белых" : "чёрных"}, затем сравните их с главным продолжением движка.`,
+      `Start by calculating forcing moves for ${sideToMove.toLowerCase()}, then compare them against the engine's top continuation before committing.`,
+    ),
     comparison,
     "",
-    "## Candidate Moves",
+    `## ${localized("Ходы-кандидаты", "Candidate Moves")}`,
     ...lines.map((line) => {
-      const [firstMove = "No move"] = line.moves;
-      return `- **${firstMove}** (${line.label}, eval ${line.evalString}): ${line.moves.join(" ")}`;
+      const [firstMove = localized("нет хода", "No move")] = line.moves;
+      return `- **${firstMove}** (${line.label}, ${localized("оценка", "eval")} ${line.evalString}): ${line.moves.join(" ")}`;
     }),
     "",
-    `## Best Move: \`${bestMove}\``,
-    `Play ${bestMove} because it leads to Stockfish's top continuation: ${bestLineText}.`,
+    `## ${localized("Лучший ход", "Best Move")}: \`${bestMove}\``,
+    localized(
+      `Играйте ${bestMove}: он ведёт к главному продолжению Stockfish — ${bestLineText}.`,
+      `Play ${bestMove} because it leads to Stockfish's top continuation: ${bestLineText}.`,
+    ),
     "",
-    "## Why",
-    `- It preserves the strongest engine evaluation in the position.`,
-    `- It gives a clear calculation path instead of drifting into a slower plan.`,
-    `- It is backed by the deepest principal variation currently available from the engine.`,
+    `## ${localized("Почему", "Why")}`,
+    localized(
+      "- Ход сохраняет наилучшую оценку движка в позиции.",
+      "- It preserves the strongest engine evaluation in the position.",
+    ),
+    localized(
+      "- Он даёт ясный путь для расчёта вместо медленного плана.",
+      "- It gives a clear calculation path instead of drifting into a slower plan.",
+    ),
+    localized(
+      "- Он подкреплён самой глубокой главной линией, которую сейчас посчитал движок.",
+      "- It is backed by the deepest principal variation currently available from the engine.",
+    ),
   ].join("\n");
 };
 
@@ -187,19 +233,30 @@ const useEngineCoach = ({
   setGameReport,
   setGameReportOpen,
   onAutoExplainMove,
+  gameEpochRef = null,
 }) => {
   const messageSeedReference = useRef(0);
   const isAnalyzingReference = useRef(false);
 
+  // Async engine work started for one game must not touch the next one
+  // (New Game / Load bumps the epoch in App).
+  const getEpoch = useCallback(() => gameEpochRef?.current ?? 0, [gameEpochRef]);
+
   // ── Apply White-perspective eval score ──────────────────────────────────
   const applyEvalScore = useCallback(
     (result, fen) => {
+      // Stockfish always returns scores from the side-to-move perspective;
+      // convert to White's perspective for the eval bar.
+      const isBlackToMove = fen.split(" ")[1] === "b";
       if (result.isMate) {
-        setEvalScore({ cp: null, mate: result.mate });
+        const whiteMate =
+          result.mateIn === null || result.mateIn === undefined
+            ? null
+            : isBlackToMove
+              ? -result.mateIn
+              : result.mateIn;
+        setEvalScore({ cp: null, mate: whiteMate });
       } else if (result.scoreCp !== null) {
-        // Stockfish always returns score from side-to-move perspective;
-        // convert to white's perspective for the eval bar.
-        const isBlackToMove = fen.split(" ")[1] === "b";
         const whiteCp = isBlackToMove ? -result.scoreCp : result.scoreCp;
         setEvalScore({ cp: whiteCp, mate: null });
       }
@@ -210,28 +267,35 @@ const useEngineCoach = ({
   // ── Lightweight eval bar update after every move ──────────────────────
   const updateEvalBar = useCallback(
     (fen) => {
+      const epoch = getEpoch();
       const sf = getStockfishEngine();
       sf.analyze(fen, 10, 1)
-        .then((result) => applyEvalScore(result, fen))
+        .then((result) => {
+          // Drop results for a position that is no longer on the board.
+          if (getEpoch() !== epoch) return null;
+          if (gameRef?.current && gameRef.current.fen() !== fen) return null;
+          applyEvalScore(result, fen);
+          return null;
+        })
         .catch(() => {
           /* silent */
         });
     },
-    [applyEvalScore],
+    [applyEvalScore, gameRef, getEpoch],
   );
 
   // ── Intelligence: analyze player's move vs Stockfish best ────────────
   const engineLiveAnalyzePlayerMove = useCallback(
     async (preFen, moveSan, postFen) => {
+      const epoch = getEpoch();
+      const isStale = () => getEpoch() !== epoch;
       const sf = getStockfishEngine();
-      const userElo = Number.parseInt(
-        localStorage.getItem("chess-coach-elo") || "1000",
-        10,
-      );
+      const userElo = getElo();
       const seed = messageSeedReference.current++;
       try {
         const preResult = await sf.analyze(preFen, 14, 1);
         const postResult = await sf.analyze(postFen, 10, 1);
+        if (isStale()) return;
         applyEvalScore(postResult, postFen);
         const card = buildMyMoveCard(
           preFen,
@@ -240,6 +304,7 @@ const useEngineCoach = ({
           postResult,
           userElo,
           seed,
+          postFen,
         );
         setMessages((previous) => [
           ...previous,
@@ -272,11 +337,13 @@ const useEngineCoach = ({
           }
         }
       } catch {
-        updateEvalBar(postFen);
+        // Engine destroyed (New Game / Load) or the game moved on: keep quiet.
+        if (!isStale()) updateEvalBar(postFen);
       }
     },
     [
       applyEvalScore,
+      getEpoch,
       onAutoExplainMove,
       setBestMoveArrows,
       setMessages,
@@ -311,16 +378,31 @@ const useEngineCoach = ({
   );
 
   // ── Manual: Analyze position ─────────────────────────────────────────
+  const pushEngineError = useCallback(
+    (error) =>
+      setMessages((previous) => [
+        ...previous,
+        {
+          role: "assistant",
+          content: t("engine.error", { message: error?.message ?? "" }),
+          type: "engine",
+        },
+      ]),
+    [setMessages],
+  );
+
   const handleEngineAnalyze = useCallback(async () => {
+    const epoch = getEpoch();
     setMessages((previous) => [
       ...previous,
-      { role: "user", content: "🔍 Analyze position", type: "engine-query" },
+      { role: "user", content: t("engine.queryAnalyze"), type: "engine-query" },
     ]);
     setIsLoading(true);
     try {
       const sf = getStockfishEngine();
       const fen = gameRef.current.fen();
       const result = await sf.analyze(fen, 18, 3);
+      if (getEpoch() !== epoch) return;
       applyEvalScore(result, fen);
       const content = buildAnalysisMessage(result, fen);
       setMessages((previous) => [
@@ -328,30 +410,36 @@ const useEngineCoach = ({
         { role: "assistant", content, type: "engine" },
       ]);
     } catch (error) {
-      setMessages((previous) => [
-        ...previous,
-        {
-          role: "assistant",
-          content: `Engine error: ${error.message}`,
-          type: "engine",
-        },
-      ]);
+      if (getEpoch() === epoch) pushEngineError(error);
     } finally {
       setIsLoading(false);
     }
-  }, [gameRef, applyEvalScore, setMessages, setIsLoading]);
+  }, [
+    gameRef,
+    applyEvalScore,
+    getEpoch,
+    pushEngineError,
+    setMessages,
+    setIsLoading,
+  ]);
 
   // ── Manual: Best Move ────────────────────────────────────────────────
   const handleEngineBestMove = useCallback(async () => {
+    const epoch = getEpoch();
     setMessages((previous) => [
       ...previous,
-      { role: "user", content: "💡 Best Move", type: "engine-query" },
+      {
+        role: "user",
+        content: t("engine.queryBestMove"),
+        type: "engine-query",
+      },
     ]);
     setIsLoading(true);
     try {
       const sf = getStockfishEngine();
       const fen = gameRef.current.fen();
       const result = await sf.analyze(fen, 15, 1);
+      if (getEpoch() !== epoch) return;
       applyEvalScore(result, fen);
       const seed = messageSeedReference.current++;
       const card = buildBestMoveCard(result, fen, seed);
@@ -382,36 +470,39 @@ const useEngineCoach = ({
           ...previous,
           {
             role: "assistant",
-            content: "No legal moves in this position.",
+            content: t("engine.noLegalMoves"),
             type: "engine",
           },
         ]);
       }
     } catch (error) {
-      setMessages((previous) => [
-        ...previous,
-        {
-          role: "assistant",
-          content: `Engine error: ${error.message}`,
-          type: "engine",
-        },
-      ]);
+      if (getEpoch() === epoch) pushEngineError(error);
     } finally {
       setIsLoading(false);
     }
-  }, [gameRef, applyEvalScore, setBestMoveArrows, setMessages, setIsLoading]);
+  }, [
+    gameRef,
+    applyEvalScore,
+    getEpoch,
+    pushEngineError,
+    setBestMoveArrows,
+    setMessages,
+    setIsLoading,
+  ]);
 
   // ── Manual: Hint ─────────────────────────────────────────────────────
   const handleEngineHint = useCallback(async () => {
+    const epoch = getEpoch();
     setMessages((previous) => [
       ...previous,
-      { role: "user", content: "🎯 Hint", type: "engine-query" },
+      { role: "user", content: t("engine.queryHint"), type: "engine-query" },
     ]);
     setIsLoading(true);
     try {
       const sf = getStockfishEngine();
       const fen = gameRef.current.fen();
       const result = await sf.analyze(fen, 12, 1);
+      if (getEpoch() !== epoch) return;
       const seed = messageSeedReference.current++;
       const card = buildHintCard(result, fen, seed);
       setMessages((previous) => [
@@ -419,52 +510,59 @@ const useEngineCoach = ({
         { role: "assistant", content: card, type: "hint-card" },
       ]);
     } catch (error) {
-      setMessages((previous) => [
-        ...previous,
-        {
-          role: "assistant",
-          content: `Engine error: ${error.message}`,
-          type: "engine",
-        },
-      ]);
+      if (getEpoch() === epoch) pushEngineError(error);
     } finally {
       setIsLoading(false);
     }
-  }, [gameRef, setMessages, setIsLoading]);
+  }, [gameRef, getEpoch, pushEngineError, setMessages, setIsLoading]);
 
   // ── Post-game: Full analysis ───────────────────────────────────────────
   const triggerPostGameAnalysis = useCallback(
     async (history) => {
       if (isAnalyzingReference.current || (history?.length ?? 0) < 4) return;
+      const epoch = getEpoch();
       isAnalyzingReference.current = true;
       setIsAnalyzing(true);
       setAnalysisProgress(0);
       setGameReport(null);
       try {
-        const report = await analyzeFullGame(history, 10, (done, total) =>
-          setAnalysisProgress(Math.round((done / total) * 100)),
-        );
-        if (report) {
+        const report = await analyzeFullGame(history, 10, (done, total) => {
+          if (getEpoch() === epoch) {
+            setAnalysisProgress(Math.round((done / total) * 100));
+          }
+        });
+        // A report for a game that was replaced meanwhile must not pop up.
+        if (report && getEpoch() === epoch) {
           setGameReport(report);
           setGameReportOpen(true);
         }
       } catch (error) {
         console.error("Post-game analysis failed:", error);
       } finally {
-        setIsAnalyzing(false);
-        isAnalyzingReference.current = false;
+        if (getEpoch() === epoch) {
+          setIsAnalyzing(false);
+          isAnalyzingReference.current = false;
+        }
       }
     },
-    [setIsAnalyzing, setAnalysisProgress, setGameReport, setGameReportOpen],
+    [
+      getEpoch,
+      setIsAnalyzing,
+      setAnalysisProgress,
+      setGameReport,
+      setGameReportOpen,
+    ],
   );
 
   // ── Live: engine analysis after move (used in live mode) ─────────────
   const engineLiveAnalyze = useCallback(
     (fen, lastMoveSan) => {
+      const epoch = getEpoch();
       const sf = getStockfishEngine();
       sf.analyze(fen, 12, 1)
         // eslint-disable-next-line promise/always-return
         .then((result) => {
+          if (getEpoch() !== epoch) return;
           applyEvalScore(result, fen);
           const content = buildLiveAnalysisMessage(result, fen, lastMoveSan);
           setMessages((previous) => [
@@ -476,17 +574,19 @@ const useEngineCoach = ({
           /* silent */
         });
     },
-    [applyEvalScore, setMessages],
+    [applyEvalScore, getEpoch, setMessages],
   );
 
   // ── Think Like a GM ─────────────────────────────────────────────────────
   const handleThinkLikeGM = useCallback(
     async (moveHistorySan = []) => {
+      const epoch = getEpoch();
+      const isStale = () => getEpoch() !== epoch;
       setMessages((previous) => [
         ...previous,
         {
           role: "user",
-          content: "Think like a GM",
+          content: t("chat.thinkLikeGm"),
         },
       ]);
       setIsLoading(true);
@@ -496,6 +596,7 @@ const useEngineCoach = ({
 
         // Deep MultiPV analysis — 3 lines at depth 18
         const result = await sf.analyze(fen, 18, 3);
+        if (isStale()) return;
         applyEvalScore(result, fen);
 
         // Enrich each line with SAN moves for the AI prompt
@@ -551,6 +652,7 @@ const useEngineCoach = ({
           // Fall back to engine-authored markdown if the AI formatter fails.
         }
 
+        if (isStale()) return;
         const messageId = `gm-${Date.now()}`;
         setMessages((previous) => [
           ...previous,
@@ -566,18 +668,19 @@ const useEngineCoach = ({
           speakText(content, { id: messageId }).catch(() => {});
         }
       } catch (error) {
+        if (isStale()) return;
         setMessages((previous) => [
           ...previous,
           {
             role: "assistant",
-            content: `# Think Like a GM\n\nUnable to calculate the GM plan right now: ${error.message}`,
+            content: `# ${t("chat.thinkLikeGm")}\n\n${t("engine.gmUnavailable", { message: error?.message ?? "" })}`,
           },
         ]);
       } finally {
         setIsLoading(false);
       }
     },
-    [gameRef, applyEvalScore, setMessages, setIsLoading],
+    [gameRef, applyEvalScore, getEpoch, setMessages, setIsLoading],
   );
 
   return {

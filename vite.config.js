@@ -13,6 +13,32 @@ const __dirname = path.dirname(__filename)
 export default defineConfig(({ command }) => ({
   base: command === 'build' ? '/chess/' : '/',
   plugins: [react(), tailwindcss(), localApiPlugin()],
+  build: {
+    rollupOptions: {
+      output: {
+        // Split large vendor libraries out of the app chunk so each stays
+        // under the 500 kB warning and caches independently.
+        manualChunks(id) {
+          if (!id.includes('node_modules')) return undefined
+          if (id.includes('@google/genai')) return 'vendor-genai'
+          if (
+            /[\\/]node_modules[\\/](react-markdown|remark-|rehype-|micromark|mdast-|hast-|unist-|unified|vfile|property-information|space-separated-tokens|comma-separated-tokens|decode-named-character-reference|character-entities|html-url-attributes|devlop|bail|trough|zwitch|ccount|longest-streak|estree-util|style-to)/.test(
+              id,
+            )
+          ) {
+            return 'vendor-markdown'
+          }
+          if (/[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/.test(id)) {
+            return 'vendor-react'
+          }
+          if (/[\\/]node_modules[\\/](chess\.js|react-chessboard)[\\/]/.test(id)) {
+            return 'vendor-chess'
+          }
+          return 'vendor'
+        },
+      },
+    },
+  },
   resolve: {
     alias: {
       '@': path.resolve(__dirname, 'src'),

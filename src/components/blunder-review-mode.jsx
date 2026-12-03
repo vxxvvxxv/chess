@@ -10,7 +10,7 @@ import {
   Square,
   Loader2,
 } from "lucide-react";
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import { Chessboard } from "react-chessboard";
 import ReactMarkdown from "react-markdown";
 
@@ -55,14 +55,22 @@ const BlunderReviewMode = ({ blunders = [], onClose }) => {
   const [aiError, setAiError] = useState("");
   const [aiLoading, setAiLoading] = useState(false);
   const { speakingId, speak, stop } = useTts();
+  // Bumped whenever the shown blunder changes (or the overlay unmounts) so a
+  // late AI reply for a previous blunder is dropped instead of shown/spoken.
+  const aiRequestIdReference = useRef(0);
 
   const blunder = blunders[index] ?? null;
 
   useEffect(() => {
+    aiRequestIdReference.current += 1;
     setAiExplanation("");
     setAiError("");
+    setAiLoading(false);
     stopSpeaking();
-    return () => stopSpeaking();
+    return () => {
+      aiRequestIdReference.current += 1;
+      stopSpeaking();
+    };
   }, [index]);
 
   // ── All hooks must be called unconditionally before any early return ───────
@@ -189,6 +197,8 @@ const BlunderReviewMode = ({ blunders = [], onClose }) => {
 
   const handleExplainBlunder = async () => {
     if (!blunder || aiLoading) return;
+    const requestId = aiRequestIdReference.current;
+    const isStale = () => aiRequestIdReference.current !== requestId;
     setAiLoading(true);
     setAiError("");
     try {
@@ -198,10 +208,9 @@ const BlunderReviewMode = ({ blunders = [], onClose }) => {
         const sf = getStockfishEngine();
         const postGame = new Chess(blunder.preFen);
         postGame.move(blunder.san);
-        const [preResult, postResult] = await Promise.all([
-          sf.analyze(blunder.preFen, 12, 1),
-          sf.analyze(postGame.fen(), 12, 1),
-        ]);
+        // The engine runs one search at a time — analyze sequentially.
+        const preResult = await sf.analyze(blunder.preFen, 12, 1);
+        const postResult = await sf.analyze(postGame.fen(), 12, 1);
         const bestSans = pvToSan(blunder.preFen, preResult?.pv || []);
         const punishSans = pvToSan(postGame.fen(), postResult?.pv || []);
         if (bestSans.length > 0) bestLine = bestSans.join(" ");
@@ -231,18 +240,19 @@ const BlunderReviewMode = ({ blunders = [], onClose }) => {
               .join("\n")
           : `Student (~${elo} ELO) played ${blunder.san} (${blunder.quality}). Best move: ${blunder.bestSan} (${bestLine}). Punishment: ${punishmentLine || "n/a"}. Explain: 1) why the move is bad, 2) what follows, 3) why ${blunder.bestSan} is better.`;
 
+      if (isStale()) return;
       const text = await askActiveCoachOnce({ fen: blunder.preFen, prompt });
+      if (isStale()) return;
       setAiExplanation(text);
       const tts = getTtsSettings();
       if (tts.enabled && tts.autoSpeak && text) {
         speakText(text, { id: `blunder-review-${index}` }).catch(() => {});
       }
     } catch (error) {
-      setAiError(
-        error instanceof Error ? error.message : "Ошибка запроса к ИИ",
-      );
+      if (isStale()) return;
+      setAiError(error instanceof Error ? error.message : t("ai.requestError"));
     } finally {
-      setAiLoading(false);
+      if (!isStale()) setAiLoading(false);
     }
   };
 
@@ -433,7 +443,7 @@ const BlunderReviewMode = ({ blunders = [], onClose }) => {
                           ? stop()
                           : speak(aiExplanation, `blunder-review-${index}`)
                       }
-                      title="Озвучить / Стоп"
+                      title={t("common.speakStop")}
                     >
                       {speakingId === `blunder-review-${index}` ? (
                         <Square className="w-3.5 h-3.5 text-amber-400" />

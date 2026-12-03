@@ -113,19 +113,6 @@ export const getHint = async ({ fen, apiKey, model, hintLevel = 1 }) => {
 /**
  * Evaluate the quality of the last move.
  */
-export const evaluateMove = async ({ fen, lastMove, apiKey, model }) =>
-  sendChatMessage({
-    messages: [
-      {
-        role: "user",
-        content: `Rate the last move "${lastMove}" as one of: Excellent, Good, Inaccuracy, Mistake, or Blunder. Respond with ONLY the rating word on the first line, then a brief explanation on the next line.`,
-      },
-    ],
-    fen,
-    apiKey,
-    model,
-  });
-
 export const summarizeConversation = async ({
   messages,
   existingSummary = "",

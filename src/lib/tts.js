@@ -322,10 +322,14 @@ const speakWithBrowser = (spokenText, { lang, rate, id }) =>
 /**
  * Speak text using configured TTS engine (Edge Neural TTS via /api/tts with automatic
  * fallback to browser SpeechSynthesis).
+ *
+ * By default a new call always (re)starts speech, even with the same `id` —
+ * this is what auto-speak needs. Pass `toggle: true` for speaker buttons, where
+ * clicking the message that is currently speaking should stop it instead.
  */
 export const speakText = async (
   rawText,
-  { id = "global", overrideSettings = null } = {},
+  { id = "global", overrideSettings = null, toggle = false } = {},
 ) => {
   const settings = overrideSettings
     ? { ...getTtsSettings(), ...overrideSettings }
@@ -333,14 +337,19 @@ export const speakText = async (
 
   if (!settings.enabled && !overrideSettings) return false;
 
+  // The voice decides how text is normalized (a Russian voice must read
+  // Russian notation even if the coach language is English); fall back to
+  // the coach language only for voices without a known locale.
   const lang = settings.voice?.startsWith("en-")
     ? "en"
-    : getCoachLanguage() || "ru";
+    : settings.voice?.startsWith("ru-")
+      ? "ru"
+      : getCoachLanguage() || "ru";
   const spokenText = normalizeChessTextForSpeech(rawText, lang);
   if (!spokenText) return false;
 
   // Toggle off if user clicked the same message that is currently speaking
-  if (currentSpeakingId === id) {
+  if (toggle && currentSpeakingId === id) {
     stopSpeaking();
     return false;
   }

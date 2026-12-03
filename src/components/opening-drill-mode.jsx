@@ -106,8 +106,17 @@ export default function OpeningDrillMode({ onClose }) {
   const [aiError, setAiError] = useState("");
   const [aiLoading, setAiLoading] = useState(false);
   const { speakingId, speak, stop } = useTts();
+  // Bumped on tutorial reset/unmount so a late AI reply for a previous
+  // tutorial is dropped instead of being shown or spoken.
+  const aiRequestIdReference = useRef(0);
 
-  useEffect(() => () => stopSpeaking(), []);
+  useEffect(
+    () => () => {
+      aiRequestIdReference.current += 1;
+      stopSpeaking();
+    },
+    [],
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -147,8 +156,10 @@ export default function OpeningDrillMode({ onClose }) {
     setLastMoveSquares({});
     setCorrectionArrow([]);
     setBoardOrientation(nextTutorial.defaultOrientation);
+    aiRequestIdReference.current += 1;
     setAiExplanation("");
     setAiError("");
+    setAiLoading(false);
     stopSpeaking();
   }, []);
 
@@ -579,6 +590,9 @@ export default function OpeningDrillMode({ onClose }) {
                 disabled={aiLoading || !tutorial}
                 onClick={async () => {
                   if (!tutorial || aiLoading) return;
+                  const requestId = aiRequestIdReference.current;
+                  const isStale = () =>
+                    aiRequestIdReference.current !== requestId;
                   setAiLoading(true);
                   setAiError("");
                   try {
@@ -611,6 +625,7 @@ export default function OpeningDrillMode({ onClose }) {
                             .join("\n")
                         : `Explain the opening "${tutorial.title}" (${tutorial.eco}), current move ${step?.san || ""}, key plans, and main traps for a ${elo} ELO player.`;
                     const text = await askActiveCoachOnce({ fen, prompt });
+                    if (isStale()) return;
                     setAiExplanation(text);
                     const tts = getTtsSettings();
                     if (tts.enabled && tts.autoSpeak && text) {
@@ -619,11 +634,14 @@ export default function OpeningDrillMode({ onClose }) {
                       );
                     }
                   } catch (error) {
+                    if (isStale()) return;
                     setAiError(
-                      error instanceof Error ? error.message : "Ошибка ИИ",
+                      error instanceof Error
+                        ? error.message
+                        : t("ai.requestError"),
                     );
                   } finally {
-                    setAiLoading(false);
+                    if (!isStale()) setAiLoading(false);
                   }
                 }}
                 className="gap-1.5 border-cyan-500/40 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-200"
@@ -633,7 +651,7 @@ export default function OpeningDrillMode({ onClose }) {
                 ) : (
                   <BrainCircuit className="w-3.5 h-3.5" />
                 )}
-                Объяснить с ИИ и озвучить
+                {t("opening.explainWithAiVoice")}
               </Button>
               {aiExplanation && (
                 <Button
@@ -645,7 +663,7 @@ export default function OpeningDrillMode({ onClose }) {
                       ? stop()
                       : speak(aiExplanation, "opening-drill-ai")
                   }
-                  title="Озвучить / Стоп"
+                  title={t("common.speakStop")}
                 >
                   {speakingId === "opening-drill-ai" ? (
                     <Square className="w-3.5 h-3.5 text-amber-400" />

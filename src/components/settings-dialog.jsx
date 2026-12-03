@@ -17,11 +17,11 @@ import { setLanguage as applyGlobalLanguage } from "@/lib/i18n";
 import {
   EDGE_VOICES,
   getAutoExplainBlunders,
-  getClaudeApiKey,
+  getStoredClaudeApiKey,
   getClaudeModel,
   getCoachLanguage,
   getElo,
-  getGoogleApiKey,
+  getStoredGoogleApiKey,
   getGoogleModel,
   getModel,
   getProvider,
@@ -60,9 +60,9 @@ const SettingsDialog = ({ open, onOpenChange }) => {
   useEffect(() => {
     if (!open) return;
     setProvider(getProvider());
-    setGoogleApiKey(getGoogleApiKey());
+    setGoogleApiKey(getStoredGoogleApiKey());
     setGoogleModel(getGoogleModel());
-    setClaudeApiKey(getClaudeApiKey());
+    setClaudeApiKey(getStoredClaudeApiKey());
     setClaudeModel(getClaudeModel());
     setOpenaiApiKey(getApiKey());
     setOpenaiModel(getModel());
