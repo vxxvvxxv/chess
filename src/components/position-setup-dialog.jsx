@@ -9,36 +9,32 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import useI18n from "@/hooks/use-i18n";
 
 const STARTING_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 
-const PRESET_POSITIONS = [
-  { label: "Starting Position", fen: STARTING_FEN },
-  { label: "King & Rook vs King", fen: "4k3/8/8/8/8/8/8/4K2R w K - 0 1" },
-  { label: "King & Queen vs King", fen: "4k3/8/8/8/8/8/8/4KQ2 w - - 0 1" },
-  {
-    label: "Scholar's Mate threat",
-    fen: "r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4",
-  },
-  { label: "King & Pawn vs King", fen: "4k3/4P3/4K3/8/8/8/8/8 w - - 0 1" },
-];
-
-/**
- *
- */
 export default function PositionSetupDialog({
   open,
   onOpenChange,
   onLoadPosition,
 }) {
-  const [tab, setTab] = useState("fen"); // "fen" | "pgn"
+  const { t } = useI18n();
+  const [tab, setTab] = useState("fen");
   const [fenInput, setFenInput] = useState("");
   const [pgnInput, setPgnInput] = useState("");
   const [error, setError] = useState("");
 
-  /**
-   *
-   */
+  const presetPositions = [
+    { label: t("pos.presetStart"), fen: STARTING_FEN },
+    { label: t("pos.presetKRK"), fen: "4k3/8/8/8/8/8/8/4K2R w K - 0 1" },
+    { label: t("pos.presetKQK"), fen: "4k3/8/8/8/8/8/8/4KQ2 w - - 0 1" },
+    {
+      label: t("pos.presetScholar"),
+      fen: "r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4",
+    },
+    { label: t("pos.presetKPK"), fen: "4k3/4P3/4K3/8/8/8/8/8 w - - 0 1" },
+  ];
+
   const resetState = () => {
     setFenInput("");
     setPgnInput("");
@@ -46,17 +42,11 @@ export default function PositionSetupDialog({
     setTab("fen");
   };
 
-  /**
-   *
-   */
   const handleClose = () => {
     resetState();
     onOpenChange(false);
   };
 
-  /**
-   *
-   */
   const handleLoadFen = () => {
     const fen = fenInput.trim() || STARTING_FEN;
     try {
@@ -64,17 +54,14 @@ export default function PositionSetupDialog({
       onLoadPosition({ type: "fen", fen: g.fen() });
       handleClose();
     } catch {
-      setError("Invalid FEN string. Please check the format and try again.");
+      setError(t("pos.invalidFen"));
     }
   };
 
-  /**
-   *
-   */
   const handleLoadPgn = () => {
     const pgn = pgnInput.trim();
     if (!pgn) {
-      setError("Please enter a PGN string.");
+      setError(t("pos.emptyPgn"));
       return;
     }
     try {
@@ -83,20 +70,17 @@ export default function PositionSetupDialog({
       onLoadPosition({ type: "pgn", pgn: g.pgn(), game: g });
       handleClose();
     } catch {
-      setError("Invalid PGN. Please check the format and try again.");
+      setError(t("pos.invalidPgn"));
     }
   };
 
-  /**
-   *
-   */
   const handlePreset = (fen) => {
     try {
       const g = new Chess(fen);
       onLoadPosition({ type: "fen", fen: g.fen() });
       handleClose();
     } catch {
-      setError("Failed to load preset position.");
+      setError(t("pos.invalidFen"));
     }
   };
 
@@ -109,25 +93,24 @@ export default function PositionSetupDialog({
     >
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>Set Position</DialogTitle>
+          <DialogTitle>{t("pos.title")}</DialogTitle>
         </DialogHeader>
 
-        {/* Tab switcher */}
         <div className="flex gap-1 p-1 bg-secondary rounded-md mb-3">
-          {["fen", "pgn"].map((t) => (
+          {["fen", "pgn"].map((tabName) => (
             <button
-              key={t}
+              key={tabName}
               onClick={() => {
-                setTab(t);
+                setTab(tabName);
                 setError("");
               }}
               className={`flex-1 py-1.5 rounded text-xs font-semibold transition-colors ${
-                tab === t
+                tab === tabName
                   ? "bg-card text-foreground shadow-sm"
                   : "text-muted-foreground hover:text-foreground"
               }`}
             >
-              {t.toUpperCase()}
+              {tabName.toUpperCase()}
             </button>
           ))}
         </div>
@@ -136,7 +119,7 @@ export default function PositionSetupDialog({
           <div className="space-y-3">
             <div>
               <label className="text-xs text-muted-foreground mb-1 block">
-                FEN String
+                {t("pos.fenLabel")}
               </label>
               <Input
                 value={fenInput}
@@ -149,15 +132,16 @@ export default function PositionSetupDialog({
                 onKeyDown={(e) => e.key === "Enter" && handleLoadFen()}
               />
               <p className="text-[10px] text-muted-foreground mt-1">
-                Leave blank to load the starting position.
+                {t("pos.fenHint")}
               </p>
             </div>
 
-            {/* Preset positions */}
             <div>
-              <p className="text-xs text-muted-foreground mb-1.5">Presets</p>
+              <p className="text-xs text-muted-foreground mb-1.5">
+                {t("pos.presets")}
+              </p>
               <div className="flex flex-wrap gap-1.5">
-                {PRESET_POSITIONS.map((p) => (
+                {presetPositions.map((p) => (
                   <button
                     key={p.label}
                     onClick={() => handlePreset(p.fen)}
@@ -174,7 +158,7 @@ export default function PositionSetupDialog({
         {tab === "pgn" && (
           <div className="space-y-2">
             <label className="text-xs text-muted-foreground mb-1 block">
-              PGN String
+              {t("pos.pgnLabel")}
             </label>
             <textarea
               value={pgnInput}
@@ -184,12 +168,10 @@ export default function PositionSetupDialog({
               }}
               placeholder="1. e4 e5 2. Nf3 Nc6 ..."
               rows={6}
-              className="w-full rounded-md border border-input bg-background px-3 py-2 text-xs font-mono
-                         text-foreground placeholder:text-muted-foreground resize-none
-                         focus:outline-none focus:ring-1 focus:ring-ring"
+              className="w-full rounded-md border border-input bg-background px-3 py-2 text-xs font-mono text-foreground placeholder:text-muted-foreground resize-none focus:outline-none focus:ring-1 focus:ring-ring"
             />
             <p className="text-[10px] text-muted-foreground">
-              Paste a full PGN game to import and replay.
+              {t("pos.pgnHint")}
             </p>
           </div>
         )}
@@ -202,13 +184,13 @@ export default function PositionSetupDialog({
 
         <div className="flex justify-end gap-2 mt-4">
           <Button variant="ghost" size="sm" onClick={handleClose}>
-            Cancel
+            {t("common.cancel")}
           </Button>
           <Button
             size="sm"
             onClick={tab === "fen" ? handleLoadFen : handleLoadPgn}
           >
-            Load {tab.toUpperCase()}
+            {t("pos.loadTab", { tab: tab.toUpperCase() })}
           </Button>
         </div>
       </DialogContent>

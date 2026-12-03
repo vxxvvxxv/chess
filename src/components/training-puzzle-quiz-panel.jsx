@@ -17,6 +17,13 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import useI18n from "@/hooks/use-i18n";
+import {
+  THEME_GUIDE_RU,
+  translateDifficulty,
+  translateSide,
+  translateTheme,
+} from "@/lib/i18n";
 import { TYPE_QUIZ } from "@/lib/progress";
 import { loadQuizByFile, loadQuizCatalog } from "@/lib/puzzle-quizzes";
 import useProgressStore from "@/store/use-progress-store";
@@ -79,6 +86,7 @@ const TrainingPuzzleQuizPanel = ({
   onRegisterMoveHandler,
   onBack,
 }) => {
+  const { lang, isRu, t } = useI18n();
   const [phase, setPhase] = useState("list");
   const [searchQuery, setSearchQuery] = useState("");
   const [difficultyFilter, setDifficultyFilter] = useState("all");
@@ -117,7 +125,7 @@ const TrainingPuzzleQuizPanel = ({
       setCatalogError("");
 
       try {
-        const data = await loadQuizCatalog();
+        const data = await loadQuizCatalog(lang);
         if (cancelled) return;
         setCatalog(data.items);
         setCatalogState("ready");
@@ -136,7 +144,7 @@ const TrainingPuzzleQuizPanel = ({
       cancelled = true;
       clearTimeout(engineTimerReference.current);
     };
-  }, []);
+  }, [lang]);
 
   const pushBoardState = useCallback(
     (nextArrows = []) => {
@@ -434,9 +442,9 @@ const TrainingPuzzleQuizPanel = ({
             <ChevronLeft className="h-4 w-4" />
           </button>
           <Puzzle className="h-4 w-4 text-primary" />
-          <span className="text-sm font-semibold">Tactical Quizzes</span>
+          <span className="text-sm font-semibold">{t("quiz.title")}</span>
           <span className="ml-auto text-xs text-muted-foreground">
-            {catalog.length} quizzes
+            {t("quiz.count", { n: catalog.length })}
           </span>
         </div>
 
@@ -444,7 +452,7 @@ const TrainingPuzzleQuizPanel = ({
           <input
             value={searchQuery}
             onChange={(event) => setSearchQuery(event.target.value)}
-            placeholder="Search quizzes..."
+            placeholder={t("quiz.search")}
             className="w-full bg-muted/50 border border-border rounded-md px-2.5 py-1.5 text-xs text-foreground placeholder:text-muted-foreground outline-none focus:border-primary/50 transition-colors"
           />
           <div className="flex gap-1.5 overflow-x-auto">
@@ -452,26 +460,25 @@ const TrainingPuzzleQuizPanel = ({
               <button
                 key={difficulty}
                 onClick={() => setDifficultyFilter(difficulty)}
-                className={`px-2 py-0.5 rounded text-[11px] font-medium capitalize transition-colors border whitespace-nowrap ${
+                className={`px-2 py-0.5 rounded text-[11px] font-medium transition-colors border whitespace-nowrap ${
                   difficultyFilter === difficulty
                     ? "border-primary bg-primary/10 text-primary"
                     : "border-border/50 text-muted-foreground hover:bg-muted/50"
                 }`}
               >
-                {difficulty}
+                {translateDifficulty(difficulty, lang)}
               </button>
             ))}
           </div>
           <div className="flex items-center justify-between gap-2">
             <p className="text-[11px] text-muted-foreground leading-relaxed">
-              Quizzes are loaded from `/public/quiz/*.json` so you can add new
-              tactical sets without touching the React code.
+              {t("quiz.libraryNote")}
             </p>
             <div className="flex gap-1 shrink-0">
               {[
-                { key: "all", label: "All" },
-                { key: "unsolved", label: "To Solve" },
-                { key: "solved", label: "Done" },
+                { key: "all", label: t("common.all") },
+                { key: "unsolved", label: t("common.toSolve") },
+                { key: "solved", label: t("common.done") },
               ].map(({ key, label }) => (
                 <button
                   key={key}
@@ -497,7 +504,7 @@ const TrainingPuzzleQuizPanel = ({
         <div className="overflow-y-auto flex-1 px-2 py-2 space-y-1.5">
           {catalogState === "loading" && (
             <div className="rounded-xl border border-border bg-muted/20 p-3 text-xs text-muted-foreground">
-              Loading quiz library...
+              {t("quiz.loading")}
             </div>
           )}
 
@@ -533,19 +540,21 @@ const TrainingPuzzleQuizPanel = ({
                       {entry.description}
                     </p>
                     <div className="flex items-center gap-1.5 flex-wrap text-[10px] text-muted-foreground">
-                      <span className="rounded border border-border px-1.5 py-0.5 capitalize">
-                        {entry.turn} to move
+                      <span className="rounded border border-border px-1.5 py-0.5">
+                        {t("quiz.toMove", {
+                          side: translateSide(entry.turn, lang),
+                        })}
                       </span>
                       <span className="rounded border border-border px-1.5 py-0.5">
-                        {entry.moveCount} ply
+                        {t("quiz.ply", { n: entry.moveCount })}
                       </span>
-                      <span className="rounded border border-border px-1.5 py-0.5 capitalize">
-                        {entry.theme}
+                      <span className="rounded border border-border px-1.5 py-0.5">
+                        {translateTheme(entry.theme, lang)}
                       </span>
                     </div>
                   </div>
                   <Badge
-                    label={entry.difficulty}
+                    label={translateDifficulty(entry.difficulty, lang)}
                     className={DIFF_STYLE[entry.difficulty]}
                   />
                 </div>
@@ -574,12 +583,15 @@ const TrainingPuzzleQuizPanel = ({
           <p className="text-xs font-semibold truncate">
             {selectedQuiz?.title}
           </p>
-          <p className="text-[10px] text-muted-foreground capitalize">
-            {selectedQuiz?.theme} · {selectedEntry?.turn} to move
+          <p className="text-[10px] text-muted-foreground">
+            {translateTheme(selectedQuiz?.theme, lang)} ·{" "}
+            {t("quiz.toMove", {
+              side: translateSide(selectedEntry?.turn, lang),
+            })}
           </p>
         </div>
         <Badge
-          label={selectedQuiz?.difficulty}
+          label={translateDifficulty(selectedQuiz?.difficulty, lang)}
           className={DIFF_STYLE[selectedQuiz?.difficulty]}
         />
       </div>
@@ -587,7 +599,7 @@ const TrainingPuzzleQuizPanel = ({
       <div className="px-3 py-2 border-b border-border shrink-0">
         <div className="flex items-center justify-between text-[11px] text-muted-foreground mb-1.5">
           <span>
-            Move {solutionStep} of {totalMoves}
+            {t("quiz.moveOf", { cur: solutionStep, total: totalMoves })}
           </span>
           <span className="text-primary font-medium">{progressPct}%</span>
         </div>
@@ -627,7 +639,7 @@ const TrainingPuzzleQuizPanel = ({
           <div className="flex items-center gap-1.5">
             <Target className="h-3.5 w-3.5 text-primary" />
             <span className="text-[11px] font-semibold text-primary uppercase tracking-wide">
-              Quiz Prompt
+              {t("quiz.prompt")}
             </span>
           </div>
           <p className="text-[11px] text-muted-foreground leading-relaxed">
@@ -639,15 +651,17 @@ const TrainingPuzzleQuizPanel = ({
           <div className="flex items-center gap-1.5">
             <Brain className="h-3.5 w-3.5 text-cyan-400" />
             <span className="text-[11px] font-semibold text-cyan-400">
-              What to look for
+              {t("quiz.whatToLookFor")}
             </span>
           </div>
           <p className="text-[11px] text-muted-foreground leading-relaxed">
-            {guide.intro || "Find the strongest forcing move in the position."}
+            {(isRu
+              ? THEME_GUIDE_RU[selectedQuiz?.theme]?.intro
+              : guide.intro) || t("quiz.defaultHint")}
           </p>
-          {guide.hint && (
+          {(isRu ? THEME_GUIDE_RU[selectedQuiz?.theme]?.hint : guide.hint) && (
             <p className="text-[11px] text-muted-foreground leading-relaxed">
-              {guide.hint}
+              {isRu ? THEME_GUIDE_RU[selectedQuiz?.theme]?.hint : guide.hint}
             </p>
           )}
         </div>
@@ -656,7 +670,7 @@ const TrainingPuzzleQuizPanel = ({
           selectedQuiz?.solution && (
             <div className="rounded-xl p-3 bg-muted/30 border border-border space-y-1.5">
               <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide">
-                Solution Line
+                {t("quiz.solutionLine")}
               </p>
               <div className="flex flex-wrap gap-1">
                 {selectedQuiz.solution.map((uci, index) => (
@@ -681,11 +695,13 @@ const TrainingPuzzleQuizPanel = ({
             <div className="flex items-center gap-1.5">
               <Trophy className="h-3.5 w-3.5 text-yellow-400" />
               <span className="text-[11px] font-semibold text-yellow-400">
-                Quiz Solved
+                {t("quiz.solvedTitle")}
               </span>
             </div>
             <p className="text-[11px] text-muted-foreground leading-relaxed">
-              You completed the full {selectedQuiz?.theme} sequence correctly.
+              {t("quiz.solvedDesc", {
+                theme: translateTheme(selectedQuiz?.theme, lang),
+              })}
             </p>
           </div>
         )}
@@ -701,7 +717,7 @@ const TrainingPuzzleQuizPanel = ({
               onClick={handleHint}
             >
               <Lightbulb className="h-3 w-3 mr-1" />
-              Hint
+              {t("quiz.hintBtn")}
             </Button>
             <Button
               variant="outline"
@@ -710,7 +726,7 @@ const TrainingPuzzleQuizPanel = ({
               onClick={handleReveal}
             >
               <SkipForward className="h-3 w-3 mr-1" />
-              Reveal
+              {t("quiz.revealBtn")}
             </Button>
           </div>
         )}
@@ -722,14 +738,14 @@ const TrainingPuzzleQuizPanel = ({
             onClick={handleRetry}
           >
             <RotateCcw className="h-3 w-3 mr-1" />
-            Retry
+            {t("common.retry")}
           </Button>
           <Button
             size="sm"
             className="flex-1 text-xs h-7"
             onClick={handleNextQuiz}
           >
-            Next
+            {t("common.next")}
             <ChevronRight className="h-3 w-3 ml-1" />
           </Button>
         </div>

@@ -1,14 +1,34 @@
 import { Chess } from "chess.js";
-import { ArrowLeftRight, BookOpen, RefreshCw, X } from "lucide-react";
+import {
+  ArrowLeftRight,
+  BookOpen,
+  BrainCircuit,
+  Loader2,
+  RefreshCw,
+  Square,
+  Volume2,
+  X,
+} from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Chessboard } from "react-chessboard";
+import ReactMarkdown from "react-markdown";
 
 import { Button } from "@/components/ui/button";
+import useI18n from "@/hooks/use-i18n";
+import useTts from "@/hooks/use-tts";
+import {
+  translateCategory,
+  translateDifficulty,
+  translateSide,
+} from "@/lib/i18n";
 import {
   loadTutorialByFile,
   loadTutorialCatalog,
   normalizeSan,
 } from "@/lib/opening-tutorials";
+import { askActiveCoachOnce } from "@/lib/quick-ai";
+import { getCoachLanguage, getElo, getTtsSettings } from "@/lib/settings";
+import { speakText, stopSpeaking } from "@/lib/tts";
 
 const CATEGORY_STYLE = {
   open: { color: "text-blue-400", emoji: "⚔️" },
@@ -61,6 +81,7 @@ const buildCorrectionArrow = (fen, san) => {
  *
  */
 export default function OpeningDrillMode({ onClose }) {
+  const { lang, t } = useI18n();
   const chessReference = useRef(new Chess());
   const opponentTimeoutReference = useRef(null);
   const wrongMoveTimeoutReference = useRef(null);
@@ -81,6 +102,12 @@ export default function OpeningDrillMode({ onClose }) {
   const [lastMoveSquares, setLastMoveSquares] = useState({});
   const [correctionArrow, setCorrectionArrow] = useState([]);
   const [boardOrientation, setBoardOrientation] = useState("white");
+  const [aiExplanation, setAiExplanation] = useState("");
+  const [aiError, setAiError] = useState("");
+  const [aiLoading, setAiLoading] = useState(false);
+  const { speakingId, speak, stop } = useTts();
+
+  useEffect(() => () => stopSpeaking(), []);
 
   useEffect(() => {
     let cancelled = false;
@@ -90,7 +117,7 @@ export default function OpeningDrillMode({ onClose }) {
       setCatalogError("");
 
       try {
-        const data = await loadTutorialCatalog();
+        const data = await loadTutorialCatalog(lang);
         if (cancelled) return;
         setCatalog(data.items);
         setCatalogState("ready");
@@ -110,7 +137,7 @@ export default function OpeningDrillMode({ onClose }) {
       clearTimeout(opponentTimeoutReference.current);
       clearTimeout(wrongMoveTimeoutReference.current);
     };
-  }, []);
+  }, [lang]);
 
   const resetBoardState = useCallback((nextTutorial) => {
     chessReference.current = new Chess();
@@ -120,6 +147,9 @@ export default function OpeningDrillMode({ onClose }) {
     setLastMoveSquares({});
     setCorrectionArrow([]);
     setBoardOrientation(nextTutorial.defaultOrientation);
+    setAiExplanation("");
+    setAiError("");
+    stopSpeaking();
   }, []);
 
   const openTutorial = useCallback(
@@ -302,10 +332,10 @@ export default function OpeningDrillMode({ onClose }) {
           <div className="flex items-center justify-between p-4 border-b border-border">
             <div>
               <p className="text-[10px] uppercase tracking-widest text-primary font-semibold">
-                Opening Tutorials
+                {t("opening.title")}
               </p>
               <h2 className="text-base font-semibold text-foreground mt-0.5">
-                Learn full ideas, not one-move drills
+                {t("opening.drillTitle")}
               </h2>
             </div>
             <button
@@ -320,37 +350,24 @@ export default function OpeningDrillMode({ onClose }) {
             <div className="border-r border-border p-4 bg-black/10 space-y-4">
               <div className="rounded-xl border border-border bg-secondary/20 p-3 space-y-2">
                 <p className="text-xs font-semibold text-foreground">
-                  How this works
+                  {t("opening.overview")}
                 </p>
                 <p className="text-xs text-muted-foreground leading-relaxed">
-                  Each tutorial is a JSON script from the public tutorial
-                  library. It controls both sides, explains the purpose of each
-                  move, and ends on a concrete plan or tactical gain.
+                  {t("training.modOpeningDesc")}
                 </p>
               </div>
 
               <div className="rounded-xl border border-border bg-secondary/20 p-3 space-y-2">
                 <p className="text-xs font-semibold text-foreground">
-                  Search library
+                  {t("opening.search")}
                 </p>
                 <input
                   type="text"
-                  placeholder="French, Milner-Barry, C02..."
+                  placeholder={t("opening.search")}
                   value={searchQuery}
                   onChange={(event) => setSearchQuery(event.target.value)}
                   className="w-full bg-secondary/50 border border-border rounded-md px-3 py-2 text-sm text-foreground placeholder-muted-foreground outline-none focus:border-primary/70 transition-colors"
                 />
-              </div>
-
-              <div className="rounded-xl border border-border bg-secondary/20 p-3 space-y-2">
-                <p className="text-xs font-semibold text-foreground">
-                  Quality target
-                </p>
-                <ul className="text-xs text-muted-foreground space-y-1 leading-relaxed list-disc pl-4">
-                  <li>Longer scripted lines with real plans</li>
-                  <li>Coach-controlled opponent responses</li>
-                  <li>Curated traps only when the tactic is real</li>
-                </ul>
               </div>
             </div>
 
@@ -358,7 +375,7 @@ export default function OpeningDrillMode({ onClose }) {
               {catalogState === "loading" && (
                 <div className="flex-1 flex items-center justify-center text-sm text-muted-foreground gap-2">
                   <RefreshCw className="w-4 h-4 animate-spin" />
-                  Loading tutorial library...
+                  {t("opening.loading")}
                 </div>
               )}
 
@@ -410,7 +427,7 @@ export default function OpeningDrillMode({ onClose }) {
                                 <span
                                   className={`text-[10px] font-semibold uppercase tracking-wide ${entryCategory.color}`}
                                 >
-                                  {entry.category}
+                                  {translateCategory(entry.category, lang)}
                                 </span>
                               </div>
                               <p className="text-sm text-muted-foreground leading-relaxed">
@@ -418,13 +435,15 @@ export default function OpeningDrillMode({ onClose }) {
                               </p>
                               <div className="flex items-center gap-2 flex-wrap text-[11px] text-muted-foreground">
                                 <span className="rounded-full border border-border px-2 py-0.5">
-                                  Play as {sideLabel(entry.side)}
+                                  {t("opening.playAs", {
+                                    side: translateSide(entry.side, lang),
+                                  })}
                                 </span>
                                 <span className="rounded-full border border-border px-2 py-0.5">
-                                  {entry.stepCount} scripted steps
+                                  {t("opening.steps", { n: entry.stepCount })}
                                 </span>
-                                <span className="rounded-full border border-border px-2 py-0.5 capitalize">
-                                  {entry.difficulty}
+                                <span className="rounded-full border border-border px-2 py-0.5">
+                                  {translateDifficulty(entry.difficulty, lang)}
                                 </span>
                               </div>
                             </div>
@@ -519,12 +538,12 @@ export default function OpeningDrillMode({ onClose }) {
 
           <div className="mt-3 flex items-center justify-between gap-2 text-xs text-muted-foreground">
             <span>
-              Board view:{" "}
+              {t("opening.boardView")}{" "}
               {boardOrientation === "white"
-                ? "White at bottom"
-                : "Black at bottom"}
+                ? t("opening.whiteBottom")
+                : t("opening.blackBottom")}
             </span>
-            <span>{progressPct}% complete</span>
+            <span>{t("opening.completePct", { pct: progressPct })}</span>
           </div>
         </div>
 
@@ -541,10 +560,10 @@ export default function OpeningDrillMode({ onClose }) {
                 <span
                   className={`text-[10px] font-semibold uppercase tracking-wide ${cat.color}`}
                 >
-                  {cat.emoji} {tutorial?.category}
+                  {cat.emoji} {translateCategory(tutorial?.category, lang)}
                 </span>
                 <span className="text-[10px] font-semibold uppercase tracking-wide text-primary rounded-full border border-primary/30 px-2 py-0.5">
-                  {tutorial?.difficulty}
+                  {translateDifficulty(tutorial?.difficulty, lang)}
                 </span>
               </div>
               <p className="text-sm text-muted-foreground leading-relaxed max-w-3xl">
@@ -553,12 +572,106 @@ export default function OpeningDrillMode({ onClose }) {
             </div>
 
             <div className="flex gap-2 shrink-0">
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={aiLoading || !tutorial}
+                onClick={async () => {
+                  if (!tutorial || aiLoading) return;
+                  setAiLoading(true);
+                  setAiError("");
+                  try {
+                    const lang = getCoachLanguage();
+                    const elo = getElo();
+                    const step = currentStep || previousStep;
+                    const prompt =
+                      lang === "ru"
+                        ? [
+                            `Ученик (~${elo} ELO) изучает дебют "${tutorial.title}" (${tutorial.eco || ""}) за ${tutorial.side === "black" ? "чёрных" : "белых"}.`,
+                            `Основная линия: ${tutorial.line}`,
+                            `Текущая позиция (FEN): ${fen}`,
+                            step
+                              ? `Текущий ход: ${step.san} — ${step.title}`
+                              : "",
+                            step?.coaching ? `Заметка: ${step.coaching}` : "",
+                            tutorial.plans?.length
+                              ? `Планы: ${tutorial.plans.join("; ")}`
+                              : "",
+                            tutorial.commonMistakes?.length
+                              ? `Типичные ошибки: ${tutorial.commonMistakes.join("; ")}`
+                              : "",
+                            "",
+                            "Объясни на понятном русском языке (удобно для озвучки голосом):",
+                            "1. **Главная идея дебюта и текущего хода**",
+                            "2. **Дальнейший план и тактика**",
+                            "3. **Главная ловушка или типичный зевок, которого нужно избежать**",
+                          ]
+                            .filter(Boolean)
+                            .join("\n")
+                        : `Explain the opening "${tutorial.title}" (${tutorial.eco}), current move ${step?.san || ""}, key plans, and main traps for a ${elo} ELO player.`;
+                    const text = await askActiveCoachOnce({ fen, prompt });
+                    setAiExplanation(text);
+                    const tts = getTtsSettings();
+                    if (tts.enabled && tts.autoSpeak && text) {
+                      speakText(text, { id: "opening-drill-ai" }).catch(
+                        () => {},
+                      );
+                    }
+                  } catch (error) {
+                    setAiError(
+                      error instanceof Error ? error.message : "Ошибка ИИ",
+                    );
+                  } finally {
+                    setAiLoading(false);
+                  }
+                }}
+                className="gap-1.5 border-cyan-500/40 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-200"
+              >
+                {aiLoading ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <BrainCircuit className="w-3.5 h-3.5" />
+                )}
+                Объяснить с ИИ и озвучить
+              </Button>
+              {aiExplanation && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() =>
+                    speakingId === "opening-drill-ai"
+                      ? stop()
+                      : speak(aiExplanation, "opening-drill-ai")
+                  }
+                  title="Озвучить / Стоп"
+                >
+                  {speakingId === "opening-drill-ai" ? (
+                    <Square className="w-3.5 h-3.5 text-amber-400" />
+                  ) : (
+                    <Volume2 className="w-3.5 h-3.5 text-cyan-400" />
+                  )}
+                </Button>
+              )}
               <Button size="sm" variant="ghost" onClick={restartTutorial}>
                 <RefreshCw className="w-3.5 h-3.5 mr-1.5" />
-                Restart
+                {t("common.restart")}
               </Button>
             </div>
           </div>
+
+          {aiError && (
+            <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-xs text-red-300">
+              {aiError}
+            </div>
+          )}
+
+          {aiExplanation && (
+            <div className="rounded-xl border border-cyan-500/30 bg-cyan-950/30 p-4 text-sm leading-relaxed prose prose-invert max-w-none prose-p:my-1 prose-li:my-0.5">
+              <ReactMarkdown skipHtml>{aiExplanation}</ReactMarkdown>
+            </div>
+          )}
 
           {tutorialState === "error" && (
             <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-300 space-y-2">
@@ -572,11 +685,15 @@ export default function OpeningDrillMode({ onClose }) {
           <div className="rounded-xl border border-border bg-secondary/20 p-4 space-y-2">
             <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
               <span>
-                Step{" "}
-                {Math.min(currentStepIndex + 1, tutorial?.steps.length ?? 1)} /{" "}
-                {tutorial?.steps.length}
+                {t("opening.stepOf", {
+                  cur: Math.min(
+                    currentStepIndex + 1,
+                    tutorial?.steps.length ?? 1,
+                  ),
+                  total: tutorial?.steps.length ?? 0,
+                })}
               </span>
-              <span>{progressPct}% mastered</span>
+              <span>{t("opening.masteredPct", { pct: progressPct })}</span>
             </div>
             <div className="h-2 bg-border rounded-full overflow-hidden">
               <div
@@ -592,14 +709,14 @@ export default function OpeningDrillMode({ onClose }) {
                 <div className="flex items-center justify-between gap-3 flex-wrap">
                   <p className="text-xs font-semibold uppercase tracking-widest text-primary">
                     {status === "complete"
-                      ? "Result"
+                      ? t("opening.result")
                       : currentStep?.actor === "player"
-                        ? "Your Move"
-                        : "Coach Move"}
+                        ? t("opening.yourMove")
+                        : t("opening.coachMove")}
                   </p>
                   {currentStep && status !== "complete" && (
                     <span className="text-[11px] rounded-full border border-border px-2 py-0.5 text-muted-foreground">
-                      Scripted move: {currentStep.san}
+                      {t("opening.scriptedMove", { san: currentStep.san })}
                     </span>
                   )}
                 </div>
@@ -608,7 +725,7 @@ export default function OpeningDrillMode({ onClose }) {
                   <h3 className="text-lg font-semibold text-foreground">
                     {status === "complete"
                       ? tutorial?.completionTitle
-                      : currentStep?.title || "Follow the tutorial"}
+                      : currentStep?.title || t("opening.followTutorial")}
                   </h3>
                   <p
                     className={`text-sm leading-relaxed ${
@@ -633,7 +750,7 @@ export default function OpeningDrillMode({ onClose }) {
               {previousStep && status !== "complete" && (
                 <div className="rounded-xl border border-border bg-secondary/20 p-4 space-y-2">
                   <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-                    Last move explained
+                    {t("opening.lastMoveExplained")}
                   </p>
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="text-sm font-semibold text-foreground">
@@ -651,7 +768,7 @@ export default function OpeningDrillMode({ onClose }) {
 
               <div className="rounded-xl border border-border bg-secondary/20 p-4 space-y-3">
                 <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-                  Tutorial line
+                  {t("opening.fullLine")}
                 </p>
                 <div className="flex flex-wrap gap-1.5">
                   {tutorial?.steps.map((step, index) => {
@@ -687,7 +804,7 @@ export default function OpeningDrillMode({ onClose }) {
             <div className="space-y-4">
               <div className="rounded-xl border border-border bg-secondary/20 p-4 space-y-3">
                 <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-                  What you are learning
+                  {t("opening.whatLearning")}
                 </p>
                 <div className="space-y-2 text-sm text-muted-foreground leading-relaxed">
                   {tutorial?.objectives.map((objective) => (
@@ -698,7 +815,7 @@ export default function OpeningDrillMode({ onClose }) {
 
               <div className="rounded-xl border border-border bg-secondary/20 p-4 space-y-3">
                 <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-                  Core plans
+                  {t("opening.plans")}
                 </p>
                 <div className="space-y-2 text-sm text-muted-foreground leading-relaxed">
                   {tutorial?.plans.map((plan) => (
@@ -709,7 +826,7 @@ export default function OpeningDrillMode({ onClose }) {
 
               <div className="rounded-xl border border-border bg-secondary/20 p-4 space-y-3">
                 <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-                  Common mistakes to punish
+                  {t("opening.commonMistakes")}
                 </p>
                 <div className="space-y-2 text-sm text-muted-foreground leading-relaxed">
                   {tutorial?.commonMistakes.map((mistake) => (
@@ -720,7 +837,7 @@ export default function OpeningDrillMode({ onClose }) {
 
               <div className="rounded-xl border border-border bg-secondary/20 p-4 space-y-2">
                 <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-                  Full script
+                  {t("opening.fullLine")}
                 </p>
                 <p className="text-sm text-foreground leading-relaxed">
                   {tutorial?.line}

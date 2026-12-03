@@ -1,4 +1,4 @@
-import { Key } from "lucide-react";
+import { Key, Volume2, Square, Languages, Sparkles } from "lucide-react";
 import { useState, useEffect } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -10,135 +10,227 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import useI18n from "@/hooks/use-i18n";
+import { CLAUDE_MODELS } from "@/lib/claude-ai";
 import { GEMINI_MODELS } from "@/lib/google-ai";
+import { setLanguage as applyGlobalLanguage } from "@/lib/i18n";
+import {
+  EDGE_VOICES,
+  getAutoExplainBlunders,
+  getClaudeApiKey,
+  getClaudeModel,
+  getCoachLanguage,
+  getElo,
+  getGoogleApiKey,
+  getGoogleModel,
+  getModel,
+  getProvider,
+  getTtsSettings,
+  saveTtsSettings,
+  getApiKey,
+} from "@/lib/settings";
+import { speakText, stopSpeaking } from "@/lib/tts";
 
 const OPENAI_MODELS = [
   { id: "gpt-4o-mini", label: "GPT-4o Mini" },
   { id: "gpt-4o", label: "GPT-4o" },
   { id: "gpt-4-turbo", label: "GPT-4 Turbo" },
-  { id: "gpt-3.5-turbo", label: "GPT-3.5 Turbo" },
 ];
 
-/**
- *
- */
 const SettingsDialog = ({ open, onOpenChange }) => {
+  const { t } = useI18n();
   const [provider, setProvider] = useState("google");
   const [googleApiKey, setGoogleApiKey] = useState("");
   const [googleModel, setGoogleModel] = useState("gemini-2.5-flash");
+  const [claudeApiKey, setClaudeApiKey] = useState("");
+  const [claudeModel, setClaudeModel] = useState("claude-sonnet-4-6");
   const [openaiApiKey, setOpenaiApiKey] = useState("");
   const [openaiModel, setOpenaiModel] = useState("gpt-4o-mini");
   const [elo, setElo] = useState("1000");
+  const [language, setLanguage] = useState("ru");
+  const [autoExplainBlunders, setAutoExplainBlunders] = useState(true);
+
+  const [ttsEnabled, setTtsEnabled] = useState(true);
+  const [ttsAutoSpeak, setTtsAutoSpeak] = useState(true);
+  const [ttsEngine, setTtsEngine] = useState("edge");
+  const [ttsVoice, setTtsVoice] = useState("ru-RU-DmitryNeural");
+  const [ttsRate, setTtsRate] = useState(1.05);
+  const [testingVoice, setTestingVoice] = useState(false);
 
   useEffect(() => {
     if (!open) return;
-    setProvider(localStorage.getItem("chess-ai-provider") || "google");
-    setGoogleApiKey(localStorage.getItem("chess-google-api-key") || "");
-    setGoogleModel(
-      localStorage.getItem("chess-google-model") || "gemini-2.5-flash",
-    );
-    setOpenaiApiKey(localStorage.getItem("chess-coach-api-key") || "");
-    setOpenaiModel(localStorage.getItem("chess-coach-model") || "gpt-4o-mini");
-    setElo(localStorage.getItem("chess-coach-elo") || "1000");
+    setProvider(getProvider());
+    setGoogleApiKey(getGoogleApiKey());
+    setGoogleModel(getGoogleModel());
+    setClaudeApiKey(getClaudeApiKey());
+    setClaudeModel(getClaudeModel());
+    setOpenaiApiKey(getApiKey());
+    setOpenaiModel(getModel());
+    setElo(String(getElo()));
+    setLanguage(getCoachLanguage());
+    setAutoExplainBlunders(getAutoExplainBlunders());
+
+    const tts = getTtsSettings();
+    setTtsEnabled(tts.enabled);
+    setTtsAutoSpeak(tts.autoSpeak);
+    setTtsEngine(tts.engine);
+    setTtsVoice(tts.voice);
+    setTtsRate(tts.rate);
   }, [open]);
 
-  /**
-   *
-   */
   const handleSave = () => {
-    const parsedElo = Math.max(100, Math.min(3000, parseInt(elo, 10) || 1000));
+    const parsedElo = Math.max(
+      100,
+      Math.min(3000, Number.parseInt(elo, 10) || 1000),
+    );
     localStorage.setItem("chess-ai-provider", provider);
-    localStorage.setItem("chess-google-api-key", googleApiKey);
+    localStorage.setItem("chess-google-api-key", googleApiKey.trim());
     localStorage.setItem("chess-google-model", googleModel);
-    localStorage.setItem("chess-coach-api-key", openaiApiKey);
+    localStorage.setItem("chess-claude-api-key", claudeApiKey.trim());
+    localStorage.setItem("chess-claude-model", claudeModel);
+    localStorage.setItem("chess-coach-api-key", openaiApiKey.trim());
     localStorage.setItem("chess-coach-model", openaiModel);
     localStorage.setItem("chess-coach-elo", String(parsedElo));
+    applyGlobalLanguage(language);
+    localStorage.setItem(
+      "chess-auto-explain-blunders",
+      String(autoExplainBlunders),
+    );
+    saveTtsSettings({
+      enabled: ttsEnabled,
+      autoSpeak: ttsAutoSpeak,
+      engine: ttsEngine,
+      voice: ttsVoice,
+      rate: ttsRate,
+    });
     onOpenChange(false);
   };
 
-  const isGoogle = provider === "google";
+  const handleTestVoice = async () => {
+    if (testingVoice) {
+      stopSpeaking();
+      setTestingVoice(false);
+      return;
+    }
+    setTestingVoice(true);
+    const sample = ttsVoice.startsWith("en-")
+      ? "Hello! After Nf3 and O-O, White controls the center with a strong initiative."
+      : "Привет! После хода Nf3 и O-O белые контролируют центр и избегают зевка на e5.";
+    await speakText(sample, {
+      id: "settings-voice-test",
+      overrideSettings: {
+        enabled: true,
+        engine: ttsEngine,
+        voice: ttsVoice,
+        rate: ttsRate,
+      },
+    });
+    setTestingVoice(false);
+  };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Key className="h-4 w-4" />
-            Settings
+            {t("settings.title")}
           </DialogTitle>
-          <DialogDescription>
-            Configure your AI coach. API keys are stored only in your browser.
-          </DialogDescription>
+          <DialogDescription>{t("settings.desc")}</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4">
-          {/* ELO Rating */}
-          <div className="space-y-2">
-            <label className="text-sm font-medium">Your ELO Rating</label>
-            <Input
-              type="number"
-              placeholder="1000"
-              min={100}
-              max={3000}
-              value={elo}
-              onChange={(e) => setElo(e.target.value)}
-            />
-            <p className="text-xs text-muted-foreground">
-              Used to tailor coaching depth and vocabulary to your level.
-            </p>
+          {/* Language & ELO */}
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium flex items-center gap-1.5">
+                <Languages className="h-3.5 w-3.5 text-primary" />
+                {t("settings.language")}
+              </label>
+              <select
+                value={language}
+                onChange={(e) => {
+                  const nextLang = e.target.value;
+                  setLanguage(nextLang);
+                  if (nextLang === "ru" && ttsVoice.startsWith("en-")) {
+                    setTtsVoice("ru-RU-DmitryNeural");
+                  } else if (nextLang === "en" && ttsVoice.startsWith("ru-")) {
+                    setTtsVoice("en-US-AndrewNeural");
+                  }
+                }}
+                className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              >
+                <option value="ru">Русский</option>
+                <option value="en">English</option>
+              </select>
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium">{t("settings.elo")}</label>
+              <Input
+                type="number"
+                placeholder="1000"
+                min={100}
+                max={3000}
+                value={elo}
+                onChange={(e) => setElo(e.target.value)}
+              />
+            </div>
           </div>
 
           {/* AI Provider */}
           <div className="space-y-2">
-            <label className="text-sm font-medium">AI Provider</label>
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={() => setProvider("google")}
-                className={`rounded-md border px-3 py-2 text-sm font-medium transition-colors ${
-                  isGoogle
-                    ? "border-primary bg-primary text-primary-foreground"
-                    : "border-input bg-transparent hover:bg-accent"
-                }`}
-              >
-                Google Gemini
-              </button>
-              <button
-                type="button"
-                onClick={() => setProvider("openai")}
-                className={`rounded-md border px-3 py-2 text-sm font-medium transition-colors ${
-                  !isGoogle
-                    ? "border-primary bg-primary text-primary-foreground"
-                    : "border-input bg-transparent hover:bg-accent"
-                }`}
-              >
-                OpenAI
-              </button>
+            <label className="text-xs font-medium">
+              {t("settings.provider")}
+            </label>
+            <div className="grid grid-cols-3 gap-2">
+              {[
+                { id: "google", label: "Gemini" },
+                { id: "claude", label: "Claude" },
+                { id: "openai", label: "OpenAI" },
+              ].map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setProvider(item.id)}
+                  className={`rounded-md border px-3 py-2 text-xs font-medium transition-colors ${
+                    provider === item.id
+                      ? "border-primary bg-primary text-primary-foreground"
+                      : "border-input bg-transparent hover:bg-accent"
+                  }`}
+                >
+                  {item.label}
+                </button>
+              ))}
             </div>
           </div>
 
           {/* Google Gemini fields */}
-          {isGoogle && (
-            <>
-              <div className="space-y-2">
-                <label className="text-sm font-medium">Google API Key</label>
+          {provider === "google" && (
+            <div className="space-y-3 rounded-lg border border-border/60 p-3 bg-muted/20">
+              <div className="space-y-1.5">
+                <label className="text-xs font-medium">
+                  {t("settings.geminiKey")}
+                </label>
                 <Input
                   type="password"
                   placeholder="AIza..."
                   value={googleApiKey}
                   onChange={(e) => setGoogleApiKey(e.target.value)}
                 />
-                <p className="text-xs text-muted-foreground">
-                  Get your key at{" "}
+                <p className="text-[11px] text-muted-foreground">
+                  {t("settings.geminiHint")}{" "}
                   <span className="font-mono">aistudio.google.com</span>
                 </p>
               </div>
-              <div className="space-y-2">
-                <label className="text-sm font-medium">Gemini Model</label>
+              <div className="space-y-1.5">
+                <label className="text-xs font-medium">
+                  {t("settings.geminiModel")}
+                </label>
                 <select
                   value={googleModel}
                   onChange={(e) => setGoogleModel(e.target.value)}
-                  className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                  className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-xs shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                 >
                   {GEMINI_MODELS.map((m) => (
                     <option key={m.id} value={m.id}>
@@ -146,19 +238,53 @@ const SettingsDialog = ({ open, onOpenChange }) => {
                     </option>
                   ))}
                 </select>
-                <p className="text-xs text-muted-foreground">
-                  Gemini models support agentic board control — the AI can move
-                  pieces and set positions while teaching.
+              </div>
+            </div>
+          )}
+
+          {/* Anthropic Claude fields */}
+          {provider === "claude" && (
+            <div className="space-y-3 rounded-lg border border-border/60 p-3 bg-muted/20">
+              <div className="space-y-1.5">
+                <label className="text-xs font-medium">
+                  {t("settings.claudeKey")}
+                </label>
+                <Input
+                  type="password"
+                  placeholder="sk-ant-..."
+                  value={claudeApiKey}
+                  onChange={(e) => setClaudeApiKey(e.target.value)}
+                />
+                <p className="text-[11px] text-muted-foreground">
+                  {t("settings.claudeHint")}
                 </p>
               </div>
-            </>
+              <div className="space-y-1.5">
+                <label className="text-xs font-medium">
+                  {t("settings.claudeModel")}
+                </label>
+                <select
+                  value={claudeModel}
+                  onChange={(e) => setClaudeModel(e.target.value)}
+                  className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-xs shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                >
+                  {CLAUDE_MODELS.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.label} — {m.description}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
           )}
 
           {/* OpenAI fields */}
-          {!isGoogle && (
-            <>
-              <div className="space-y-2">
-                <label className="text-sm font-medium">OpenAI API Key</label>
+          {provider === "openai" && (
+            <div className="space-y-3 rounded-lg border border-border/60 p-3 bg-muted/20">
+              <div className="space-y-1.5">
+                <label className="text-xs font-medium">
+                  {t("settings.openaiKey")}
+                </label>
                 <Input
                   type="password"
                   placeholder="sk-..."
@@ -166,12 +292,14 @@ const SettingsDialog = ({ open, onOpenChange }) => {
                   onChange={(e) => setOpenaiApiKey(e.target.value)}
                 />
               </div>
-              <div className="space-y-2">
-                <label className="text-sm font-medium">Model</label>
+              <div className="space-y-1.5">
+                <label className="text-xs font-medium">
+                  {t("settings.openaiModel")}
+                </label>
                 <select
                   value={openaiModel}
                   onChange={(e) => setOpenaiModel(e.target.value)}
-                  className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                  className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-xs shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                 >
                   {OPENAI_MODELS.map((m) => (
                     <option key={m.id} value={m.id}>
@@ -180,15 +308,137 @@ const SettingsDialog = ({ open, onOpenChange }) => {
                   ))}
                 </select>
               </div>
-            </>
+            </div>
           )}
 
+          {/* Auto-explain blunders */}
+          <label className="flex items-start gap-2.5 rounded-lg border border-border/60 p-3 cursor-pointer hover:bg-muted/20 transition-colors">
+            <input
+              type="checkbox"
+              checked={autoExplainBlunders}
+              onChange={(e) => setAutoExplainBlunders(e.target.checked)}
+              className="mt-0.5 rounded"
+            />
+            <div className="space-y-0.5">
+              <span className="text-xs font-medium flex items-center gap-1.5">
+                <Sparkles className="h-3.5 w-3.5 text-amber-400" />
+                {t("settings.autoExplainTitle")}
+              </span>
+              <p className="text-[11px] text-muted-foreground">
+                {t("settings.autoExplainDesc")}
+              </p>
+            </div>
+          </label>
+
+          {/* TTS Voiceover settings */}
+          <div className="space-y-3 rounded-lg border border-border/60 p-3 bg-muted/20">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold flex items-center gap-1.5">
+                <Volume2 className="h-3.5 w-3.5 text-cyan-400" />
+                {t("settings.ttsTitle")}
+              </span>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="h-7 text-[11px] gap-1"
+                onClick={handleTestVoice}
+              >
+                {testingVoice ? (
+                  <>
+                    <Square className="h-3 w-3" />
+                    {t("common.stop")}
+                  </>
+                ) : (
+                  <>
+                    <Volume2 className="h-3 w-3" />
+                    {t("settings.testVoice")}
+                  </>
+                )}
+              </Button>
+            </div>
+
+            <div className="flex flex-wrap gap-4 text-xs">
+              <label className="flex items-center gap-1.5 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={ttsEnabled}
+                  onChange={(e) => setTtsEnabled(e.target.checked)}
+                />
+                {t("settings.ttsEnable")}
+              </label>
+              <label className="flex items-center gap-1.5 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={ttsAutoSpeak}
+                  disabled={!ttsEnabled}
+                  onChange={(e) => setTtsAutoSpeak(e.target.checked)}
+                />
+                {t("settings.ttsAuto")}
+              </label>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2.5">
+              <div className="space-y-1">
+                <label className="text-[11px] text-muted-foreground">
+                  {t("settings.ttsEngine")}
+                </label>
+                <select
+                  value={ttsEngine}
+                  disabled={!ttsEnabled}
+                  onChange={(e) => setTtsEngine(e.target.value)}
+                  className="flex h-8 w-full rounded-md border border-input bg-background px-2 text-xs"
+                >
+                  <option value="edge">{t("settings.ttsEngineEdge")}</option>
+                  <option value="browser">
+                    {t("settings.ttsEngineBrowser")}
+                  </option>
+                </select>
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-[11px] text-muted-foreground">
+                  {t("settings.ttsVoice")}
+                </label>
+                <select
+                  value={ttsVoice}
+                  disabled={!ttsEnabled || ttsEngine !== "edge"}
+                  onChange={(e) => setTtsVoice(e.target.value)}
+                  className="flex h-8 w-full rounded-md border border-input bg-background px-2 text-xs"
+                >
+                  {EDGE_VOICES.map((v) => (
+                    <option key={v.id} value={v.id}>
+                      {v.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div className="space-y-1">
+              <div className="flex items-center justify-between text-[11px] text-muted-foreground">
+                <span>{t("settings.ttsRate")}</span>
+                <span className="font-mono">{ttsRate.toFixed(2)}x</span>
+              </div>
+              <input
+                type="range"
+                min={0.8}
+                max={1.4}
+                step={0.05}
+                value={ttsRate}
+                disabled={!ttsEnabled}
+                onChange={(e) => setTtsRate(Number(e.target.value))}
+                className="w-full accent-primary"
+              />
+            </div>
+          </div>
+
           {/* Actions */}
-          <div className="flex justify-end gap-2 pt-2">
+          <div className="flex justify-end gap-2 pt-1">
             <Button variant="outline" onClick={() => onOpenChange(false)}>
-              Cancel
+              {t("common.cancel")}
             </Button>
-            <Button onClick={handleSave}>Save</Button>
+            <Button onClick={handleSave}>{t("common.save")}</Button>
           </div>
         </div>
       </DialogContent>

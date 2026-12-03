@@ -5,11 +5,24 @@ import {
   ChevronRight,
   SkipForward,
   Target,
+  BrainCircuit,
+  Volume2,
+  Square,
+  Loader2,
 } from "lucide-react";
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { Chessboard } from "react-chessboard";
+import ReactMarkdown from "react-markdown";
 
 import { Button } from "@/components/ui/button";
+import useI18n from "@/hooks/use-i18n";
+import useTts from "@/hooks/use-tts";
+import { pvToSan } from "@/lib/chess-helpers";
+import { translateQuality, translateSide } from "@/lib/i18n";
+import { askActiveCoachOnce } from "@/lib/quick-ai";
+import { getCoachLanguage, getElo, getTtsSettings } from "@/lib/settings";
+import { getStockfishEngine } from "@/lib/stockfish";
+import { speakText, stopSpeaking } from "@/lib/tts";
 
 // ── helpers ───────────────────────────────────────────────────────────────────
 /**
@@ -33,12 +46,24 @@ const getMoveSquares = (fen, san) => {
  *
  */
 const BlunderReviewMode = ({ blunders = [], onClose }) => {
+  const { lang, t } = useI18n();
   const [index, setIndex] = useState(0);
   const [answered, setAnswered] = useState(false);
   const [playerMoveSan, setPlayerMoveSan] = useState(null);
   const [isCorrect, setIsCorrect] = useState(false);
+  const [aiExplanation, setAiExplanation] = useState("");
+  const [aiError, setAiError] = useState("");
+  const [aiLoading, setAiLoading] = useState(false);
+  const { speakingId, speak, stop } = useTts();
 
   const blunder = blunders[index] ?? null;
+
+  useEffect(() => {
+    setAiExplanation("");
+    setAiError("");
+    stopSpeaking();
+    return () => stopSpeaking();
+  }, [index]);
 
   // ── All hooks must be called unconditionally before any early return ───────
   const blunderSquares = useMemo(
@@ -92,7 +117,7 @@ const BlunderReviewMode = ({ blunders = [], onClose }) => {
   const isLastItem = index === blunders.length - 1;
   const totalErrors = blunders.length;
   const orientation = blunder.side === "w" ? "white" : "black";
-  const whoPlayed = blunder.side === "w" ? "White" : "Black";
+  const whoPlayed = translateSide(blunder.side, lang);
 
   // ── Board interaction ───────────────────────────────────────────────────────
   /**
@@ -162,6 +187,65 @@ const BlunderReviewMode = ({ blunders = [], onClose }) => {
     setIsCorrect(false);
   };
 
+  const handleExplainBlunder = async () => {
+    if (!blunder || aiLoading) return;
+    setAiLoading(true);
+    setAiError("");
+    try {
+      let punishmentLine = "";
+      let bestLine = blunder.bestSan || "";
+      try {
+        const sf = getStockfishEngine();
+        const postGame = new Chess(blunder.preFen);
+        postGame.move(blunder.san);
+        const [preResult, postResult] = await Promise.all([
+          sf.analyze(blunder.preFen, 12, 1),
+          sf.analyze(postGame.fen(), 12, 1),
+        ]);
+        const bestSans = pvToSan(blunder.preFen, preResult?.pv || []);
+        const punishSans = pvToSan(postGame.fen(), postResult?.pv || []);
+        if (bestSans.length > 0) bestLine = bestSans.join(" ");
+        if (punishSans.length > 0) punishmentLine = punishSans.join(" ");
+      } catch {
+        // Proceed with basic blunder metadata if Stockfish busy
+      }
+
+      const language = getCoachLanguage();
+      const elo = getElo();
+      const prompt =
+        language === "ru"
+          ? [
+              `Ученик (~${elo} ELO) разбирает ошибку из своей партии. Ход ${blunder.moveNum} (${whoPlayed === "White" ? "Белые" : "Чёрные"}): сыграно ${blunder.san} (${blunder.quality}, потеря ${blunder.cpLost ?? "?"} сантипешек).`,
+              `Позиция до хода (FEN): ${blunder.preFen}`,
+              punishmentLine
+                ? `Ответ соперника (наказание по Stockfish): ${punishmentLine}`
+                : "",
+              `Лучший ход по Stockfish: ${blunder.bestSan} (линия: ${bestLine})`,
+              "",
+              "Кратко и понятно на русском языке (удобно для озвучки) объясни:",
+              "1. **Почему ход плохой**",
+              "2. **Что последует за ним** (тактика наказания)",
+              "3. **Почему лучший ход сильнее и какая тактика/план дальше**",
+            ]
+              .filter(Boolean)
+              .join("\n")
+          : `Student (~${elo} ELO) played ${blunder.san} (${blunder.quality}). Best move: ${blunder.bestSan} (${bestLine}). Punishment: ${punishmentLine || "n/a"}. Explain: 1) why the move is bad, 2) what follows, 3) why ${blunder.bestSan} is better.`;
+
+      const text = await askActiveCoachOnce({ fen: blunder.preFen, prompt });
+      setAiExplanation(text);
+      const tts = getTtsSettings();
+      if (tts.enabled && tts.autoSpeak && text) {
+        speakText(text, { id: `blunder-review-${index}` }).catch(() => {});
+      }
+    } catch (error) {
+      setAiError(
+        error instanceof Error ? error.message : "Ошибка запроса к ИИ",
+      );
+    } finally {
+      setAiLoading(false);
+    }
+  };
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-sm p-3 sm:p-5 animate-in fade-in duration-200">
       <div className="bg-card border border-border rounded-2xl shadow-2xl animate-in fade-in zoom-in-95 duration-200 flex flex-col lg:flex-row w-full max-w-245 max-h-[95vh] overflow-hidden">
@@ -172,16 +256,17 @@ const BlunderReviewMode = ({ blunders = [], onClose }) => {
             <span className="text-xs text-muted-foreground font-medium">
               {answered ? (
                 <span className="text-green-400 font-semibold">
-                  Best move shown ↓
+                  {t("blunder.bestShown")}
                 </span>
               ) : (
                 <span className="text-red-400 font-semibold">
-                  ← Blunder: {blunder.qualityEmoji} {blunder.san}
+                  {t("blunder.blunderLabel")} {blunder.qualityEmoji}{" "}
+                  {blunder.san}
                 </span>
               )}
             </span>
             <span className="text-[10px] text-muted-foreground/60 uppercase tracking-wider">
-              {whoPlayed} to move
+              {t("quiz.toMove", { side: whoPlayed })}
             </span>
           </div>
 
@@ -219,11 +304,11 @@ const BlunderReviewMode = ({ blunders = [], onClose }) => {
               <div className="flex items-center gap-1.5 mb-0.5">
                 <Target className="w-3.5 h-3.5 text-primary" />
                 <p className="text-[11px] uppercase tracking-widest text-primary font-semibold">
-                  Blunder Review
+                  {t("blunder.title")}
                 </p>
               </div>
               <p className="text-xs text-muted-foreground">
-                Error {index + 1} of {totalErrors}
+                {t("blunder.errorOf", { cur: index + 1, total: totalErrors })}
               </p>
             </div>
             <button
@@ -237,19 +322,19 @@ const BlunderReviewMode = ({ blunders = [], onClose }) => {
           {/* Blunder info card */}
           <div className="border border-red-500/20 rounded-xl p-3.5 bg-red-500/5">
             <p className="text-[10px] uppercase tracking-widest text-red-400/80 font-semibold mb-1.5">
-              {whoPlayed} — Move {blunder.moveNum}
+              {t("blunder.moveNum", { side: whoPlayed, num: blunder.moveNum })}
             </p>
             <div className="flex items-baseline gap-2">
               <span className="text-red-400 font-bold text-lg">
                 {blunder.qualityEmoji} {blunder.san}
               </span>
               <span className="text-[11px] text-muted-foreground">
-                {blunder.quality}
+                {translateQuality(blunder.quality, lang)}
                 {blunder.cpLost ? ` (−${blunder.cpLost} cp)` : ""}
               </span>
             </div>
             <p className="text-[11px] text-muted-foreground mt-1.5">
-              The red arrow on the board shows this move.
+              {t("blunder.redArrowHint")}
             </p>
           </div>
 
@@ -258,10 +343,10 @@ const BlunderReviewMode = ({ blunders = [], onClose }) => {
             <div className="flex-1 flex flex-col justify-center gap-4">
               <div className="text-center">
                 <p className="text-[15px] font-semibold text-foreground mb-1.5">
-                  What should {whoPlayed} have played instead?
+                  {t("blunder.prompt", { side: whoPlayed })}
                 </p>
                 <p className="text-xs text-muted-foreground leading-relaxed">
-                  Drag a piece on the board to show the better move.
+                  {t("blunder.dragHint")}
                 </p>
               </div>
               <Button
@@ -271,7 +356,7 @@ const BlunderReviewMode = ({ blunders = [], onClose }) => {
                 className="self-center text-muted-foreground text-xs gap-1.5"
               >
                 <SkipForward className="w-3.5 h-3.5" />
-                Show answer
+                {t("blunder.showAnswer")}
               </Button>
             </div>
           ) : (
@@ -288,10 +373,10 @@ const BlunderReviewMode = ({ blunders = [], onClose }) => {
                   <p
                     className={`text-sm font-bold mb-1 ${isCorrect ? "text-green-400" : "text-orange-400"}`}
                   >
-                    {isCorrect ? "✓ Correct!" : "✗ Not quite"}
+                    {isCorrect ? t("blunder.correct") : t("blunder.notQuite")}
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    You played:{" "}
+                    {t("blunder.youPlayed")}{" "}
                     <strong
                       className={`${isCorrect ? "text-green-300" : "text-orange-300"}`}
                     >
@@ -302,7 +387,7 @@ const BlunderReviewMode = ({ blunders = [], onClose }) => {
               ) : (
                 <div className="rounded-xl p-3.5 border border-border bg-secondary/20">
                   <p className="text-xs text-muted-foreground">
-                    Answer revealed
+                    {t("blunder.answerRevealed")}
                   </p>
                 </div>
               )}
@@ -310,14 +395,66 @@ const BlunderReviewMode = ({ blunders = [], onClose }) => {
               {/* Best move */}
               <div className="rounded-xl border border-green-500/25 p-3.5 bg-green-500/5">
                 <p className="text-[10px] uppercase tracking-widest text-green-400/80 font-semibold mb-1.5">
-                  Best Move
+                  {t("blunder.bestMove")}
                 </p>
                 <p className="text-2xl font-bold text-green-300 tracking-wide">
                   {blunder.bestSan}
                 </p>
                 <p className="text-xs text-muted-foreground mt-1.5">
-                  The green arrow on the board shows the correct move.
+                  {t("blunder.greenArrowHint")}
                 </p>
+              </div>
+
+              {/* AI Explanation + Voice */}
+              <div className="space-y-2">
+                <div className="flex gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={aiLoading}
+                    onClick={handleExplainBlunder}
+                    className="flex-1 text-xs gap-1.5 border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 text-amber-200"
+                  >
+                    {aiLoading ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <BrainCircuit className="w-3.5 h-3.5" />
+                    )}
+                    {t("blunder.explainBtn")}
+                  </Button>
+                  {aiExplanation && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() =>
+                        speakingId === `blunder-review-${index}`
+                          ? stop()
+                          : speak(aiExplanation, `blunder-review-${index}`)
+                      }
+                      title="Озвучить / Стоп"
+                    >
+                      {speakingId === `blunder-review-${index}` ? (
+                        <Square className="w-3.5 h-3.5 text-amber-400" />
+                      ) : (
+                        <Volume2 className="w-3.5 h-3.5 text-cyan-400" />
+                      )}
+                    </Button>
+                  )}
+                </div>
+
+                {aiError && (
+                  <p className="text-xs text-red-400 rounded-lg border border-red-500/30 bg-red-950/30 p-2.5">
+                    {aiError}
+                  </p>
+                )}
+
+                {aiExplanation && (
+                  <div className="rounded-xl border border-border bg-secondary/40 p-3 text-xs leading-relaxed prose prose-invert max-w-none prose-p:my-1 prose-li:my-0.5">
+                    <ReactMarkdown skipHtml>{aiExplanation}</ReactMarkdown>
+                  </div>
+                )}
               </div>
             </div>
           )}
@@ -352,7 +489,7 @@ const BlunderReviewMode = ({ blunders = [], onClose }) => {
               className="text-muted-foreground gap-1"
             >
               <ChevronLeft className="w-4 h-4" />
-              Prev
+              {t("common.prev")}
             </Button>
 
             <Button
@@ -362,7 +499,7 @@ const BlunderReviewMode = ({ blunders = [], onClose }) => {
               disabled={!answered && !isLastItem}
               className={`gap-1 ${!answered ? "text-muted-foreground" : ""}`}
             >
-              {isLastItem ? "Finish" : "Next"}
+              {isLastItem ? t("common.finish") : t("common.next")}
               {!isLastItem && <ChevronRight className="w-4 h-4" />}
             </Button>
           </div>

@@ -2,9 +2,38 @@ import { useCallback, useEffect, useState } from "react";
 
 import { sendChatMessage, evaluateMove, summarizeConversation } from "@/lib/ai";
 import {
+  sendClaudeChatMessage,
+  summarizeClaudeConversation,
+} from "@/lib/claude-ai";
+import {
   sendGoogleChatMessage,
   summarizeGoogleConversation,
 } from "@/lib/google-ai";
+import {
+  getApiKey,
+  getClaudeApiKey,
+  getClaudeModel,
+  getCoachLanguage,
+  getElo,
+  getGoogleApiKey,
+  getGoogleModel,
+  getModel,
+  getProvider,
+  getTtsSettings,
+} from "@/lib/settings";
+import { speakText } from "@/lib/tts";
+
+// Re-export helpers for backwards compatibility
+export {
+  getProvider,
+  getApiKey,
+  getGoogleApiKey,
+  getGoogleModel,
+  getClaudeApiKey,
+  getClaudeModel,
+  getModel,
+  getElo,
+};
 
 const NON_CHAT_MESSAGE_TYPES = new Set([
   "engine",
@@ -17,7 +46,7 @@ const NON_CHAT_MESSAGE_TYPES = new Set([
 ]);
 
 const SUMMARY_REQUEST_PATTERN =
-  /\b(summary|summarize|summarise|recap|recapitulate|what have we discussed|catch me up)\b/i;
+  /\b(summary|summarize|summarise|recap|recapitulate|what have we discussed|catch me up|итог|резюме|кратко)\b/i;
 const DEFAULT_ACTIVE_CONTEXT_TARGET_TOKENS = 6000;
 const MAX_RECENT_MESSAGES = 8;
 const MIN_RECENT_MESSAGES = 4;
@@ -113,19 +142,27 @@ const createTokenStats = () => ({
 const buildPositionAwarePrompt = (
   game,
   userMessage,
-  { conversationSummary = "", isSummaryRequest = false } = {},
+  {
+    conversationSummary = "",
+    isSummaryRequest = false,
+    fenOverride = null,
+  } = {},
 ) => {
   const moveHistorySan = game.history();
-  const sideToMove = game.turn() === "w" ? "White" : "Black";
+  const activeFen = fenOverride || game.fen();
+  const sideToMove =
+    (activeFen.split(" ")[1] || game.turn()) === "w" ? "White" : "Black";
   const lastMove = moveHistorySan.at(-1) || "None";
   const status = [];
 
-  if (game.isCheckmate()) {
-    status.push("The position is checkmate.");
-  } else if (game.isDraw()) {
-    status.push("The position is a draw.");
-  } else if (game.inCheck()) {
-    status.push(`${sideToMove} is in check.`);
+  if (!fenOverride) {
+    if (game.isCheckmate()) {
+      status.push("The position is checkmate.");
+    } else if (game.isDraw()) {
+      status.push("The position is a draw.");
+    } else if (game.inCheck()) {
+      status.push(`${sideToMove} is in check.`);
+    }
   }
 
   status.push(`${sideToMove} to move.`);
@@ -151,7 +188,7 @@ const buildPositionAwarePrompt = (
 
   promptSections.push(
     "Live chess position:",
-    `FEN: ${game.fen()}`,
+    `FEN: ${activeFen}`,
     `Moves so far: ${moveHistorySan.length > 0 ? moveHistorySan.join(" ") : "No moves yet"}`,
     `Last move: ${lastMove}`,
     `Board status: ${status.join(" ")}`,
@@ -165,48 +202,29 @@ const buildPositionAwarePrompt = (
   return promptSections.join("\n");
 };
 
-// ── localStorage helpers ──────────────────────────────────────────────────────
-export const getProvider = () =>
-  localStorage.getItem("chess-ai-provider") || "google";
-
-export const getApiKey = () =>
-  localStorage.getItem("chess-coach-api-key") || "";
-
-export const getGoogleApiKey = () =>
-  localStorage.getItem("chess-google-api-key") || "";
-
-export const getGoogleModel = () =>
-  localStorage.getItem("chess-google-model") || "gemini-2.5-flash";
-
-export const getModel = () =>
-  localStorage.getItem("chess-coach-model") || "gpt-4o-mini";
-
-export const getElo = () =>
-  Number.parseInt(localStorage.getItem("chess-coach-elo") || "1000", 10);
-
-// ── Format board action as a chat message ────────────────────────────────────
 const actionToMessage = (action) => {
   if (action.type === "SET_POSITION") {
-    return `\u{1F4CD} *Position set* — ${action.explanation}`;
+    return `\u{1F4CD} *Позиция установлена* — ${action.explanation}`;
   }
   if (action.type === "MAKE_MOVE") {
     return `\u{265F} *${action.san}* — ${action.explanation}`;
   }
   if (action.type === "FLIP_BOARD") {
-    return `\u{21C4} *Board flipped* to ${action.orientation} perspective.`;
+    return `\u{21C4} *Доска перевёрнута* (${action.orientation}).`;
   }
   return "";
 };
 
+const maybeAutoSpeak = (text, messageId) => {
+  const tts = getTtsSettings();
+  if (tts.enabled && tts.autoSpeak && text) {
+    speakText(text, { id: messageId }).catch(() => {});
+  }
+};
+
 /**
- * Handles all AI chat interactions:
- * - user chat messages (Google Gemini or OpenAI)
- * - evaluating last move quality
- * - asking AI about threats
- * - deep learning mode
- *
- * `boardActions` is an object with callbacks the AI can trigger:
- * { setPosition(fen), makeMove(san), flipBoard(orientation) }
+ * Handles all AI chat interactions across Gemini, Claude, and OpenAI,
+ * with Stockfish-grounded blunder explanation, opening coaching, and TTS voiceover.
  */
 const useAiChat = ({
   gameRef,
@@ -232,20 +250,29 @@ const useAiChat = ({
       if (slice.length === 0) return conversationSummary;
 
       try {
-        const summary =
-          provider === "google"
-            ? await summarizeGoogleConversation({
-                messages: slice,
-                existingSummary: conversationSummary,
-                apiKey,
-                model,
-              })
-            : await summarizeConversation({
-                messages: slice,
-                existingSummary: conversationSummary,
-                apiKey,
-                model,
-              });
+        let summary;
+        if (provider === "google") {
+          summary = await summarizeGoogleConversation({
+            messages: slice,
+            existingSummary: conversationSummary,
+            apiKey,
+            model,
+          });
+        } else if (provider === "claude") {
+          summary = await summarizeClaudeConversation({
+            messages: slice,
+            existingSummary: conversationSummary,
+            apiKey,
+            model,
+          });
+        } else {
+          summary = await summarizeConversation({
+            messages: slice,
+            existingSummary: conversationSummary,
+            apiKey,
+            model,
+          });
+        }
 
         return trimSummary(summary);
       } catch {
@@ -256,7 +283,7 @@ const useAiChat = ({
   );
 
   const compactConversation = useCallback(
-    async ({ provider, apiKey, model, rawUserMessage }) => {
+    async ({ provider, apiKey, model, rawUserMessage, fenOverride = null }) => {
       const history = getConversationHistory(messages);
       const isSummaryRequest = SUMMARY_REQUEST_PATTERN.test(rawUserMessage);
 
@@ -267,6 +294,7 @@ const useAiChat = ({
         buildPositionAwarePrompt(gameRef.current, rawUserMessage, {
           conversationSummary: summaryText,
           isSummaryRequest,
+          fenOverride,
         });
 
       let prompt = buildPromptWithSummary(nextSummary);
@@ -331,23 +359,64 @@ const useAiChat = ({
     [conversationSummary, gameRef, messages, summarizeForContext],
   );
 
-  // ── Google Gemini path (agentic, with board actions) ────────────────────
-  const handleGoogleMessage = useCallback(
-    async (userMessageContent, promptOverride) => {
-      const apiKey = getGoogleApiKey();
+  const executeBoardAction = useCallback(
+    (action, pendingActionMessages) => {
+      if (action.type === "SET_POSITION" && boardActions?.setPosition) {
+        boardActions.setPosition(action.fen);
+      } else if (action.type === "MAKE_MOVE" && boardActions?.makeMove) {
+        boardActions.makeMove(action.san);
+      } else if (action.type === "FLIP_BOARD" && boardActions?.flipBoard) {
+        boardActions.flipBoard(action.orientation);
+      }
+      pendingActionMessages.push({
+        role: "assistant",
+        content: actionToMessage(action),
+        isAction: true,
+      });
+    },
+    [boardActions],
+  );
+
+  // ── Unified AI dispatch (Gemini / Claude / OpenAI) ────────────────────────
+  const dispatchToProvider = useCallback(
+    async (userMessageContent, promptOverride, { fenOverride = null } = {}) => {
+      const provider = getProvider();
+      const language = getCoachLanguage();
       const elo = getElo();
       const rawUserMessage = promptOverride || userMessageContent;
 
+      const apiKey =
+        provider === "google"
+          ? getGoogleApiKey()
+          : provider === "claude"
+            ? getClaudeApiKey()
+            : getApiKey();
+
+      const model =
+        provider === "google"
+          ? getGoogleModel()
+          : provider === "claude"
+            ? getClaudeModel()
+            : getModel();
+
       if (!apiKey) {
+        const providerLabel =
+          provider === "google"
+            ? "Google Gemini"
+            : provider === "claude"
+              ? "Anthropic Claude"
+              : "OpenAI";
         setMessages((previous) => [
           ...previous,
           {
             role: "assistant",
             content:
-              "Please set your Google API key in Settings (gear icon) to start chatting.",
+              language === "ru"
+                ? `Укажите ваш API-ключ для ${providerLabel} в Настройках (иконка шестерёнки сверху), чтобы включить ИИ-тренера.`
+                : `Please set your ${providerLabel} API key in Settings (gear icon) to start chatting.`,
           },
         ]);
-        return;
+        return null;
       }
 
       setIsLoading(true);
@@ -355,158 +424,114 @@ const useAiChat = ({
       try {
         const { recentHistory, prompt, estimatedTokens, summaryEnabled } =
           await compactConversation({
-            provider: "google",
+            provider,
             apiKey,
-            model: getGoogleModel(),
+            model,
             rawUserMessage,
+            fenOverride,
           });
         const allMessages = [
           ...recentHistory,
           { role: "user", content: prompt },
         ];
 
+        const activeFen = fenOverride || gameRef.current.fen();
         const pendingActionMessages = [];
+        let replyText = "";
+        let usageMetadata = null;
 
-        const { text, actions, usageMetadata } = await sendGoogleChatMessage({
-          messages: allMessages,
-          fen: gameRef.current.fen(),
-          elo,
-          apiKey,
-          model: getGoogleModel(),
-          onAction: (action) => {
-            // Execute board action immediately
-            if (action.type === "SET_POSITION" && boardActions?.setPosition) {
-              boardActions.setPosition(action.fen);
-            } else if (action.type === "MAKE_MOVE" && boardActions?.makeMove) {
-              boardActions.makeMove(action.san);
-            } else if (
-              action.type === "FLIP_BOARD" &&
-              boardActions?.flipBoard
-            ) {
-              boardActions.flipBoard(action.orientation);
-            }
-            pendingActionMessages.push({
-              role: "assistant",
-              content: actionToMessage(action),
-              isAction: true,
-            });
-          },
-        });
+        if (provider === "google") {
+          const result = await sendGoogleChatMessage({
+            messages: allMessages,
+            fen: activeFen,
+            elo,
+            language,
+            apiKey,
+            model,
+            onAction: (action) =>
+              executeBoardAction(action, pendingActionMessages),
+          });
+          replyText = result.text;
+          usageMetadata = result.usageMetadata;
+        } else if (provider === "claude") {
+          const result = await sendClaudeChatMessage({
+            messages: allMessages,
+            fen: activeFen,
+            elo,
+            language,
+            apiKey,
+            model,
+            onAction: (action) =>
+              executeBoardAction(action, pendingActionMessages),
+          });
+          replyText = result.text;
+          usageMetadata = result.usageMetadata;
+        } else {
+          replyText = await sendChatMessage({
+            messages: allMessages,
+            fen: activeFen,
+            language,
+            apiKey,
+            model,
+          });
+        }
 
         setTokenStats({
           activeTokens: usageMetadata?.promptTokenCount || estimatedTokens,
-          totalTokens: usageMetadata?.totalTokenCount || null,
+          totalTokens:
+            usageMetadata?.totalTokenCount ||
+            estimatedTokens + estimateTextTokens(replyText),
           targetTokens: DEFAULT_ACTIVE_CONTEXT_TARGET_TOKENS,
           isApproximate: !usageMetadata?.promptTokenCount,
           summaryEnabled,
         });
 
-        // Append action notifications + final text in one update
+        const messageId = `ai-${Date.now()}`;
         setMessages((previous) => [
           ...previous,
           ...pendingActionMessages,
-          ...(text ? [{ role: "assistant", content: text }] : []),
+          ...(replyText
+            ? [{ id: messageId, role: "assistant", content: replyText }]
+            : []),
         ]);
 
-        // Log for debugging during development
-        if (actions.length > 0) {
-          console.warn("[Gemini] Board actions taken:", actions);
+        if (replyText) {
+          maybeAutoSpeak(replyText, messageId);
         }
+
+        return replyText;
       } catch (error) {
         setMessages((previous) => [
           ...previous,
-          { role: "assistant", content: `Error: ${error.message}` },
+          { role: "assistant", content: `Ошибка ИИ: ${error.message}` },
         ]);
+        return null;
       } finally {
         setIsLoading(false);
       }
     },
-    [boardActions, compactConversation, gameRef, setMessages, setIsLoading],
+    [
+      compactConversation,
+      executeBoardAction,
+      gameRef,
+      setIsLoading,
+      setMessages,
+    ],
   );
 
-  // ── OpenAI path (text only) ───────────────────────────────────────────────
-  const handleOpenAIMessage = useCallback(
-    async (userMessageContent, promptOverride) => {
-      const apiKey = getApiKey();
-      const rawUserMessage = promptOverride || userMessageContent;
-
-      if (!apiKey) {
-        setMessages((previous) => [
-          ...previous,
-          {
-            role: "assistant",
-            content:
-              "Please set your OpenAI API key in Settings (gear icon) to start chatting.",
-          },
-        ]);
-        return;
-      }
-
-      setIsLoading(true);
-
-      try {
-        const { recentHistory, prompt, estimatedTokens, summaryEnabled } =
-          await compactConversation({
-            provider: "openai",
-            apiKey,
-            model: getModel(),
-            rawUserMessage,
-          });
-        const allMessages = [
-          ...recentHistory,
-          { role: "user", content: prompt },
-        ];
-
-        const reply = await sendChatMessage({
-          messages: allMessages,
-          fen: gameRef.current.fen(),
-          apiKey,
-          model: getModel(),
-        });
-
-        setTokenStats({
-          activeTokens: estimatedTokens,
-          totalTokens: estimatedTokens + estimateTextTokens(reply),
-          targetTokens: DEFAULT_ACTIVE_CONTEXT_TARGET_TOKENS,
-          isApproximate: true,
-          summaryEnabled,
-        });
-
-        setMessages((previous) => [
-          ...previous,
-          { role: "assistant", content: reply },
-        ]);
-      } catch (error) {
-        setMessages((previous) => [
-          ...previous,
-          { role: "assistant", content: `Error: ${error.message}` },
-        ]);
-      } finally {
-        setIsLoading(false);
-      }
-    },
-    [compactConversation, gameRef, setMessages, setIsLoading],
-  );
-
-  // ── Public: send a user chat message ────────────────────────────────────
+  // ── Public: send a user chat message ──────────────────────────────────────
   const handleSendMessage = useCallback(
     async (text) => {
       const userMessage = { role: "user", content: text };
       setMessages((previous) => [...previous, userMessage]);
-
-      if (getProvider() === "google") {
-        await handleGoogleMessage(text);
-      } else {
-        await handleOpenAIMessage(text);
-      }
+      await dispatchToProvider(text);
     },
-    [setMessages, handleGoogleMessage, handleOpenAIMessage],
+    [setMessages, dispatchToProvider],
   );
 
-  // ── Evaluate last move quality (live mode, OpenAI only) ──────────────────
+  // ── Evaluate last move quality (OpenAI fast path) ─────────────────────────
   const evaluateLastMove = useCallback(
     async (lastMove, currentFen) => {
-      // Only run with OpenAI for now (fast, cheap)
       const apiKey = getApiKey();
       if (!apiKey) return;
       try {
@@ -536,45 +561,171 @@ const useAiChat = ({
     [setMoveQuality],
   );
 
-  // ── Ask AI to explain a tactical threat ─────────────────────────────────
+  // ── Stockfish-grounded blunder / mistake explanation ──────────────────────
+  const handleExplainMoveError = useCallback(
+    async (card) => {
+      if (!card) return;
+      const language = getCoachLanguage();
+      const elo = getElo();
+
+      setCoachMode("ai");
+
+      const qualityRuMap = {
+        Blunder: "зевок",
+        Mistake: "ошибка",
+        Inaccuracy: "неточность",
+        Good: "неплохой ход",
+        Excellent: "сильный ход",
+        Brilliant: "блестящий ход",
+      };
+
+      const punishment = card.punishmentLine?.length
+        ? card.punishmentLine.join(" ")
+        : "не определена";
+      const bestLine = card.bestLine?.length
+        ? card.bestLine.join(" ")
+        : card.suggestion?.bestMove || "не определён";
+      const bestMove = card.suggestion?.bestMove || card.bestLine?.[0] || "—";
+
+      const userLabel =
+        language === "ru"
+          ? `🔍 Разобрать ход ${card.moveSan} (${qualityRuMap[card.quality] || card.quality})`
+          : `🔍 Explain move ${card.moveSan} (${card.quality})`;
+
+      const prompt =
+        language === "ru"
+          ? [
+              `Ученик (~${elo} ELO) сыграл ход ${card.moveSan}. Stockfish оценил этот ход как "${qualityRuMap[card.quality] || card.quality}" (потеря ${card.cpLost ?? "?"} сантипешек, оценка после хода: ${card.evalAfter || "?"}).`,
+              `Позиция ДО хода (FEN): ${card.preFen || gameRef.current.fen()}`,
+              `Позиция ПОСЛЕ хода (FEN): ${card.postFen || gameRef.current.fen()}`,
+              `Линия наказания соперника по Stockfish после ${card.moveSan}: ${punishment}`,
+              `Лучший альтернативный ход по Stockfish: ${bestMove}`,
+              `Полная лучшая линия Stockfish вместо ошибки: ${bestLine}`,
+              "",
+              "Объясни ученику на понятном русском языке, опираясь строго на расчёт Stockfish, в 3 коротких пунктах:",
+              "1. **Почему ход плохой:** какую конкретную слабость, потерю фигуры или угрозу он допустил.",
+              "2. **Что последует за ним:** разбери на словах линию наказания соперника.",
+              "3. **Какой ход был лучше и какая тактика дальше:** объясни идею лучшего хода и дальнейший план/тактику.",
+              "Пиши живо и понятно для озвучки голосом (без лишних технических терминов вроде FEN и сантипешек).",
+            ].join("\n")
+          : [
+              `Student (~${elo} ELO) played ${card.moveSan}, rated as ${card.quality} (loss: ${card.cpLost ?? "?"} cp, eval after: ${card.evalAfter || "?"}).`,
+              `FEN before move: ${card.preFen || gameRef.current.fen()}`,
+              `FEN after move: ${card.postFen || gameRef.current.fen()}`,
+              `Stockfish punishment line after ${card.moveSan}: ${punishment}`,
+              `Stockfish best alternative: ${bestMove} (line: ${bestLine})`,
+              "",
+              "Explain clearly in 3 concise sections: 1) Why the move is bad, 2) What the opponent can do next, 3) What move was better and what tactic/plan follows.",
+            ].join("\n");
+
+      setMessages((previous) => [
+        ...previous,
+        { role: "user", content: userLabel },
+      ]);
+
+      await dispatchToProvider(userLabel, prompt, {
+        fenOverride: card.preFen || gameRef.current.fen(),
+      });
+    },
+    [dispatchToProvider, gameRef, setCoachMode, setMessages],
+  );
+
+  // ── Opening tutorial / drill explanation ──────────────────────────────────
+  const handleExplainOpening = useCallback(
+    async ({
+      name,
+      eco,
+      line,
+      fen,
+      side,
+      stepSan,
+      stepTitle,
+      coaching,
+      plans = [],
+      commonMistakes = [],
+    }) => {
+      const language = getCoachLanguage();
+      const elo = getElo();
+      const userLabel =
+        language === "ru"
+          ? `📚 Объяснить дебют: ${name}${stepSan ? ` (ход ${stepSan})` : ""}`
+          : `📚 Explain opening: ${name}${stepSan ? ` (${stepSan})` : ""}`;
+
+      const prompt =
+        language === "ru"
+          ? [
+              `Ученик (~${elo} ELO) изучает дебют "${name}"${eco ? ` (${eco})` : ""}${side ? ` за ${side === "black" || side === "b" ? "чёрных" : "белых"}` : ""}.`,
+              line ? `Основная линия: ${line}` : "",
+              fen ? `Текущая позиция (FEN): ${fen}` : "",
+              stepSan
+                ? `Текущий изучаемый ход: ${stepSan}${stepTitle ? ` — ${stepTitle}` : ""}`
+                : "",
+              coaching ? `Заметка урока: ${coaching}` : "",
+              plans.length > 0 ? `Планы: ${plans.join("; ")}` : "",
+              commonMistakes.length > 0
+                ? `Типичные ошибки: ${commonMistakes.join("; ")}`
+                : "",
+              "",
+              "Объясни ученику на понятном, живом русском языке (удобном для голосовой озвучки):",
+              "1. **Главная идея дебюта и текущего хода** — зачем именно так играть.",
+              "2. **План игры дальше** — куда развивать фигуры и на что давить.",
+              "3. **Чего опасаться** — главная ловушка или типичный зевок в этой позиции.",
+            ]
+              .filter(Boolean)
+              .join("\n")
+          : [
+              `Student (~${elo} ELO) is studying "${name}" (${eco || ""}).`,
+              line ? `Line: ${line}` : "",
+              stepSan ? `Current move: ${stepSan}` : "",
+              coaching ? `Note: ${coaching}` : "",
+              "Explain: 1) Core idea of the opening and current move, 2) Main plan going forward, 3) Key trap or common mistake to avoid.",
+            ]
+              .filter(Boolean)
+              .join("\n");
+
+      setMessages((previous) => [
+        ...previous,
+        { role: "user", content: userLabel },
+      ]);
+
+      return dispatchToProvider(userLabel, prompt, {
+        fenOverride: fen || null,
+      });
+    },
+    [dispatchToProvider, setMessages],
+  );
+
+  // ── Ask AI to explain a tactical threat ───────────────────────────────────
   const handleAskAI = useCallback(
     async (threatCard) => {
+      const language = getCoachLanguage();
       const threatName = threatCard?.primaryThreat?.name || "this threat";
       const moveSan = threatCard?.opponentMoveSan || "the last move";
 
       setCoachMode("ai");
-      const userMessage = {
-        role: "user",
-        content: `Explain: ${threatName} after ${moveSan}`,
-      };
-      setMessages((previous) => [...previous, userMessage]);
+      const userLabel =
+        language === "ru"
+          ? `Объясни угрозу: ${threatName} после ${moveSan}`
+          : `Explain: ${threatName} after ${moveSan}`;
+      setMessages((previous) => [
+        ...previous,
+        { role: "user", content: userLabel },
+      ]);
 
-      const prompt = `My opponent just played ${moveSan}, creating a ${threatName}. Position (FEN): ${gameRef.current.fen()}. Briefly explain this threat and my best defensive options.`;
+      const prompt =
+        language === "ru"
+          ? `Соперник только что сыграл ${moveSan}, создав угрозу (${threatName}). Позиция (FEN): ${gameRef.current.fen()}. Коротко и понятно на русском объясни, что именно грозит и какие у меня лучшие способы защиты.`
+          : `My opponent just played ${moveSan}, creating a ${threatName}. Position (FEN): ${gameRef.current.fen()}. Briefly explain this threat and my best defensive options.`;
 
-      if (getProvider() === "google") {
-        await handleGoogleMessage(
-          `Explain: ${threatName} after ${moveSan}`,
-          prompt,
-        );
-      } else {
-        await handleOpenAIMessage(
-          `Explain: ${threatName} after ${moveSan}`,
-          prompt,
-        );
-      }
+      await dispatchToProvider(userLabel, prompt);
     },
-    [
-      gameRef,
-      setMessages,
-      setCoachMode,
-      handleGoogleMessage,
-      handleOpenAIMessage,
-    ],
+    [dispatchToProvider, gameRef, setCoachMode, setMessages],
   );
 
-  // ── Deep learning mode ───────────────────────────────────────────────────
+  // ── Deep learning mode ────────────────────────────────────────────────────
   const handleLearnWithAI = useCallback(
     async (card) => {
+      const language = getCoachLanguage();
       const userElo = getElo();
       const pattern = card.knownPattern;
       const moveSan = card.opponentMoveSan;
@@ -586,26 +737,32 @@ const useAiChat = ({
       let userLabel = "";
 
       if (pattern?.type === "opening") {
-        userLabel = `\u{1F4DA} Learn: ${pattern.name}`;
+        userLabel =
+          language === "ru"
+            ? `\u{1F4DA} Изучить дебют: ${pattern.name}`
+            : `\u{1F4DA} Learn: ${pattern.name}`;
         prompt =
-          `I'm learning chess (rated ~${userElo}). My opponent just played ${moveSan}, ` +
-          `a theoretical move in the ${pattern.name} (ECO ${pattern.eco}). ` +
-          `Position FEN: ${currentFen}. ` +
-          `Teach me: 1) What is the ${pattern.name} and why is it popular? ` +
-          `2) Key ideas for both sides? 3) How should I respond? ` +
-          `4) One important trap or pattern to remember.`;
+          language === "ru"
+            ? `Я учусь играть в шахматы (~${userElo} ELO). Соперник сыграл ${moveSan} — это теоретический ход в дебюте "${pattern.name}" (ECO ${pattern.eco}). Позиция FEN: ${currentFen}. Объясни на русском: 1) В чём суть этого дебюта? 2) Главные идеи за обе стороны? 3) Как мне лучше отвечать? 4) Какую важную ловушку или тактический приём запомнить?`
+            : `I'm learning chess (rated ~${userElo}). My opponent just played ${moveSan}, a theoretical move in the ${pattern.name} (ECO ${pattern.eco}). Position FEN: ${currentFen}. Teach me: 1) What is the ${pattern.name} and why is it popular? 2) Key ideas for both sides? 3) How should I respond? 4) One important trap or pattern to remember.`;
       } else if (pattern?.type === "tactical") {
-        userLabel = `\u{1F4DA} Learn: ${pattern.name}`;
+        userLabel =
+          language === "ru"
+            ? `\u{1F4DA} Изучить приём: ${pattern.name}`
+            : `\u{1F4DA} Learn: ${pattern.name}`;
         prompt =
-          `I'm learning chess (rated ~${userElo}). My opponent played ${moveSan} creating a ${pattern.name}. ` +
-          `Position FEN: ${currentFen}. ` +
-          `Teach me: 1) What is a ${pattern.name}? 2) What's being attacked here and why is it hard to defend? ` +
-          `3) My best options right now? 4) How to spot this pattern in future games?`;
+          language === "ru"
+            ? `Я учусь играть (~${userElo} ELO). Соперник сыграл ${moveSan}, применив тактический приём "${pattern.name}". Позиция FEN: ${currentFen}. Объясни на русском: 1) Как работает этот приём? 2) Что сейчас под угрозой? 3) Как лучше защититься? 4) Как замечать такую тактику заранее?`
+            : `I'm learning chess (rated ~${userElo}). My opponent played ${moveSan} creating a ${pattern.name}. Position FEN: ${currentFen}. Teach me: 1) What is a ${pattern.name}? 2) What's being attacked here and why is it hard to defend? 3) My best options right now? 4) How to spot this pattern in future games?`;
       } else {
-        userLabel = `\u{1F4DA} Learn: ${moveSan}`;
+        userLabel =
+          language === "ru"
+            ? `\u{1F4DA} Разобрать ход: ${moveSan}`
+            : `\u{1F4DA} Learn: ${moveSan}`;
         prompt =
-          `I'm learning chess (rated ~${userElo}). My opponent played ${moveSan}. ` +
-          `Position FEN: ${currentFen}. Explain what happened and what I should focus on next.`;
+          language === "ru"
+            ? `Я учусь играть (~${userElo} ELO). Соперник сыграл ${moveSan}. Позиция FEN: ${currentFen}. Объясни на русском, что изменилось на доске и на чём мне сосредоточиться.`
+            : `I'm learning chess (rated ~${userElo}). My opponent played ${moveSan}. Position FEN: ${currentFen}. Explain what happened and what I should focus on next.`;
       }
 
       setMessages((previous) => [
@@ -613,19 +770,9 @@ const useAiChat = ({
         { role: "user", content: userLabel },
       ]);
 
-      if (getProvider() === "google") {
-        await handleGoogleMessage(userLabel, prompt);
-      } else {
-        await handleOpenAIMessage(userLabel, prompt);
-      }
+      await dispatchToProvider(userLabel, prompt);
     },
-    [
-      gameRef,
-      setMessages,
-      setCoachMode,
-      handleGoogleMessage,
-      handleOpenAIMessage,
-    ],
+    [dispatchToProvider, gameRef, setCoachMode, setMessages],
   );
 
   return {
@@ -633,6 +780,8 @@ const useAiChat = ({
     evaluateLastMove,
     handleAskAI,
     handleLearnWithAI,
+    handleExplainMoveError,
+    handleExplainOpening,
     tokenStats,
   };
 };

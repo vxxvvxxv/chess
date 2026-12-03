@@ -28,6 +28,9 @@ import {
   Sparkles,
   X,
   Trash2,
+  Volume2,
+  VolumeX,
+  Square,
 } from "lucide-react";
 import { useState, useCallback, useEffect, useRef, useMemo } from "react";
 import ReactMarkdown from "react-markdown";
@@ -38,6 +41,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ENDGAMES } from "@/data/endgames";
 import { getPuzzleSession, PUZZLES } from "@/data/puzzles";
+import useI18n from "@/hooks/use-i18n";
+import useTts from "@/hooks/use-tts";
 import { OPENINGS } from "@/lib/openings";
 import { TYPE_PUZZLE, TYPE_OPENING } from "@/lib/progress";
 import useProgressStore from "@/store/use-progress-store";
@@ -1805,8 +1810,10 @@ const TrainingAIChat = ({
   tokenStats,
   onClearChat,
 }) => {
+  const { t } = useI18n();
   const [input, setInput] = useState("");
   const messagesEndReference = useRef(null);
+  const { speakingId, speak } = useTts();
 
   useEffect(() => {
     messagesEndReference.current?.scrollIntoView({ behavior: "smooth" });
@@ -1841,10 +1848,8 @@ const TrainingAIChat = ({
         {chatMessages.length === 0 && (
           <div className="flex flex-col items-center justify-center h-full text-center text-muted-foreground">
             <Bot className="h-10 w-10 mb-3 opacity-30" />
-            <p className="text-sm">AI Coach</p>
-            <p className="text-xs mt-1">
-              Need help? Ask me about the current position!
-            </p>
+            <p className="text-sm">{t("chat.aiCoachTitle")}</p>
+            <p className="text-xs mt-1">{t("chat.needHelp")}</p>
           </div>
         )}
 
@@ -1865,19 +1870,48 @@ const TrainingAIChat = ({
                   : "bg-secondary text-secondary-foreground"
               }`}
             >
-              {message.role === "assistant" ? (
-                <div className="prose prose-invert max-w-none prose-p:my-0 prose-headings:my-0 prose-li:my-0 text-sm">
-                  <ReactMarkdown components={AI_MARKDOWN_COMPONENTS} skipHtml>
-                    {message.content}
-                  </ReactMarkdown>
+              {message.role === "assistant" &&
+              typeof message.content === "string" ? (
+                <div className="space-y-1.5">
+                  <div className="prose prose-invert max-w-none prose-p:my-0 prose-headings:my-0 prose-li:my-0 text-sm">
+                    <ReactMarkdown components={AI_MARKDOWN_COMPONENTS} skipHtml>
+                      {message.content}
+                    </ReactMarkdown>
+                  </div>
+                  <div className="flex justify-end pt-1 border-t border-white/10">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        speak(
+                          message.content,
+                          message.id || `train-msg-${index}`,
+                        )
+                      }
+                      className="inline-flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground transition-colors"
+                    >
+                      {speakingId === (message.id || `train-msg-${index}`) ? (
+                        <>
+                          <Square className="h-3 w-3 text-amber-400" />
+                          <span>Стоп</span>
+                        </>
+                      ) : (
+                        <>
+                          <Volume2 className="h-3 w-3 text-cyan-400" />
+                          <span>Озвучить</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
                 </div>
-              ) : (
+              ) : typeof message.content === "string" ? (
                 message.content
+              ) : (
+                ""
               )}
             </div>
             {message.role === "user" && (
               <div className="shrink-0 h-7 w-7 rounded-full bg-muted flex items-center justify-center">
-                <span className="text-xs">You</span>
+                <span className="text-xs">{t("common.you")}</span>
               </div>
             )}
           </div>
@@ -1890,7 +1924,7 @@ const TrainingAIChat = ({
             </div>
             <div className="bg-secondary rounded-lg px-3 py-2 text-sm text-muted-foreground flex items-center gap-2">
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              Thinking…
+              {t("chat.thinking")}
             </div>
           </div>
         )}
@@ -1904,17 +1938,21 @@ const TrainingAIChat = ({
           <div className="flex items-center gap-2">
             <span className="inline-flex items-center gap-1 rounded-full border border-border/70 bg-secondary/50 px-2 py-0.5">
               <BrainCircuit className="h-3 w-3" />
-              <span>Context {contextLabel || "0 / 6k"}</span>
+              <span>
+                {t("chat.context")} {contextLabel || "0 / 6k"}
+              </span>
             </span>
           </div>
-          <span>{tokenStats?.isApproximate ? "approx" : "exact"}</span>
+          <span>
+            {tokenStats?.isApproximate ? t("chat.approx") : t("chat.exact")}
+          </span>
         </div>
         <div className="flex gap-2">
           <Input
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder="Ask AI for help..."
+            placeholder={t("chat.askAiHelp")}
             disabled={isLoading}
             className="flex-1"
           />
@@ -1975,11 +2013,45 @@ export default function TrainingPanel({
   isLoading = false,
   onAskAI,
   onLearnWithAI,
+  onExplainOpening,
   tokenStats,
   setMessages,
 }) {
   const [activeModule, setActiveModule] = useState(null); // null | "puzzle" | "opening"
   const [rightTab, setRightTab] = useState("training"); // "training" | "ai"
+  const { t } = useI18n();
+  const { isSpeaking, ttsSettings, toggleAutoSpeak, stop } = useTts();
+
+  const modules = [
+    {
+      id: "puzzle",
+      icon: Puzzle,
+      label: t("training.modPuzzleTitle"),
+      desc: t("training.modPuzzleDesc"),
+      color: "text-orange-400",
+      bg: "bg-orange-500/10",
+      border: "border-orange-500/30 hover:border-orange-400/60",
+      count: t("training.jsonLibrary"),
+    },
+    {
+      id: "opening",
+      icon: BookOpen,
+      label: t("training.modOpeningTitle"),
+      desc: t("training.modOpeningDesc"),
+      color: "text-blue-400",
+      bg: "bg-blue-500/10",
+      border: "border-blue-500/30 hover:border-blue-400/60",
+      count: t("training.jsonLibrary"),
+    },
+  ];
+
+  const handleExplainOpeningAndSwitch = useCallback(
+    (payload) => {
+      setRightTab("ai");
+      onExplainOpening?.(payload);
+    },
+    [onExplainOpening],
+  );
 
   const handleClearChat = useCallback(() => {
     if (setMessages) {
@@ -2003,11 +2075,12 @@ export default function TrainingPanel({
     onRegisterMoveHandler,
     onBack: handleBack,
     onAskAI,
+    onExplainOpening: handleExplainOpeningAndSwitch,
   };
 
   const tabs = [
-    { id: "training", icon: Dumbbell, label: "Training" },
-    { id: "ai", icon: Bot, label: "AI Coach" },
+    { id: "training", icon: Dumbbell, label: t("training.tabTraining") },
+    { id: "ai", icon: Bot, label: t("chat.tabAi") },
   ];
 
   // If no training module is selected, show module selector
@@ -2049,6 +2122,36 @@ export default function TrainingPanel({
               </button>
               <Bot className="h-4 w-4 text-primary shrink-0" />
               <span className="text-sm font-semibold flex-1">AI Coach</span>
+              {isSpeaking && (
+                <button
+                  type="button"
+                  onClick={stop}
+                  className="text-amber-400 hover:bg-muted p-1 rounded transition-colors"
+                  title="Остановить озвучку"
+                >
+                  <Square className="h-3.5 w-3.5" />
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={toggleAutoSpeak}
+                className={`p-1 rounded hover:bg-muted transition-colors ${
+                  ttsSettings.autoSpeak
+                    ? "text-cyan-400"
+                    : "text-muted-foreground"
+                }`}
+                title={
+                  ttsSettings.autoSpeak
+                    ? "Автоозвучка включена"
+                    : "Автоозвучка выключена"
+                }
+              >
+                {ttsSettings.autoSpeak ? (
+                  <Volume2 className="h-3.5 w-3.5" />
+                ) : (
+                  <VolumeX className="h-3.5 w-3.5" />
+                )}
+              </button>
               {handleClearChat && messages.length > 0 && (
                 <button
                   onClick={handleClearChat}
@@ -2074,23 +2177,24 @@ export default function TrainingPanel({
             {/* Header */}
             <div className="flex items-center gap-2 px-4 py-3 border-b border-border shrink-0">
               <Dumbbell className="h-4 w-4 text-primary" />
-              <span className="text-sm font-semibold">Training Mode</span>
+              <span className="text-sm font-semibold">
+                {t("training.title")}
+              </span>
               <span className="ml-auto text-[10px] text-primary bg-primary/10 border border-primary/20 rounded-full px-2 py-0.5 font-medium uppercase tracking-wide">
-                Learning On
+                {t("training.badge")}
               </span>
             </div>
 
             {/* Intro */}
             <div className="px-4 py-3 border-b border-border/50 shrink-0">
               <p className="text-xs text-muted-foreground leading-relaxed">
-                Select a training module to load positions on the board. Each
-                module guides you step-by-step with explanations and feedback.
+                {t("training.intro")}
               </p>
             </div>
 
             {/* Module cards */}
             <div className="flex-1 overflow-y-auto px-3 py-3 space-y-3">
-              {MODULES.map((module_) => {
+              {modules.map((module_) => {
                 const Icon = module_.icon;
                 return (
                   <button
@@ -2132,10 +2236,7 @@ export default function TrainingPanel({
             <div className="px-4 py-3 border-t border-border shrink-0">
               <div className="flex items-start gap-2 text-[11px] text-muted-foreground">
                 <Info className="h-3.5 w-3.5 shrink-0 mt-0.5 text-primary/60" />
-                <p>
-                  Turn off <span className="text-primary">Learning</span> in the
-                  top bar to switch back to Engine analysis and AI coach.
-                </p>
+                <p>{t("training.footerHint")}</p>
               </div>
             </div>
           </>

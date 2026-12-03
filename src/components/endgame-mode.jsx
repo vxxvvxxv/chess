@@ -3,6 +3,8 @@ import { X, ChevronRight, Target } from "lucide-react";
 import { useState } from "react";
 
 import { ENDGAMES, ENDGAME_CATEGORIES } from "@/data/endgames";
+import useI18n from "@/hooks/use-i18n";
+import { translateCategory, translateDifficulty } from "@/lib/i18n";
 
 // ── Difficulty color mapping ──────────────────────────────────────────────
 const DIFF_STYLE = {
@@ -26,6 +28,7 @@ const GOAL_ICON = { checkmate: "♔", promote: "♛", draw: "½", technique: "�
  * Props: onClose (close without loading), onLoadScenario ({ fen, title, playerColor })
  */
 export default function EndgameMode({ onClose, onLoadScenario }) {
+  const { lang, t } = useI18n();
   const [category, setCategory] = useState("all");
 
   const filtered =
@@ -50,13 +53,13 @@ export default function EndgameMode({ onClose, onLoadScenario }) {
         <div className="flex items-center justify-between p-4 border-b border-border shrink-0">
           <div>
             <p className="text-[10px] uppercase tracking-widest text-primary font-semibold flex items-center gap-1.5">
-              <Target className="w-3 h-3" /> Endgame Scenarios
+              <Target className="w-3 h-3" /> {t("endgame.badge")}
             </p>
             <h2 className="text-base font-semibold text-foreground mt-0.5">
-              Pick a position to study
+              {t("endgame.title")}
             </h2>
             <p className="text-xs text-muted-foreground mt-0.5">
-              Loads on the main board — play against the engine
+              {t("endgame.subtitle")}
             </p>
           </div>
           <button
@@ -79,7 +82,7 @@ export default function EndgameMode({ onClose, onLoadScenario }) {
                   : "border-border/60 text-muted-foreground hover:bg-secondary"
               }`}
             >
-              {cat.label}
+              {translateCategory(cat.value, lang)}
             </button>
           ))}
         </div>
@@ -88,6 +91,13 @@ export default function EndgameMode({ onClose, onLoadScenario }) {
         <div className="overflow-y-auto flex-1 py-1">
           {filtered.map((s) => {
             const diff = DIFF_STYLE[s.difficulty] ?? DIFF_STYLE.beginner;
+            const title = lang === "ru" && s.titleRu ? s.titleRu : s.title;
+            const desc =
+              lang === "ru" && s.descriptionRu
+                ? s.descriptionRu
+                : s.description;
+            const goalText =
+              lang === "ru" && s.goalTextRu ? s.goalTextRu : s.goalText;
             return (
               <button
                 key={s.id}
@@ -100,19 +110,19 @@ export default function EndgameMode({ onClose, onLoadScenario }) {
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap mb-0.5">
                     <span className="text-sm font-semibold text-foreground">
-                      {s.title}
+                      {title}
                     </span>
                     <span
                       className={`text-[10px] font-semibold uppercase tracking-wide border rounded px-1.5 py-0.5 ${diff.color} ${diff.bg}`}
                     >
-                      {s.difficulty}
+                      {translateDifficulty(s.difficulty, lang)}
                     </span>
                   </div>
                   <p className="text-xs text-muted-foreground line-clamp-2">
-                    {s.description}
+                    {desc}
                   </p>
                   <p className="text-[10px] text-primary/70 mt-1 font-medium">
-                    Goal: {s.goalText}
+                    {t("endgame.goal")} {goalText}
                   </p>
                 </div>
                 <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0 mt-1 group-hover:text-primary transition-colors" />
@@ -121,7 +131,7 @@ export default function EndgameMode({ onClose, onLoadScenario }) {
           })}
           {filtered.length === 0 && (
             <p className="text-center text-muted-foreground text-sm py-10">
-              No scenarios in this category
+              {t("endgame.empty")}
             </p>
           )}
         </div>
@@ -129,8 +139,7 @@ export default function EndgameMode({ onClose, onLoadScenario }) {
         {/* Footer */}
         <div className="px-4 py-2.5 border-t border-border bg-secondary/20 shrink-0">
           <p className="text-[10px] text-muted-foreground text-center">
-            {filtered.length} scenario{filtered.length !== 1 ? "s" : ""} · Click
-            any to load it onto the main board
+            {t("endgame.footer", { n: filtered.length })}
           </p>
         </div>
       </div>

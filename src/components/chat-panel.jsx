@@ -19,12 +19,19 @@ import {
   TrendingDown,
   Minus,
   Crown,
+  Volume2,
+  VolumeX,
+  Square,
+  Trash2,
 } from "lucide-react";
 import { useState, useRef, useEffect, createElement } from "react";
 import ReactMarkdown from "react-markdown";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import useI18n from "@/hooks/use-i18n";
+import useTts from "@/hooks/use-tts";
+import { translateQuality } from "@/lib/i18n";
 
 // ── Quality colour map ────────────────────────────────────────────────────
 const QUALITY_STYLES = {
@@ -246,9 +253,18 @@ const MoveLine = ({ moves, startMoveNum: startMoveNumber = 1 }) => {
 /**
  *
  */
-const MyMoveCard = ({ card }) => {
+const MyMoveCard = ({ card, onExplainMove }) => {
+  const { lang, t } = useI18n();
   const qs = QUALITY_STYLES[card.quality] || QUALITY_STYLES.Good;
   const hasSuggestion = card.suggestion && card.suggestion.bestMove;
+  const isErrorMove =
+    card.quality === "Blunder" ||
+    card.quality === "Mistake" ||
+    card.quality === "Inaccuracy";
+  const hasPunishment =
+    isErrorMove &&
+    Array.isArray(card.punishmentLine) &&
+    card.punishmentLine.length > 0;
 
   return (
     <div
@@ -261,7 +277,7 @@ const MyMoveCard = ({ card }) => {
           <span
             className={`text-xs font-semibold px-2 py-0.5 rounded-full border ${qs.badge}`}
           >
-            {card.quality}
+            {translateQuality(card.quality, lang)}
           </span>
           <MoveChip move={card.moveSan} />
         </div>
@@ -282,8 +298,18 @@ const MyMoveCard = ({ card }) => {
       {/* cp lost hint */}
       {card.cpLost !== null && card.cpLost > 20 && (
         <p className="text-[11px] text-muted-foreground">
-          −{card.cpLost} cp vs engine best
+          {t("card.cpLost", { cp: card.cpLost })}
         </p>
+      )}
+
+      {/* Opponent punishment line */}
+      {hasPunishment && (
+        <div className="pt-1.5 border-t border-white/10 space-y-1">
+          <span className="text-[11px] font-semibold text-red-300">
+            {t("card.punishment")}
+          </span>
+          <MoveLine moves={card.punishmentLine.slice(0, 4)} startMoveNum={1} />
+        </div>
       )}
 
       {/* Alternative suggestion */}
@@ -292,7 +318,7 @@ const MyMoveCard = ({ card }) => {
           <div className="flex items-center gap-1.5">
             <Sparkles className="h-3 w-3 text-cyan-400 shrink-0" />
             <span className="text-[11px] font-semibold text-cyan-300">
-              Better:
+              {t("card.betterWas")}
             </span>
             <MoveChip move={card.suggestion.bestMove} />
           </div>
@@ -309,15 +335,30 @@ const MyMoveCard = ({ card }) => {
           </p>
         </div>
       )}
+
+      {/* Ask AI to explain move & speak */}
+      {onExplainMove && (
+        <div className="pt-1.5 border-t border-white/10">
+          <button
+            type="button"
+            onClick={() => onExplainMove(card)}
+            className="flex items-center gap-2 w-full px-2.5 py-1.5 rounded-lg bg-linear-to-r from-amber-500/15 to-cyan-500/15 border border-amber-500/30 hover:border-amber-400/60 hover:from-amber-500/25 hover:to-cyan-500/25 transition-all text-left group"
+          >
+            <BrainCircuit className="h-3.5 w-3.5 text-amber-300 shrink-0" />
+            <span className="text-[11px] font-semibold text-amber-200 group-hover:text-amber-100">
+              {isErrorMove ? t("card.explainError") : t("card.explainMove")}
+            </span>
+            <Volume2 className="h-3 w-3 text-cyan-300 ml-auto shrink-0" />
+          </button>
+        </div>
+      )}
     </div>
   );
 };
 
 // ── Best Move Card ────────────────────────────────────────────────────────
-/**
- *
- */
 const BestMoveCard = ({ card }) => {
+  const { t } = useI18n();
   const eColor = evalColor(card.wScore);
 
   return (
@@ -325,7 +366,9 @@ const BestMoveCard = ({ card }) => {
       {/* Header */}
       <div className="flex items-center gap-2">
         <Lightbulb className="h-3.5 w-3.5 text-cyan-400 shrink-0" />
-        <span className="text-xs font-semibold text-cyan-300">Best Move</span>
+        <span className="text-xs font-semibold text-cyan-300">
+          {t("card.bestMoveTitle")}
+        </span>
       </div>
 
       {/* Big move display */}
@@ -354,7 +397,7 @@ const BestMoveCard = ({ card }) => {
       {card.line.length > 1 && (
         <div className="space-y-1 pt-1 border-t border-white/10">
           <p className="text-[10px] text-muted-foreground uppercase tracking-wide">
-            Best continuation
+            {t("card.bestContinuation")}
           </p>
           <MoveLine moves={card.line.slice(0, 5)} startMoveNum={1} />
         </div>
@@ -377,6 +420,7 @@ const PIECE_ICONS = {
  *
  */
 const HintCard = ({ card }) => {
+  const { t } = useI18n();
   const eColor = evalColor(card.wScore);
 
   return (
@@ -385,7 +429,9 @@ const HintCard = ({ card }) => {
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Crosshair className="h-3.5 w-3.5 text-violet-400 shrink-0" />
-          <span className="text-xs font-semibold text-violet-300">Hint</span>
+          <span className="text-xs font-semibold text-violet-300">
+            {t("card.hintTitle")}
+          </span>
         </div>
         {card.evalStr && (
           <div
@@ -412,9 +458,12 @@ const HintCard = ({ card }) => {
           </span>
           <div className="space-y-0.5">
             <p className="text-[11px] font-medium text-foreground/80">
-              Think about your{" "}
+              {t("card.thinkAboutPiece")}{" "}
               <span className="text-violet-300">{card.pieceName}</span>
-              {card.fromSquare ? ` on ${card.fromSquare}` : ""}.
+              {card.fromSquare
+                ? ` ${t("card.onSquare", { sq: card.fromSquare })}`
+                : ""}
+              .
             </p>
             {card.pieceContext && (
               <p className="text-[11px] text-muted-foreground italic">
@@ -429,10 +478,8 @@ const HintCard = ({ card }) => {
 };
 
 // ── Threat Card ───────────────────────────────────────────────────────────
-/**
- *
- */
 const ThreatCard = ({ card, onAskAI, onLearnWithAI }) => {
+  const { t } = useI18n();
   const primary = card.primaryThreat;
   const ss = SEVERITY_STYLES[primary.severity] || SEVERITY_STYLES.medium;
   const isOpeningOnly = primary.id === "opening";
@@ -461,13 +508,13 @@ const ThreatCard = ({ card, onAskAI, onLearnWithAI }) => {
         {primary.description}
       </p>
 
-      {/* Known opening / tactical pattern badge (only when there are also threats) */}
+      {/* Known opening / tactical pattern badge */}
       {card.knownPattern && !isOpeningOnly && (
         <div className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-teal-500/10 border border-teal-500/20">
           <BookOpen className="h-3 w-3 text-teal-400 shrink-0" />
           <span className="text-[11px] text-teal-300 font-medium">
             {card.knownPattern.type === "opening"
-              ? `Opening Theory: ${card.knownPattern.name}`
+              ? t("card.openingTheory", { name: card.knownPattern.name })
               : card.knownPattern.name}
           </span>
           {card.knownPattern.eco && (
@@ -488,11 +535,11 @@ const ThreatCard = ({ card, onAskAI, onLearnWithAI }) => {
       {/* Additional threats */}
       {card.allThreats.length > 1 && (
         <div className="pt-1 space-y-1">
-          {card.allThreats.slice(1).map((t, index) => (
+          {card.allThreats.slice(1).map((threat, index) => (
             <div key={index} className="flex items-start gap-1.5">
-              <span className="text-xs">{t.icon}</span>
+              <span className="text-xs">{threat.icon}</span>
               <p className="text-[11px] text-muted-foreground">
-                {t.name}: {t.description}
+                {threat.name}: {threat.description}
               </p>
             </div>
           ))}
@@ -502,7 +549,6 @@ const ThreatCard = ({ card, onAskAI, onLearnWithAI }) => {
       {/* Action buttons */}
       {(card.hasLearnButton || card.hasAiButton) && (
         <div className="pt-1.5 border-t border-white/10 flex flex-col gap-1.5">
-          {/* ── Learn with AI — primary learning CTA ── */}
           {card.hasLearnButton && (
             <button
               onClick={() => onLearnWithAI?.(card)}
@@ -511,26 +557,27 @@ const ThreatCard = ({ card, onAskAI, onLearnWithAI }) => {
               <Sparkles className="h-3.5 w-3.5 text-teal-400 shrink-0 group-hover:text-teal-300" />
               <div className="flex flex-col min-w-0">
                 <span className="text-[11px] font-semibold text-teal-300 group-hover:text-teal-200 leading-tight">
-                  Learn with AI
+                  {t("card.learnWithAi")}
                 </span>
                 <span className="text-[10px] text-teal-400/60 leading-tight">
                   {card.knownPattern?.type === "opening"
-                    ? `Understand the ${card.knownPattern.name}`
-                    : "Understand this pattern"}
+                    ? t("card.understandOpening", {
+                        name: card.knownPattern.name,
+                      })
+                    : t("card.understandPattern")}
                 </span>
               </div>
               <ChevronRight className="h-3 w-3 text-teal-400/60 ml-auto shrink-0 group-hover:text-teal-300" />
             </button>
           )}
 
-          {/* ── Ask AI to explain the tactical threat ── */}
           {card.hasAiButton && (
             <button
               onClick={() => onAskAI?.(card)}
               className="flex items-center gap-1.5 text-[11px] text-cyan-400 hover:text-cyan-300 transition-colors pl-0.5"
             >
               <BrainCircuit className="h-3 w-3" />
-              Ask AI to explain this threat
+              {t("card.askThreat")}
             </button>
           )}
         </div>
@@ -917,8 +964,128 @@ const GLOSSARY_SECTIONS = [
 /**
  *
  */
+const GLOSSARY_SECTIONS_RU = [
+  {
+    title: "Оценка качества хода",
+    items: [
+      {
+        symbol: "💎",
+        label: "Блестяще",
+        desc: "Точный выбор движка, сильнейший ход в позиции.",
+      },
+      {
+        symbol: "✨",
+        label: "Отлично",
+        desc: "Очень сильный ход, почти без потери оценки.",
+      },
+      { symbol: "👍", label: "Хорошо", desc: "Надёжный, правильный ход." },
+      {
+        symbol: "⚠️",
+        label: "Неточность",
+        desc: "Небольшая помарка — был более точный вариант.",
+      },
+      {
+        symbol: "❌",
+        label: "Ошибка",
+        desc: "Заметное ухудшение позиции, стоит разобрать.",
+      },
+      {
+        symbol: "💥",
+        label: "Зевок",
+        desc: "Грубая ошибка: потеря фигуры, тактики или партии.",
+      },
+    ],
+  },
+  {
+    title: "Оценка и сантипешки",
+    items: [
+      {
+        symbol: "+",
+        label: "Плюс",
+        desc: "Перевес у белых. Например, +1.50 ≈ преимущество в полторы пешки.",
+      },
+      {
+        symbol: "−",
+        label: "Минус",
+        desc: "Перевес у чёрных. Например, −0.88 ≈ перевес чёрных почти в пешку.",
+      },
+      { symbol: "0.00", label: "Равенство", desc: "Позиция примерно равна." },
+      {
+        symbol: "cp",
+        label: "Сантипешки",
+        desc: "100 cp = 1 пешка. Показывает потерю оценки относительно лучшего хода.",
+      },
+      {
+        symbol: "M#",
+        label: "Мат в N",
+        desc: "Форсированный мат в N ходов. M1 — мат в 1 ход.",
+      },
+    ],
+  },
+  {
+    title: "Шахматная нотация",
+    items: [
+      {
+        symbol: "e4",
+        label: "Ход пешкой",
+        desc: "Строчная буква — ход пешкой на указанное поле.",
+      },
+      {
+        symbol: "Nf3",
+        label: "Ход фигурой",
+        desc: "N=Конь, B=Слон, R=Ладья, Q=Ферзь, K=Король.",
+      },
+      { symbol: "x", label: "Взятие", desc: "Bxe5 — слон бьёт на e5." },
+      { symbol: "+", label: "Шах", desc: "Нападение на короля." },
+      { symbol: "#", label: "Мат", desc: "Конец партии — королю некуда уйти." },
+      {
+        symbol: "O-O",
+        label: "Короткая рокировка",
+        desc: "Рокировка на королевский фланг.",
+      },
+      {
+        symbol: "O-O-O",
+        label: "Длинная рокировка",
+        desc: "Рокировка на ферзевый фланг.",
+      },
+      {
+        symbol: "=Q",
+        label: "Превращение",
+        desc: "Пешка дошла до последней горизонтали и стала ферзём.",
+      },
+    ],
+  },
+  {
+    title: "Тактика и термины",
+    items: [
+      {
+        symbol: "PV",
+        label: "Главная линия",
+        desc: "Лучшая последовательность ходов за обе стороны по оценке движка.",
+      },
+      {
+        symbol: "Вилка",
+        label: "Двойной удар",
+        desc: "Одна фигура атакует сразу две цели соперника.",
+      },
+      {
+        symbol: "Связка",
+        label: "Ограничение фигуры",
+        desc: "Фигура не может уйти, не подставив более ценную фигуру или короля.",
+      },
+      {
+        symbol: "Темп",
+        label: "Инициатива",
+        desc: "Ход, который выигрывает время, вынуждая соперника отвечать.",
+      },
+    ],
+  },
+];
+
 const GlossaryDialog = ({ open, onClose }) => {
+  const { isRu, t } = useI18n();
   if (!open) return null;
+  const sections = isRu ? GLOSSARY_SECTIONS_RU : GLOSSARY_SECTIONS;
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
       <div className="bg-card border border-border rounded-xl shadow-2xl w-full max-w-lg max-h-[85vh] flex flex-col">
@@ -926,7 +1093,7 @@ const GlossaryDialog = ({ open, onClose }) => {
         <div className="flex items-center justify-between px-5 py-4 border-b border-border shrink-0">
           <div className="flex items-center gap-2">
             <BookOpen className="h-4 w-4 text-primary" />
-            <h2 className="text-sm font-semibold">Chess & Analysis Glossary</h2>
+            <h2 className="text-sm font-semibold">{t("chat.glossaryTitle")}</h2>
           </div>
           <button
             onClick={onClose}
@@ -938,7 +1105,7 @@ const GlossaryDialog = ({ open, onClose }) => {
 
         {/* Content */}
         <div className="overflow-y-auto flex-1 px-5 py-4 space-y-6">
-          {GLOSSARY_SECTIONS.map((section) => (
+          {sections.map((section) => (
             <div key={section.title}>
               <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">
                 {section.title}
@@ -972,7 +1139,15 @@ const GlossaryDialog = ({ open, onClose }) => {
 /**
  *
  */
-const MessageBubble = ({ msg, onAskAI, onLearnWithAI }) => {
+const MessageBubble = ({
+  msg,
+  msgKey,
+  onAskAI,
+  onLearnWithAI,
+  onExplainMove,
+  speakingId,
+  onSpeak,
+}) => {
   // Special structured cards
   if (msg.type === "my-move-analysis" && typeof msg.content === "object") {
     return (
@@ -981,7 +1156,7 @@ const MessageBubble = ({ msg, onAskAI, onLearnWithAI }) => {
           <Cpu className="h-3.5 w-3.5 text-cyan-400" />
         </div>
         <div className="flex-1 min-w-0">
-          <MyMoveCard card={msg.content} />
+          <MyMoveCard card={msg.content} onExplainMove={onExplainMove} />
         </div>
       </div>
     );
@@ -1074,10 +1249,34 @@ const MessageBubble = ({ msg, onAskAI, onLearnWithAI }) => {
         }`}
       >
         {isMarkdownAssistantMessage ? (
-          <div className="prose prose-invert max-w-none prose-p:my-0 prose-headings:my-0 prose-li:my-0 text-sm">
-            <ReactMarkdown components={AI_MARKDOWN_COMPONENTS} skipHtml>
-              {msg.content}
-            </ReactMarkdown>
+          <div className="space-y-1.5">
+            <div className="prose prose-invert max-w-none prose-p:my-0 prose-headings:my-0 prose-li:my-0 text-sm">
+              <ReactMarkdown components={AI_MARKDOWN_COMPONENTS} skipHtml>
+                {msg.content}
+              </ReactMarkdown>
+            </div>
+            {onSpeak && (
+              <div className="flex justify-end pt-1 border-t border-white/10">
+                <button
+                  type="button"
+                  onClick={() => onSpeak(msg.content, msg.id || msgKey)}
+                  className="inline-flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground transition-colors"
+                  title="Озвучить / остановить"
+                >
+                  {speakingId === (msg.id || msgKey) ? (
+                    <>
+                      <Square className="h-3 w-3 text-amber-400" />
+                      <span>Стоп</span>
+                    </>
+                  ) : (
+                    <>
+                      <Volume2 className="h-3 w-3 text-cyan-400" />
+                      <span>Озвучить</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            )}
           </div>
         ) : (
           msg.content
@@ -1109,11 +1308,16 @@ const ChatPanel = ({
   onThinkLikeGM,
   onAskAI,
   onLearnWithAI,
+  onExplainMove,
+  onClearChat,
   tokenStats,
 }) => {
   const [input, setInput] = useState("");
   const messagesEndReference = useRef(null);
   const [glossaryOpen, setGlossaryOpen] = useState(false);
+  const { t } = useI18n();
+  const { isSpeaking, speakingId, ttsSettings, toggleAutoSpeak, speak, stop } =
+    useTts();
 
   const activeTab = coachMode === "ai" ? "ai" : "engine";
 
@@ -1173,8 +1377,13 @@ const ChatPanel = ({
   });
 
   const tabs = [
-    { id: "engine", icon: Cpu, label: "Engine", iconCls: "text-cyan-400" },
-    { id: "ai", icon: Bot, label: "AI Coach" },
+    {
+      id: "engine",
+      icon: Cpu,
+      label: t("chat.tabEngine"),
+      iconCls: "text-cyan-400",
+    },
+    { id: "ai", icon: Bot, label: t("chat.tabAi") },
   ];
 
   const contextLabel = tokenStats
@@ -1218,14 +1427,55 @@ const ChatPanel = ({
             );
           })}
         </div>
-        {/* Glossary button */}
-        <button
-          onClick={() => setGlossaryOpen(true)}
-          title="Chess & Analysis Glossary"
-          className="shrink-0 mx-2 p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors"
-        >
-          <BookOpen className="h-3.5 w-3.5" />
-        </button>
+        {/* TTS controls & Glossary button */}
+        <div className="flex items-center gap-0.5 shrink-0 mr-1.5">
+          {isSpeaking && (
+            <button
+              type="button"
+              onClick={stop}
+              title={t("common.stopSpeaking")}
+              className="p-1.5 rounded-md text-amber-400 hover:bg-muted/50 transition-colors"
+            >
+              <Square className="h-3.5 w-3.5" />
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={toggleAutoSpeak}
+            title={
+              ttsSettings.autoSpeak
+                ? t("common.autoSpeakOn")
+                : t("common.autoSpeakOff")
+            }
+            className={`p-1.5 rounded-md hover:bg-muted/50 transition-colors ${
+              ttsSettings.autoSpeak ? "text-cyan-400" : "text-muted-foreground"
+            }`}
+          >
+            {ttsSettings.autoSpeak ? (
+              <Volume2 className="h-3.5 w-3.5" />
+            ) : (
+              <VolumeX className="h-3.5 w-3.5" />
+            )}
+          </button>
+          {onClearChat && messages.length > 0 && (
+            <button
+              type="button"
+              onClick={onClearChat}
+              title={t("chat.clearChat")}
+              className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => setGlossaryOpen(true)}
+            title={t("chat.glossaryTitle")}
+            className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors"
+          >
+            <BookOpen className="h-3.5 w-3.5" />
+          </button>
+        </div>
       </div>
 
       {/* Messages area */}
@@ -1235,20 +1485,18 @@ const ChatPanel = ({
             {activeTab === "engine" ? (
               <>
                 <Cpu className="h-10 w-10 mb-3 opacity-20 text-cyan-400" />
-                <p className="text-sm">Stockfish Engine Coach</p>
+                <p className="text-sm">{t("chat.engineCoachTitle")}</p>
                 <p className="text-xs mt-1">
                   {isLiveMode
-                    ? "Live analysis is on — analysis appears after each move."
-                    : "Use the buttons below to analyze the position."}
+                    ? t("chat.engineLiveHint")
+                    : t("chat.engineManualHint")}
                 </p>
               </>
             ) : (
               <>
                 <Bot className="h-10 w-10 mb-3 opacity-30" />
-                <p className="text-sm">AI Coach</p>
-                <p className="text-xs mt-1">
-                  Ask me anything about the position!
-                </p>
+                <p className="text-sm">{t("chat.aiCoachTitle")}</p>
+                <p className="text-xs mt-1">{t("chat.aiCoachHint")}</p>
               </>
             )}
           </div>
@@ -1256,10 +1504,14 @@ const ChatPanel = ({
 
         {visibleMessages.map((message, index) => (
           <MessageBubble
-            key={index}
+            key={message.id || index}
+            msgKey={`chat-msg-${index}`}
             msg={message}
             onAskAI={onAskAI}
             onLearnWithAI={onLearnWithAI}
+            onExplainMove={onExplainMove}
+            speakingId={speakingId}
+            onSpeak={speak}
           />
         ))}
 
@@ -1277,7 +1529,9 @@ const ChatPanel = ({
             </div>
             <div className="bg-secondary rounded-lg px-3 py-2 text-sm text-muted-foreground flex items-center gap-2">
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              {activeTab === "engine" ? "Calculating…" : "Thinking…"}
+              {activeTab === "engine"
+                ? t("chat.calculating")
+                : t("chat.thinking")}
             </div>
           </div>
         )}
@@ -1297,7 +1551,9 @@ const ChatPanel = ({
               className="flex flex-col h-auto py-2 gap-1 border-cyan-800/40 hover:bg-cyan-950/40 hover:border-cyan-600/60"
             >
               <Search className="h-4 w-4 text-cyan-400" />
-              <span className="text-[11px] text-cyan-300">Analyze</span>
+              <span className="text-[11px] text-cyan-300">
+                {t("chat.analyze")}
+              </span>
             </Button>
             <Button
               variant="outline"
@@ -1307,7 +1563,9 @@ const ChatPanel = ({
               className="flex flex-col h-auto py-2 gap-1 border-cyan-800/40 hover:bg-cyan-950/40 hover:border-cyan-600/60"
             >
               <Lightbulb className="h-4 w-4 text-cyan-400" />
-              <span className="text-[11px] text-cyan-300">Best Move</span>
+              <span className="text-[11px] text-cyan-300">
+                {t("chat.bestMove")}
+              </span>
             </Button>
             <Button
               variant="outline"
@@ -1317,7 +1575,9 @@ const ChatPanel = ({
               className="flex flex-col h-auto py-2 gap-1 border-cyan-800/40 hover:bg-cyan-950/40 hover:border-cyan-600/60"
             >
               <Crosshair className="h-4 w-4 text-cyan-400" />
-              <span className="text-[11px] text-cyan-300">Hint</span>
+              <span className="text-[11px] text-cyan-300">
+                {t("chat.hint")}
+              </span>
             </Button>
           </div>
           {/* Think Like a GM — full-width premium button */}
@@ -1329,7 +1589,9 @@ const ChatPanel = ({
             className="w-full flex items-center justify-center gap-2 py-2 border-amber-700/40 bg-amber-950/20 hover:bg-amber-950/40 hover:border-amber-600/60 text-amber-300"
           >
             <Crown className="h-4 w-4 text-amber-400" />
-            <span className="text-[11px] font-semibold">Think Like a GM</span>
+            <span className="text-[11px] font-semibold">
+              {t("chat.thinkLikeGm")}
+            </span>
           </Button>
         </div>
       ) : (
@@ -1338,23 +1600,27 @@ const ChatPanel = ({
             <div className="flex items-center gap-2">
               <span className="inline-flex items-center gap-1 rounded-full border border-border/70 bg-secondary/50 px-2 py-0.5">
                 <BrainCircuit className="h-3 w-3" />
-                <span>Context {contextLabel || "0 / 6k"}</span>
+                <span>
+                  {t("chat.context")} {contextLabel || "0 / 6k"}
+                </span>
               </span>
               {tokenStats?.summaryEnabled && (
                 <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-emerald-300">
                   <Sparkles className="h-3 w-3" />
-                  <span>Summary on</span>
+                  <span>{t("chat.summaryOn")}</span>
                 </span>
               )}
             </div>
-            <span>{tokenStats?.isApproximate ? "approx" : "exact"}</span>
+            <span>
+              {tokenStats?.isApproximate ? t("chat.approx") : t("chat.exact")}
+            </span>
           </div>
           <div className="flex gap-2">
             <Input
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={handleKeyDown}
-              placeholder="Ask your AI coach…"
+              placeholder={t("chat.placeholder")}
               disabled={isLoading}
               className="flex-1"
             />

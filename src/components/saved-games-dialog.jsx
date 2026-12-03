@@ -3,26 +3,19 @@ import { useState, useEffect, useCallback } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import useI18n from "@/hooks/use-i18n";
 import { loadAutoSave } from "@/lib/db";
 import useGameStore from "@/store/use-game-store";
 
-/**
- *
- */
-
-const formatDate = (ts) =>
-  new Date(ts).toLocaleString(undefined, {
+const formatDate = (ts, lang) =>
+  new Date(ts).toLocaleString(lang === "ru" ? "ru-RU" : "en-US", {
     month: "short",
     day: "numeric",
     hour: "2-digit",
     minute: "2-digit",
   });
 
-// ── Single saved-game row ─────────────────────────────────────────────────
-/**
- *
- */
-const GameRow = ({ game, onLoad, onDelete, isAutoSave = false }) => (
+const GameRow = ({ game, onLoad, onDelete, isAutoSave = false, t, lang }) => (
   <div className="flex items-center gap-3 px-3 py-2.5 rounded-lg bg-secondary/40 hover:bg-secondary/70 border border-border/50 transition-colors group">
     <div className="flex-1 min-w-0">
       <div className="flex items-center gap-1.5 flex-wrap">
@@ -31,15 +24,17 @@ const GameRow = ({ game, onLoad, onDelete, isAutoSave = false }) => (
         </span>
         {isAutoSave && (
           <span className="text-[10px] px-1.5 py-0.5 rounded bg-primary/15 text-primary font-semibold shrink-0">
-            AUTO
+            {t("saved.autoBadge")}
           </span>
         )}
       </div>
       <div className="flex items-center gap-2 mt-0.5 text-xs text-muted-foreground">
         <Clock className="h-3 w-3 shrink-0" />
-        <span>{formatDate(game.timestamp)}</span>
+        <span>{formatDate(game.timestamp, lang)}</span>
         <span>·</span>
-        <span>{game.moveHistory?.length ?? 0} moves</span>
+        <span>
+          {game.moveHistory?.length ?? 0} {t("common.moves")}
+        </span>
         {game.opponent && (
           <>
             <span>·</span>
@@ -57,7 +52,7 @@ const GameRow = ({ game, onLoad, onDelete, isAutoSave = false }) => (
         className="h-7 px-2 text-xs gap-1 text-primary hover:text-primary"
       >
         <ChevronRight className="h-3.5 w-3.5" />
-        Load
+        {t("common.load")}
       </Button>
       {!isAutoSave && (
         <Button
@@ -73,16 +68,13 @@ const GameRow = ({ game, onLoad, onDelete, isAutoSave = false }) => (
   </div>
 );
 
-// ── SavedGamesDialog ──────────────────────────────────────────────────────
-/**
- *
- */
 export default function SavedGamesDialog({
   open,
   onClose,
   onLoadGame,
-  currentGameSnapshot, // { pgn, fen, moveHistory, opponent, difficulty, boardOrientation }
+  currentGameSnapshot,
 }) {
+  const { t, lang } = useI18n();
   const { savedGames, fetchSavedGames, saveCurrentGame, deleteSavedGame } =
     useGameStore();
 
@@ -91,7 +83,6 @@ export default function SavedGamesDialog({
   const [autoSaveEntry, setAutoSaveEntry] = useState(null);
   const [saveSuccess, setSaveSuccess] = useState(false);
 
-  // Load list and autosave whenever dialog opens
   useEffect(() => {
     if (!open) return;
     fetchSavedGames();
@@ -108,7 +99,7 @@ export default function SavedGamesDialog({
       const moves = currentGameSnapshot.moveHistory?.length ?? 0;
       const name =
         saveName.trim() ||
-        `vs ${opponent.charAt(0).toUpperCase() + opponent.slice(1)} · ${moves} moves`;
+        `vs ${opponent.charAt(0).toUpperCase() + opponent.slice(1)} · ${moves} ${t("common.moves")}`;
       await saveCurrentGame({ ...currentGameSnapshot, name });
       setSaveName("");
       setSaveSuccess(true);
@@ -116,7 +107,7 @@ export default function SavedGamesDialog({
     } finally {
       setIsSaving(false);
     }
-  }, [currentGameSnapshot, saveName, saveCurrentGame]);
+  }, [currentGameSnapshot, saveName, saveCurrentGame, t]);
 
   const handleLoad = useCallback(
     (game) => {
@@ -143,11 +134,10 @@ export default function SavedGamesDialog({
       onClick={(e) => e.target === e.currentTarget && onClose()}
     >
       <div className="w-full max-w-md bg-card border border-border rounded-xl shadow-2xl flex flex-col max-h-[80vh]">
-        {/* Header */}
         <div className="flex items-center justify-between px-4 py-3 border-b border-border shrink-0">
           <div className="flex items-center gap-2">
             <FolderOpen className="h-4 w-4 text-primary" />
-            <span className="font-semibold text-sm">Saved Games</span>
+            <span className="font-semibold text-sm">{t("saved.title")}</span>
           </div>
           <button
             onClick={onClose}
@@ -157,19 +147,17 @@ export default function SavedGamesDialog({
           </button>
         </div>
 
-        {/* Scrollable body */}
         <div className="flex-1 overflow-y-auto p-4 space-y-5">
-          {/* Save current game */}
           <section>
             <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">
-              Save Current Game
+              {t("saved.saveCurrent")}
             </h3>
             <div className="flex gap-2">
               <Input
                 placeholder={
                   moveCount > 0
-                    ? `e.g. My favourite game · ${moveCount} moves`
-                    : "Play some moves first…"
+                    ? t("saved.placeholder", { n: moveCount })
+                    : t("saved.playFirst")
                 }
                 value={saveName}
                 onChange={(e) => setSaveName(e.target.value)}
@@ -184,35 +172,39 @@ export default function SavedGamesDialog({
                 className="shrink-0 h-8 px-3 gap-1.5"
               >
                 <Save className="h-3.5 w-3.5" />
-                {saveSuccess ? "Saved!" : isSaving ? "Saving…" : "Save"}
+                {saveSuccess
+                  ? t("common.saved")
+                  : isSaving
+                    ? t("common.saving")
+                    : t("common.save")}
               </Button>
             </div>
             {moveCount === 0 && (
               <p className="text-xs text-muted-foreground mt-1.5">
-                No moves yet — make at least one move to save.
+                {t("saved.noMovesHint")}
               </p>
             )}
           </section>
 
-          {/* Auto-save */}
           {autoSaveEntry && (
             <section>
               <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">
-                Auto-saved
+                {t("saved.autoSaved")}
               </h3>
               <GameRow
                 game={autoSaveEntry}
                 onLoad={handleLoad}
                 onDelete={() => {}}
                 isAutoSave
+                t={t}
+                lang={lang}
               />
             </section>
           )}
 
-          {/* Manual saves */}
           <section>
             <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">
-              Saved Games{" "}
+              {t("saved.title")}{" "}
               {savedGames.length > 0 && (
                 <span className="text-primary font-bold">
                   {savedGames.length}
@@ -223,9 +215,9 @@ export default function SavedGamesDialog({
             {savedGames.length === 0 ? (
               <div className="text-center py-8 text-sm text-muted-foreground">
                 <FolderOpen className="h-8 w-8 mx-auto mb-2 opacity-30" />
-                No saved games yet.
+                {t("saved.emptyTitle")}
                 <br />
-                Save your current game above.
+                {t("saved.emptySub")}
               </div>
             ) : (
               <div className="space-y-1.5">
@@ -235,6 +227,8 @@ export default function SavedGamesDialog({
                     game={game}
                     onLoad={handleLoad}
                     onDelete={handleDelete}
+                    t={t}
+                    lang={lang}
                   />
                 ))}
               </div>

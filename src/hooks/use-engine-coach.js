@@ -11,8 +11,25 @@ import {
   fmtScore,
   pvToSan,
 } from "@/lib/chess-helpers";
+import { getClaudeGMThoughtProcess } from "@/lib/claude-ai";
+import { getGoogleGMThoughtProcess } from "@/lib/google-ai";
 import { buildMyMoveCard, buildThreatCard } from "@/lib/intelligence";
+import {
+  getActiveApiKey,
+  getApiKey,
+  getAutoExplainBlunders,
+  getClaudeApiKey,
+  getClaudeModel,
+  getCoachLanguage,
+  getElo,
+  getGoogleApiKey,
+  getGoogleModel,
+  getModel,
+  getProvider,
+  getTtsSettings,
+} from "@/lib/settings";
 import { getStockfishEngine } from "@/lib/stockfish";
+import { speakText } from "@/lib/tts";
 
 const toMoveBullet = (move) =>
   `- **${move.move}** (${move.verdict}): ${move.idea}`;
@@ -169,6 +186,7 @@ const useEngineCoach = ({
   setAnalysisProgress,
   setGameReport,
   setGameReportOpen,
+  onAutoExplainMove,
 }) => {
   const messageSeedReference = useRef(0);
   const isAnalyzingReference = useRef(false);
@@ -227,11 +245,43 @@ const useEngineCoach = ({
           ...previous,
           { role: "assistant", content: card, type: "my-move-analysis" },
         ]);
+
+        // Highlight punishment & missed better move arrows on mistakes/blunders
+        if (card.quality === "Blunder" || card.quality === "Mistake") {
+          const arrows = [];
+          if (card.bestMoveUci?.length >= 4) {
+            arrows.push({
+              startSquare: card.bestMoveUci.slice(0, 2),
+              endSquare: card.bestMoveUci.slice(2, 4),
+              color: "#22c55e",
+            });
+          }
+          if (card.punishmentMoveUci?.length >= 4) {
+            arrows.push({
+              startSquare: card.punishmentMoveUci.slice(0, 2),
+              endSquare: card.punishmentMoveUci.slice(2, 4),
+              color: "#ef4444",
+            });
+          }
+          if (arrows.length > 0) {
+            setBestMoveArrows(arrows);
+          }
+
+          if (getAutoExplainBlunders() && getActiveApiKey()) {
+            onAutoExplainMove?.(card);
+          }
+        }
       } catch {
         updateEvalBar(postFen);
       }
     },
-    [applyEvalScore, updateEvalBar, setMessages],
+    [
+      applyEvalScore,
+      onAutoExplainMove,
+      setBestMoveArrows,
+      setMessages,
+      updateEvalBar,
+    ],
   );
 
   // ── Intelligence: detect threats after opponent's move ────────────────
@@ -454,40 +504,67 @@ const useEngineCoach = ({
           sanMoves: pvToSan(fen, l.pv),
         }));
 
-        const apiKey = localStorage.getItem("chess-coach-api-key") || "";
-        const model =
-          localStorage.getItem("chess-coach-model") || "gpt-4o-mini";
-        const elo = Number.parseInt(
-          localStorage.getItem("chess-coach-elo") || "1000",
-          10,
-        );
+        const provider = getProvider();
+        const language = getCoachLanguage();
+        const elo = getElo();
 
         let content = buildGMMarkdownFromEngine(fen, moveHistorySan, result);
 
-        if (apiKey) {
-          try {
-            const gmData = await getGMThoughtProcess({
+        try {
+          let gmData = null;
+          if (provider === "google" && getGoogleApiKey()) {
+            gmData = await getGoogleGMThoughtProcess({
               fen,
               stockfishLines: enrichedLines,
               moveHistorySan,
               elo,
-              apiKey,
-              model,
+              language,
+              apiKey: getGoogleApiKey(),
+              model: getGoogleModel(),
             });
-
-            content = buildGMMarkdownFromAI(gmData, fen);
-          } catch {
-            // Fall back to engine-authored markdown if the AI formatter fails.
+          } else if (provider === "claude" && getClaudeApiKey()) {
+            gmData = await getClaudeGMThoughtProcess({
+              fen,
+              stockfishLines: enrichedLines,
+              moveHistorySan,
+              elo,
+              language,
+              apiKey: getClaudeApiKey(),
+              model: getClaudeModel(),
+            });
+          } else if (provider === "openai" && getApiKey()) {
+            gmData = await getGMThoughtProcess({
+              fen,
+              stockfishLines: enrichedLines,
+              moveHistorySan,
+              elo,
+              language,
+              apiKey: getApiKey(),
+              model: getModel(),
+            });
           }
+
+          if (gmData) {
+            content = buildGMMarkdownFromAI(gmData, fen);
+          }
+        } catch {
+          // Fall back to engine-authored markdown if the AI formatter fails.
         }
 
+        const messageId = `gm-${Date.now()}`;
         setMessages((previous) => [
           ...previous,
           {
+            id: messageId,
             role: "assistant",
             content,
           },
         ]);
+
+        const tts = getTtsSettings();
+        if (tts.enabled && tts.autoSpeak && content) {
+          speakText(content, { id: messageId }).catch(() => {});
+        }
       } catch (error) {
         setMessages((previous) => [
           ...previous,

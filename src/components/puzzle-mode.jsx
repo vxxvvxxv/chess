@@ -10,6 +10,8 @@ import { useState, useCallback, useEffect, useRef } from "react";
 import { Chessboard } from "react-chessboard";
 
 import { Button } from "@/components/ui/button";
+import useI18n from "@/hooks/use-i18n";
+import { translateDifficulty, translateTheme } from "@/lib/i18n";
 import {
   loadQuizByFile,
   loadQuizCatalog,
@@ -39,6 +41,7 @@ const themeEmoji = {
  *
  */
 export default function PuzzleMode({ onClose, initialDifficulty = null }) {
+  const { lang, t } = useI18n();
   const [quizEntries, setQuizEntries] = useState([]);
   const [catalogState, setCatalogState] = useState("loading");
   const [loadError, setLoadError] = useState("");
@@ -65,7 +68,7 @@ export default function PuzzleMode({ onClose, initialDifficulty = null }) {
       setLoadError("");
 
       try {
-        const data = await loadQuizCatalog();
+        const data = await loadQuizCatalog(lang);
         if (cancelled) return;
 
         const filtered = initialDifficulty
@@ -90,7 +93,7 @@ export default function PuzzleMode({ onClose, initialDifficulty = null }) {
       cancelled = true;
       clearTimeout(engineTimeoutReference.current);
     };
-  }, [initialDifficulty]);
+  }, [initialDifficulty, lang]);
 
   // ── Initialise / reset on puzzle change ──────────────────────────────────
   useEffect(() => {
@@ -307,9 +310,9 @@ export default function PuzzleMode({ onClose, initialDifficulty = null }) {
     {
       idle: "Find the best move — drag a piece!",
       "correct-step": "✓ Good move! Keep going…",
-      wrong: "✗ That's not the best move. Try again!",
-      solved: "🎉 Excellent! Puzzle solved!",
-      revealed: "Solution revealed — the green arrows show the line.",
+      wrong: t("quiz.statusWrong"),
+      solved: t("quiz.statusSolved"),
+      revealed: t("quiz.statusRevealed"),
     }[status] ?? "";
 
   const lastMoveStyle = Object.fromEntries(
@@ -353,10 +356,13 @@ export default function PuzzleMode({ onClose, initialDifficulty = null }) {
           <div className="flex items-start justify-between gap-2">
             <div>
               <p className="text-[10px] uppercase tracking-widest text-primary font-semibold mb-0.5">
-                🧩 Puzzle Mode
+                {t("quiz.puzzleMode")}
               </p>
               <p className="text-xs text-muted-foreground">
-                Puzzle {puzzleIndex + 1} / {quizEntries.length}
+                {t("quiz.puzzleNum", {
+                  cur: puzzleIndex + 1,
+                  total: quizEntries.length,
+                })}
               </p>
             </div>
             <button
@@ -371,7 +377,7 @@ export default function PuzzleMode({ onClose, initialDifficulty = null }) {
           <div className="flex gap-3">
             <div className="flex-1 bg-green-500/10 border border-green-500/20 rounded-lg p-2 text-center">
               <p className="text-[10px] uppercase tracking-widest text-green-400 font-semibold">
-                Solved
+                {t("quiz.solved")}
               </p>
               <p className="text-xl font-bold text-green-300">
                 {sessionStats.solved}
@@ -379,7 +385,7 @@ export default function PuzzleMode({ onClose, initialDifficulty = null }) {
             </div>
             <div className="flex-1 bg-red-500/10 border border-red-500/20 rounded-lg p-2 text-center">
               <p className="text-[10px] uppercase tracking-widest text-red-400 font-semibold">
-                Missed
+                {t("quiz.missed")}
               </p>
               <p className="text-xl font-bold text-red-300">
                 {sessionStats.failed}
@@ -396,20 +402,23 @@ export default function PuzzleMode({ onClose, initialDifficulty = null }) {
               <span
                 className={`text-[10px] font-semibold uppercase tracking-wide ${diffColor[puzzle.difficulty]}`}
               >
-                {puzzle.difficulty}
+                {translateDifficulty(puzzle.difficulty, lang)}
               </span>
               <span className="text-xs text-muted-foreground">
-                {themeEmoji[puzzle.theme] ?? "♟"} {puzzle.theme}
+                {themeEmoji[puzzle.theme] ?? "♟"}{" "}
+                {translateTheme(puzzle.theme, lang)}
               </span>
             </div>
             <p className="text-xs text-muted-foreground">
               {puzzle.description}
             </p>
-            {/* Progress bar for multi-move puzzles */}
             {puzzle.solution.length > 1 && (
               <div className="space-y-0.5">
                 <p className="text-[10px] text-muted-foreground">
-                  Move {solutionStep} / {puzzle.solution.length} in sequence
+                  {t("quiz.moveOf", {
+                    cur: solutionStep,
+                    total: puzzle.solution.length,
+                  })}
                 </p>
                 <div className="h-1 bg-border rounded-full overflow-hidden">
                   <div
@@ -438,7 +447,7 @@ export default function PuzzleMode({ onClose, initialDifficulty = null }) {
             {statusMessage}
             {status === "wrong" && wrongMoves > 0 && (
               <span className="block text-xs mt-0.5 opacity-70">
-                Incorrect attempt #{wrongMoves}
+                {t("quiz.wrongAttempt", { n: wrongMoves })}
               </span>
             )}
           </div>
@@ -456,7 +465,7 @@ export default function PuzzleMode({ onClose, initialDifficulty = null }) {
                   className="justify-start text-yellow-400 hover:text-yellow-300"
                 >
                   <Lightbulb className="w-3.5 h-3.5 mr-1.5" />
-                  {hintUsed ? "Hint shown (arrow on board)" : "Show Hint"}
+                  {hintUsed ? t("quiz.hintShown") : t("quiz.showHint")}
                 </Button>
                 <Button
                   variant="ghost"
@@ -465,7 +474,7 @@ export default function PuzzleMode({ onClose, initialDifficulty = null }) {
                   className="justify-start text-muted-foreground text-xs"
                 >
                   <SkipForward className="w-3.5 h-3.5 mr-1.5" />
-                  Reveal solution
+                  {t("quiz.revealBtn")}
                 </Button>
               </>
             )}
@@ -477,8 +486,8 @@ export default function PuzzleMode({ onClose, initialDifficulty = null }) {
               >
                 <ChevronRight className="w-4 h-4 mr-1" />
                 {puzzleIndex >= quizEntries.length - 1
-                  ? "All puzzles done! 🎉"
-                  : "Next Puzzle"}
+                  ? t("quiz.allDone")
+                  : t("quiz.nextPuzzle")}
               </Button>
             )}
           </div>
@@ -493,7 +502,7 @@ export default function PuzzleMode({ onClose, initialDifficulty = null }) {
               className="text-muted-foreground"
             >
               <ChevronLeft className="w-4 h-4 mr-1" />
-              Prev
+              {t("common.prev")}
             </Button>
 
             {/* Dot indicators */}
@@ -531,7 +540,7 @@ export default function PuzzleMode({ onClose, initialDifficulty = null }) {
               disabled={puzzleIndex >= quizEntries.length - 1}
               className="text-muted-foreground"
             >
-              Skip
+              {t("common.skip")}
               <ChevronRight className="w-4 h-4 ml-1" />
             </Button>
           </div>

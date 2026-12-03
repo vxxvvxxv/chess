@@ -17,6 +17,8 @@ import { useRef, useEffect, useMemo, useState, Fragment } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatTime } from "@/hooks/use-chess-clock";
+import useI18n from "@/hooks/use-i18n";
+import { translateQuality } from "@/lib/i18n";
 
 const qualityVariantMap = {
   excellent: "excellent",
@@ -31,6 +33,7 @@ const qualityVariantMap = {
  * Accepts score as null | { cp: number|null, mate: number|null }
  */
 const EvalBar = ({ score }) => {
+  const { t } = useI18n();
   // Normalise: extract a numeric centipawn value and optional mate count
   let numericScore = null;
   let mateIn = null;
@@ -66,7 +69,7 @@ const EvalBar = ({ score }) => {
     <div className="p-3 border-t border-border shrink-0">
       <div className="flex items-center justify-between mb-1.5">
         <span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
-          Evaluation
+          {t("sidebar.evaluation")}
         </span>
         <span className="text-xs font-semibold tabular-nums text-foreground">
           {label}
@@ -79,9 +82,15 @@ const EvalBar = ({ score }) => {
         />
       </div>
       <div className="flex justify-between mt-1">
-        <span className="text-[10px] text-muted-foreground">Black</span>
-        <span className="text-[10px] text-muted-foreground">Equal</span>
-        <span className="text-[10px] text-muted-foreground">White</span>
+        <span className="text-[10px] text-muted-foreground">
+          {t("common.black")}
+        </span>
+        <span className="text-[10px] text-muted-foreground">
+          {t("common.equal")}
+        </span>
+        <span className="text-[10px] text-muted-foreground">
+          {t("common.white")}
+        </span>
       </div>
     </div>
   );
@@ -147,6 +156,7 @@ const MoveHistorySidebar = ({
   annotations = {},
   onAnnotationChange = null,
 }) => {
+  const { lang, t } = useI18n();
   const { capturedPts } = useMemo(() => getCapturedPieces(game), [game]);
 
   // Build pairs from { san }[] entries
@@ -204,11 +214,11 @@ const MoveHistorySidebar = ({
           variant="ghost"
           size="sm"
           onClick={onFlipBoard}
-          title="Flip board"
+          title={t("sidebar.flipTitle")}
           className="text-muted-foreground h-7 px-2 text-xs"
         >
           <ArrowDownUp className="h-3 w-3" />
-          Flip
+          {t("sidebar.flip")}
         </Button>
 
         {moveQuality && !isReviewMode && (
@@ -216,7 +226,7 @@ const MoveHistorySidebar = ({
             variant={qualityVariantMap[moveQuality.toLowerCase()] || "default"}
             className="text-[10px]"
           >
-            {moveQuality}
+            {translateQuality(moveQuality, lang)}
           </Badge>
         )}
 
@@ -227,11 +237,11 @@ const MoveHistorySidebar = ({
           size="sm"
           onClick={onUndo}
           disabled={moveHistory.length === 0 || isReviewMode}
-          title="Undo last move"
+          title={t("sidebar.undoTitle")}
           className="text-muted-foreground h-7 px-2 text-xs"
         >
           <ChevronLeft className="h-3 w-3" />
-          Undo
+          {t("sidebar.undo")}
         </Button>
 
         {moveHistory.length > 0 && (
@@ -239,7 +249,7 @@ const MoveHistorySidebar = ({
             variant="ghost"
             size="sm"
             onClick={onCopyPgn}
-            title="Copy game as PGN"
+            title={t("sidebar.copyPgn")}
             className="text-muted-foreground h-7 px-2 text-xs"
           >
             <Copy className="h-3 w-3" />
@@ -254,7 +264,7 @@ const MoveHistorySidebar = ({
             variant="ghost"
             size="sm"
             onClick={() => onJumpToMove(-1)}
-            title="Go to start"
+            title={t("sidebar.goStart")}
             className="h-6 w-6 p-0 text-muted-foreground hover:text-foreground"
           >
             <SkipBack className="h-3 w-3" />
@@ -263,7 +273,7 @@ const MoveHistorySidebar = ({
             variant="ghost"
             size="sm"
             onClick={onNavigateBack}
-            title="Previous move (←)"
+            title={t("sidebar.prevMove")}
             className="h-6 w-6 p-0 text-muted-foreground hover:text-foreground"
           >
             <ChevronLeft className="h-3 w-3" />
@@ -272,7 +282,7 @@ const MoveHistorySidebar = ({
             variant="ghost"
             size="sm"
             onClick={onNavigateForward}
-            title="Next move (→)"
+            title={t("sidebar.nextMove")}
             className="h-6 w-6 p-0 text-muted-foreground hover:text-foreground"
           >
             <ChevronRight className="h-3 w-3" />
@@ -281,7 +291,7 @@ const MoveHistorySidebar = ({
             variant="ghost"
             size="sm"
             onClick={() => onJumpToMove(moveHistory.length - 1)}
-            title="Go to end"
+            title={t("sidebar.goEnd")}
             className="h-6 w-6 p-0 text-muted-foreground hover:text-foreground"
           >
             <SkipForward className="h-3 w-3" />
@@ -291,11 +301,11 @@ const MoveHistorySidebar = ({
             variant="ghost"
             size="sm"
             onClick={onExitReview}
-            title="Return to live game (Esc)"
+            title={t("sidebar.exitReview")}
             className="h-6 px-2 text-[10px] text-primary hover:text-primary gap-1"
           >
             <X className="h-3 w-3" />
-            Live
+            {t("sidebar.live")}
           </Button>
         </div>
       )}
@@ -305,9 +315,9 @@ const MoveHistorySidebar = ({
         {pairs.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-full text-center text-muted-foreground p-4">
             <BookOpen className="h-8 w-8 mb-2 opacity-20" />
-            <p className="text-xs">No moves yet</p>
+            <p className="text-xs">{t("sidebar.noMoves")}</p>
             <p className="text-[10px] mt-1 opacity-60">
-              Make a move to see history
+              {t("sidebar.makeMoveHint")}
             </p>
           </div>
         ) : (
@@ -316,10 +326,12 @@ const MoveHistorySidebar = ({
               <tr className="text-muted-foreground border-b border-border sticky top-0 bg-card">
                 <th className="text-left px-2 py-1.5 w-7">#</th>
                 <th className="text-left px-2 py-1.5">
-                  White {capturedPts.b > 0 ? `+${capturedPts.b}` : ""}
+                  {t("common.white")}{" "}
+                  {capturedPts.b > 0 ? `+${capturedPts.b}` : ""}
                 </th>
                 <th className="text-left px-2 py-1.5">
-                  Black {capturedPts.w > 0 ? `+${capturedPts.w}` : ""}
+                  {t("common.black")}{" "}
+                  {capturedPts.w > 0 ? `+${capturedPts.w}` : ""}
                 </th>
               </tr>
             </thead>
@@ -487,7 +499,7 @@ const MoveHistorySidebar = ({
                                     setEditingAnnotationIndex(null);
                                   }
                                 }}
-                                placeholder="Add a note… (Enter to save, Esc to cancel)"
+                                placeholder={t("sidebar.notePlaceholder")}
                                 className="flex-1 bg-secondary/50 border border-primary/30 rounded px-2 py-1 text-[11px] text-foreground placeholder-muted-foreground resize-none outline-none focus:border-primary/70 font-sans"
                                 rows={2}
                               />
@@ -495,7 +507,7 @@ const MoveHistorySidebar = ({
                                 onClick={saveAnnotation}
                                 className="text-[10px] bg-primary text-primary-foreground rounded px-2 py-1 hover:bg-primary/80 transition-colors font-medium"
                               >
-                                Save
+                                {t("common.save")}
                               </button>
                             </div>
                           </td>
@@ -516,7 +528,7 @@ const MoveHistorySidebar = ({
           {isAnalyzing ? (
             <div className="flex items-center gap-2 text-xs text-muted-foreground">
               <Loader2 className="h-3 w-3 animate-spin text-primary" />
-              <span>Analyzing game…</span>
+              <span>{t("sidebar.analyzing")}</span>
               <span className="ml-auto tabular-nums">{analysisProgress}%</span>
             </div>
           ) : gameReport ? (
@@ -525,7 +537,7 @@ const MoveHistorySidebar = ({
               className="w-full flex items-center gap-2 px-2 py-1.5 rounded-md bg-primary/10 hover:bg-primary/20 text-primary text-xs font-medium transition-colors"
             >
               <BarChart2 className="h-3.5 w-3.5" />
-              View Analysis Report
+              {t("sidebar.viewReport")}
             </button>
           ) : null}
         </div>
@@ -537,7 +549,7 @@ const MoveHistorySidebar = ({
           <div className="flex items-center gap-1 mb-1.5">
             <Timer className="h-3 w-3 text-muted-foreground" />
             <span className="text-[10px] uppercase tracking-widest text-muted-foreground font-semibold">
-              Clock
+              {t("sidebar.clock")}
             </span>
           </div>
           <div className="flex gap-2">
@@ -552,7 +564,7 @@ const MoveHistorySidebar = ({
               }`}
             >
               <p className="text-[9px] uppercase tracking-widest text-muted-foreground mb-0.5">
-                Black
+                {t("common.black")}
               </p>
               <p
                 className={`text-lg font-mono font-bold tabular-nums leading-none ${
@@ -563,7 +575,9 @@ const MoveHistorySidebar = ({
                       : "text-foreground"
                 }`}
               >
-                {clockFlagged === "b" ? "⏱ TIME" : formatTime(timeBlack)}
+                {clockFlagged === "b"
+                  ? t("sidebar.timeUp")
+                  : formatTime(timeBlack)}
               </p>
             </div>
             {/* White clock */}
@@ -577,7 +591,7 @@ const MoveHistorySidebar = ({
               }`}
             >
               <p className="text-[9px] uppercase tracking-widest text-muted-foreground mb-0.5">
-                White
+                {t("common.white")}
               </p>
               <p
                 className={`text-lg font-mono font-bold tabular-nums leading-none ${
@@ -588,7 +602,9 @@ const MoveHistorySidebar = ({
                       : "text-foreground"
                 }`}
               >
-                {clockFlagged === "w" ? "⏱ TIME" : formatTime(timeWhite)}
+                {clockFlagged === "w"
+                  ? t("sidebar.timeUp")
+                  : formatTime(timeWhite)}
               </p>
             </div>
           </div>

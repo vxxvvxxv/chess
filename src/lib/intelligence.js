@@ -10,6 +10,7 @@
 
 import { Chess } from "chess.js";
 
+import { getLanguage } from "./i18n";
 import { detectOpening } from "./openings";
 
 // ─── Move-quality thresholds (centipawns lost vs best) ──────────────────────
@@ -174,7 +175,44 @@ const BLUNDER_MSGS = [
 /**
  *
  */
+const RU_QUALITY_MSGS = {
+  Brilliant: [
+    "Точный выбор движка — ход уровня гроссмейстера!",
+    "Идеально! Именно этот ход рекомендует Stockfish.",
+    "Блестящая точность! Сильнейшее продолжение в позиции.",
+  ],
+  Excellent: [
+    "Отличный ход! Почти без потери точности.",
+    "Очень сильное решение, близкое к лучшей линии движка.",
+    "Прекрасная интуиция — позиция развивается отлично.",
+  ],
+  Good: [
+    "Надёжный и грамотный ход.",
+    "Хорошее решение — позиция остаётся крепкой.",
+    "Солидный ход, вы уверенно ведёте партию.",
+  ],
+  Inaccuracy: [
+    "Небольшая неточность — в позиции был более сильный ход.",
+    "Можно было сыграть точнее. Посмотрите рекомендацию ниже.",
+    "Лёгкая помарка — соперник получает немного больше контригры.",
+  ],
+  Mistake: [
+    "Ошибка: позиция заметно ухудшилась. Стоит разобрать, что пошло не так.",
+    "Серьёзная неточность — инициатива переходит к сопернику.",
+    "Этот ход допускает сильный ответ соперника. Проверьте лучшую альтернативу ниже.",
+  ],
+  Blunder: [
+    "Зевок! Этот ход резко ухудшает позицию — разберите угрозу и лучший вариант ниже.",
+    "Грубая ошибка: соперник может наказать вас тактически.",
+    "Критическая ошибка! Нажмите кнопку ниже, чтобы ИИ объяснил тактику.",
+  ],
+};
+
 const pickMessage = (label, index) => {
+  if (getLanguage() === "ru") {
+    const ruArray = RU_QUALITY_MSGS[label] || RU_QUALITY_MSGS.Good;
+    return ruArray[index % ruArray.length];
+  }
   const map = {
     Brilliant: BRILLIANT_MSGS,
     Excellent: EXCELLENT_MSGS,
@@ -245,7 +283,34 @@ const THREAT_MSGS = {
 /**
  *
  */
+const RU_THREAT_MSGS = {
+  check: [
+    "Вашему королю объявлен шах! Нужно немедленно защититься.",
+    "Шах! Сначала обеспечьте безопасность короля.",
+  ],
+  fork: [
+    "Осторожно — соперник поставил вилку! Под боем сразу две фигуры.",
+    "Угроза вилки: фигура соперника атакует две ваши цели одновременно.",
+  ],
+  hanging: [
+    "У вас осталась незащищённая (висячая) фигура — её могут забрать бесплатно!",
+    "Внимание: одна из ваших фигур под боем без защиты.",
+  ],
+  pin: [
+    "На доске связка — связанная фигура не может безопасно отойти.",
+    "Соперник создал связку. Будьте осторожны, прежде чем двигать эту фигуру.",
+  ],
+  skewer: [
+    "Линейный удар! Более ценная фигура вынуждена отойти, открывая фигуру за ней.",
+  ],
+  general: ["Соперник сделал активный ход — проверьте новые угрозы на доске."],
+};
+
 const pickThreatMessage = (type, index) => {
+  if (getLanguage() === "ru") {
+    const ruArray = RU_THREAT_MSGS[type] || RU_THREAT_MSGS.general;
+    return ruArray[index % ruArray.length];
+  }
   const array = THREAT_MSGS[type] || THREAT_MSGS.general;
   return array[index % array.length];
 };
@@ -343,7 +408,16 @@ export const buildMyMoveCard = (
   // Best move from pre-position
   const bestUci = preResult?.bestMove;
   const bestSan = uciBestMoveToSan(preFen, bestUci);
-  const bestPvSan = pvToSan(preFen, preResult?.pv?.slice(0, 5) || []);
+  const bestPvSan = pvToSan(preFen, preResult?.pv?.slice(0, 6) || []);
+  const postFenGame = new Chess(preFen);
+  try {
+    postFenGame.move(moveSan);
+  } catch {
+    // fallback if moveSan could not be replayed
+  }
+  const postFen = postFenGame.fen();
+  const punishmentPvSan = pvToSan(postFen, postResult?.pv?.slice(0, 6) || []);
+  const punishmentUci = postResult?.pv?.[0] || postResult?.bestMove || null;
 
   // Played move is the same as best? (within SAN comparison)
   const playedIsBest = bestSan && bestSan === moveSan;
@@ -401,6 +475,7 @@ export const buildMyMoveCard = (
       : null;
 
   // Alternative suggestion (only when move wasn't best)
+  const isRu = getLanguage() === "ru";
   let suggestion = null;
   if (
     !playedIsBest &&
@@ -412,20 +487,26 @@ export const buildMyMoveCard = (
     suggestion = {
       bestMove: bestSan,
       line: bestPvSan.slice(1), // continuation after best move
-      eloContext: `This is the move ${targetEloLabel(userElo)} would find.`,
+      eloContext: isRu
+        ? `Сильнейшая альтернатива для уровня ~${userElo + 250} ELO.`
+        : `This is the move ${targetEloLabel(userElo)} would find.`,
     };
   } else if (!playedIsBest && bestSan && quality.label === "Good") {
     // For "Good" moves, show best as bonus info
     suggestion = {
       bestMove: bestSan,
       line: bestPvSan.slice(1),
-      eloContext: `Alternative: what ${targetEloLabel(userElo)} would consider.`,
+      eloContext: isRu
+        ? `Альтернатива от движка для уровня ~${userElo + 250} ELO.`
+        : `Alternative: what ${targetEloLabel(userElo)} would consider.`,
     };
   }
 
   return {
     type: "my-move-analysis",
     moveSan,
+    preFen,
+    postFen,
     quality: quality.label,
     qualityEmoji: quality.emoji,
     qualityColor: quality.color,
@@ -434,6 +515,10 @@ export const buildMyMoveCard = (
     evalAfterRaw,
     cpLost: cpLost !== null ? Math.round(Math.max(0, cpLost)) : null,
     suggestion,
+    bestLine: bestPvSan,
+    bestMoveUci: bestUci || null,
+    punishmentLine: punishmentPvSan,
+    punishmentMoveUci: punishmentUci,
     userEloLabel: eloLabel(userElo),
   };
 };
@@ -683,11 +768,22 @@ export const buildThreatCard = (
       }
     : null;
 
+  const isRu = getLanguage() === "ru";
+  const RU_P = {
+    p: "пешка",
+    n: "конь",
+    b: "слон",
+    r: "ладья",
+    q: "ферзь",
+    k: "король",
+  };
+  const pName = (type) => (isRu ? RU_P[type] || "фигура" : PIECE_NAMES[type]);
+
   // 1. Check
   if (game.inCheck()) {
     const threat = {
       id: "check",
-      name: "Check",
+      name: isRu ? "Шах" : "Check",
       icon: "⚡",
       description: pickThreatMessage("check", messageSeed),
       severity: "critical",
@@ -707,13 +803,21 @@ export const buildThreatCard = (
   const fork = detectFork(game, opponentColor, lastMoveTo);
   if (fork) {
     const targetNames = fork.targets
-      .map((t) => `${PIECE_NAMES[t.piece]} on ${t.square}`)
-      .join(" and ");
+      .map((t) =>
+        isRu
+          ? `${pName(t.piece)} на ${t.square}`
+          : `${PIECE_NAMES[t.piece]} on ${t.square}`,
+      )
+      .join(isRu ? " и " : " and ");
     threats.push({
       id: "fork",
-      name: `${PIECE_NAMES[fork.forkingPiece]} Fork`,
+      name: isRu
+        ? `Вилка (${pName(fork.forkingPiece)})`
+        : `${PIECE_NAMES[fork.forkingPiece]} Fork`,
       icon: "⚔️",
-      description: `${pickThreatMessage("fork", messageSeed)} The ${PIECE_NAMES[fork.forkingPiece].toLowerCase()} on ${fork.forkingSquare} attacks your ${targetNames}.`,
+      description: isRu
+        ? `${pickThreatMessage("fork", messageSeed)} Фигура (${pName(fork.forkingPiece)}) на ${fork.forkingSquare} атакует: ${targetNames}.`
+        : `${pickThreatMessage("fork", messageSeed)} The ${PIECE_NAMES[fork.forkingPiece].toLowerCase()} on ${fork.forkingSquare} attacks your ${targetNames}.`,
       severity: "high",
     });
   }
@@ -724,9 +828,13 @@ export const buildThreatCard = (
     const main = hanging[0];
     threats.push({
       id: "hanging",
-      name: `Hanging ${PIECE_NAMES[main.piece]}`,
+      name: isRu
+        ? `Висячая фигура (${pName(main.piece)})`
+        : `Hanging ${PIECE_NAMES[main.piece]}`,
       icon: "🎯",
-      description: `${pickThreatMessage("hanging", (messageSeed + 1) % 6)} Your ${PIECE_NAMES[main.piece].toLowerCase()} on ${main.square} is undefended and under attack.`,
+      description: isRu
+        ? `${pickThreatMessage("hanging", (messageSeed + 1) % 6)} Ваша фигура (${pName(main.piece)}) на ${main.square} под боем без защиты.`
+        : `${pickThreatMessage("hanging", (messageSeed + 1) % 6)} Your ${PIECE_NAMES[main.piece].toLowerCase()} on ${main.square} is undefended and under attack.`,
       severity: hanging[0].value >= 5 ? "high" : "medium",
     });
   }
@@ -738,9 +846,13 @@ export const buildThreatCard = (
     const isAbsolute = p.pinnedAgainst === "k";
     threats.push({
       id: "pin",
-      name: `${PIECE_NAMES[p.attackerPiece]} Pin`,
+      name: isRu
+        ? `Связка (${pName(p.attackerPiece)})`
+        : `${PIECE_NAMES[p.attackerPiece]} Pin`,
       icon: "📌",
-      description: `${pickThreatMessage("pin", messageSeed)} Your ${PIECE_NAMES[p.pinnedPiece].toLowerCase()} on ${p.pinnedSquare} is pinned${isAbsolute ? " to your king" : ` against your ${PIECE_NAMES[p.pinnedAgainst].toLowerCase()}`} by the ${PIECE_NAMES[p.attackerPiece].toLowerCase()} on ${p.attackerSquare}.`,
+      description: isRu
+        ? `${pickThreatMessage("pin", messageSeed)} Ваша фигура (${pName(p.pinnedPiece)}) на ${p.pinnedSquare} связана ${isAbsolute ? "с королём" : `с фигурой (${pName(p.pinnedAgainst)})`}.`
+        : `${pickThreatMessage("pin", messageSeed)} Your ${PIECE_NAMES[p.pinnedPiece].toLowerCase()} on ${p.pinnedSquare} is pinned${isAbsolute ? " to your king" : ` against your ${PIECE_NAMES[p.pinnedAgainst].toLowerCase()}`} by the ${PIECE_NAMES[p.attackerPiece].toLowerCase()} on ${p.attackerSquare}.`,
       severity: isAbsolute ? "high" : "medium",
       highlightSquares: [p.pinnedSquare, p.attackerSquare],
     });
@@ -751,9 +863,13 @@ export const buildThreatCard = (
     const s = skewers[0];
     threats.push({
       id: "skewer",
-      name: `${PIECE_NAMES[s.attackerPiece]} Skewer`,
+      name: isRu
+        ? `Линейный удар (${pName(s.attackerPiece)})`
+        : `${PIECE_NAMES[s.attackerPiece]} Skewer`,
       icon: "⚡",
-      description: `${pickThreatMessage("skewer", messageSeed)} Your ${PIECE_NAMES[s.skeweredPiece].toLowerCase()} on ${s.skeweredSquare} is being skewered — if it moves, your ${PIECE_NAMES[s.collateralPiece].toLowerCase()} on ${s.collateralSquare} could be taken.`,
+      description: isRu
+        ? `${pickThreatMessage("skewer", messageSeed)} Под рентгеном ${pName(s.skeweredPiece)} на ${s.skeweredSquare}, а позади — ${pName(s.collateralPiece)} на ${s.collateralSquare}.`
+        : `${pickThreatMessage("skewer", messageSeed)} Your ${PIECE_NAMES[s.skeweredPiece].toLowerCase()} on ${s.skeweredSquare} is being skewered — if it moves, your ${PIECE_NAMES[s.collateralPiece].toLowerCase()} on ${s.collateralSquare} could be taken.`,
       severity: "high",
       highlightSquares: [s.skeweredSquare, s.attackerSquare],
     });

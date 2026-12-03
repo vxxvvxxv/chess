@@ -2,6 +2,7 @@ import { X, Trash2, TrendingUp, BarChart2 } from "lucide-react";
 import { useState, useMemo } from "react";
 
 import { Button } from "@/components/ui/button";
+import useI18n from "@/hooks/use-i18n";
 import { getOpeningStats, clearOpeningStats } from "@/lib/opening-stats";
 
 /**
@@ -29,6 +30,7 @@ const WinBar = ({ wins, draws, losses }) => {
  *
  */
 export default function OpeningStatsPanel({ open, onClose }) {
+  const { t } = useI18n();
   const [clearFlag, setClearFlag] = useState(false);
 
   const stats = useMemo(() => {
@@ -49,9 +51,7 @@ export default function OpeningStatsPanel({ open, onClose }) {
    *
    */
   const handleClear = () => {
-    if (
-      window.confirm("Clear all opening statistics? This cannot be undone.")
-    ) {
+    if (window.confirm(t("stats.confirmClear"))) {
       clearOpeningStats();
       setClearFlag((f) => !f);
     }
@@ -66,10 +66,10 @@ export default function OpeningStatsPanel({ open, onClose }) {
             <BarChart2 className="w-4 h-4 text-primary" />
             <div>
               <h2 className="text-sm font-semibold text-foreground">
-                Opening Statistics
+                {t("stats.title")}
               </h2>
               <p className="text-[11px] text-muted-foreground mt-0.5">
-                Track your performance per opening
+                {t("stats.subtitle")}
               </p>
             </div>
           </div>
@@ -86,22 +86,34 @@ export default function OpeningStatsPanel({ open, onClose }) {
           <div className="px-5 py-3 border-b border-border bg-secondary/20">
             <div className="flex items-center justify-between mb-2">
               <span className="text-xs text-muted-foreground font-medium">
-                Overall ({totalGames} games)
+                {t("stats.overall", { n: totalGames })}
               </span>
               <span className="text-xs font-bold text-foreground">
-                {overallWinPct}% wins
+                {t("stats.winsPct", { pct: overallWinPct })}
               </span>
             </div>
             <WinBar wins={totalWins} draws={totalDraws} losses={totalLosses} />
             <div className="flex gap-4 mt-1.5">
               {[
-                { label: "Wins", val: totalWins, color: "text-green-400" },
-                { label: "Draws", val: totalDraws, color: "text-yellow-400" },
-                { label: "Losses", val: totalLosses, color: "text-red-400" },
-              ].map(({ label, val, color }) => (
+                {
+                  label: t("stats.wins"),
+                  value: totalWins,
+                  color: "text-green-400",
+                },
+                {
+                  label: t("stats.draws"),
+                  value: totalDraws,
+                  color: "text-yellow-400",
+                },
+                {
+                  label: t("stats.losses"),
+                  value: totalLosses,
+                  color: "text-red-400",
+                },
+              ].map(({ label, value, color }) => (
                 <span key={label} className="text-[11px] text-muted-foreground">
                   {label}:{" "}
-                  <span className={`font-semibold ${color}`}>{val}</span>
+                  <span className={`font-semibold ${color}`}>{value}</span>
                 </span>
               ))}
             </div>
@@ -114,9 +126,9 @@ export default function OpeningStatsPanel({ open, onClose }) {
             <div className="flex flex-col items-center justify-center py-14 text-center text-muted-foreground gap-3">
               <TrendingUp className="w-10 h-10 opacity-20" />
               <div>
-                <p className="text-sm font-medium">No data yet</p>
+                <p className="text-sm font-medium">{t("stats.noData")}</p>
                 <p className="text-xs mt-1 opacity-70">
-                  Play complete games to track your opening statistics.
+                  {t("stats.noDataHint")}
                 </p>
               </div>
             </div>
@@ -125,22 +137,22 @@ export default function OpeningStatsPanel({ open, onClose }) {
               <thead>
                 <tr className="border-b border-border sticky top-0 bg-card">
                   <th className="text-left px-5 py-2 text-muted-foreground font-medium">
-                    Opening
+                    {t("stats.colOpening")}
                   </th>
                   <th className="text-center px-2 py-2 text-muted-foreground font-medium w-10">
-                    G
+                    {t("stats.colG")}
                   </th>
                   <th className="text-center px-2 py-2 text-green-400 font-medium w-10">
-                    W
+                    {t("stats.colW")}
                   </th>
                   <th className="text-center px-2 py-2 text-yellow-400 font-medium w-10">
-                    D
+                    {t("stats.colD")}
                   </th>
                   <th className="text-center px-2 py-2 text-red-400 font-medium w-10">
-                    L
+                    {t("stats.colL")}
                   </th>
                   <th className="text-right px-5 py-2 text-muted-foreground font-medium w-20">
-                    Win%
+                    {t("stats.colWinPct")}
                   </th>
                 </tr>
               </thead>
@@ -199,7 +211,7 @@ export default function OpeningStatsPanel({ open, onClose }) {
         {/* Footer */}
         <div className="flex items-center justify-between px-5 py-3 border-t border-border shrink-0">
           <p className="text-[11px] text-muted-foreground">
-            Stats are recorded automatically at game end
+            {t("stats.footer")}
           </p>
           {stats.length > 0 && (
             <Button
@@ -209,7 +221,7 @@ export default function OpeningStatsPanel({ open, onClose }) {
               className="text-muted-foreground hover:text-red-400 text-xs h-7"
             >
               <Trash2 className="w-3 h-3 mr-1" />
-              Clear all
+              {t("stats.clearAll")}
             </Button>
           )}
         </div>

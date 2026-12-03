@@ -5,6 +5,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import useI18n from "@/hooks/use-i18n";
+import { translateQuality } from "@/lib/i18n";
 
 const QUALITY_ORDER = [
   "Brilliant",
@@ -19,7 +21,7 @@ const QUALITY_ORDER = [
 /**
  *
  */
-const EvalGraph = ({ evalHistory, onJumpToMove }) => {
+const EvalGraph = ({ evalHistory, onJumpToMove, t }) => {
   if (!evalHistory || evalHistory.length < 2) return null;
 
   const W = 600;
@@ -56,7 +58,7 @@ const EvalGraph = ({ evalHistory, onJumpToMove }) => {
   return (
     <div className="w-full">
       <p className="text-[10px] text-muted-foreground uppercase tracking-widest mb-1">
-        Evaluation Graph
+        {t("report.evalGraph")}
       </p>
       <div className="relative rounded overflow-hidden bg-black/30 border border-border">
         <svg
@@ -133,12 +135,12 @@ const EvalGraph = ({ evalHistory, onJumpToMove }) => {
           ))}
         </svg>
         <div className="absolute bottom-0 left-0 right-0 flex justify-between px-1 pb-0.5">
-          <span className="text-[9px] text-white/40">White</span>
-          <span className="text-[9px] text-white/40">Black</span>
+          <span className="text-[9px] text-white/40">{t("common.white")}</span>
+          <span className="text-[9px] text-white/40">{t("common.black")}</span>
         </div>
       </div>
       <p className="text-[9px] text-muted-foreground mt-1 text-center">
-        Click any point to jump to that position
+        {t("report.clickPoint")}
       </p>
     </div>
   );
@@ -237,6 +239,7 @@ export default function GameReportDialog({
   onJumpToMove,
   onReviewBlunders,
 }) {
+  const { lang, t } = useI18n();
   if (!report) return null;
 
   const { white, black, evalHistory, criticalMoveIdx, moveSummary, blunders } =
@@ -265,36 +268,36 @@ export default function GameReportDialog({
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="text-lg font-bold flex items-center gap-2">
-            📊 Game Report
+            {t("report.title")}
             <span className="text-xs font-normal text-muted-foreground ml-auto">
-              {moveHistory.length} moves analyzed
+              {t("report.movesAnalyzed", { n: moveHistory.length })}
             </span>
           </DialogTitle>
         </DialogHeader>
 
         {/* Accuracy rings */}
         <div className="flex justify-around py-2">
-          <AccuracyRing accuracy={white.accuracy} label="White" />
+          <AccuracyRing accuracy={white.accuracy} label={t("common.white")} />
           <div className="flex flex-col items-center justify-center gap-1">
             <span className="text-[10px] uppercase tracking-widest text-muted-foreground">
-              Accuracy
+              {t("report.accuracy")}
             </span>
             <div className="w-px h-12 bg-border" />
           </div>
-          <AccuracyRing accuracy={black.accuracy} label="Black" />
+          <AccuracyRing accuracy={black.accuracy} label={t("common.black")} />
         </div>
 
         {/* Quality breakdown */}
         <div className="grid grid-cols-2 gap-4 border border-border rounded-lg p-3">
           <div>
             <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground mb-2">
-              White Moves
+              {t("report.whiteMoves")}
             </p>
             <div className="space-y-1.5">
               {QUALITY_ORDER.map((q) => (
                 <QualityRow
                   key={q}
-                  label={q}
+                  label={translateQuality(q, lang)}
                   count={white.counts[q]}
                   emoji={QUALITY_META[q].emoji}
                   color={QUALITY_META[q].bar}
@@ -305,13 +308,13 @@ export default function GameReportDialog({
           </div>
           <div>
             <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground mb-2">
-              Black Moves
+              {t("report.blackMoves")}
             </p>
             <div className="space-y-1.5">
               {QUALITY_ORDER.map((q) => (
                 <QualityRow
                   key={q}
-                  label={q}
+                  label={translateQuality(q, lang)}
                   count={black.counts[q]}
                   emoji={QUALITY_META[q].emoji}
                   color={QUALITY_META[q].bar}
@@ -325,6 +328,7 @@ export default function GameReportDialog({
         {/* Evaluation graph */}
         <EvalGraph
           evalHistory={evalHistory}
+          t={t}
           onJumpToMove={(index) => {
             onJumpToMove && onJumpToMove(index);
             onOpenChange(false);
@@ -335,14 +339,15 @@ export default function GameReportDialog({
         {criticalMove && (
           <div className="border border-orange-500/30 rounded-lg p-3 bg-orange-500/5">
             <p className="text-[10px] font-semibold uppercase tracking-widest text-orange-400 mb-1">
-              🎯 Critical Moment
+              {t("report.criticalMoment")}
             </p>
             <p className="text-sm text-foreground">
               <span className="font-bold text-orange-400">
-                Move {criticalMove.moveNum}
+                {t("report.moveLabel", { num: criticalMove.moveNum })}
                 {criticalMove.side === "w" ? "." : "..."} {criticalMove.san}
               </span>{" "}
-              — {criticalMove.qualityEmoji} {criticalMove.quality}
+              — {criticalMove.qualityEmoji}{" "}
+              {translateQuality(criticalMove.quality, lang)}
               {criticalMove.cpLost && (
                 <span className="text-muted-foreground ml-1">
                   (−{criticalMove.cpLost} cp)
@@ -351,7 +356,7 @@ export default function GameReportDialog({
             </p>
             {criticalMove.bestSan && (
               <p className="text-xs text-muted-foreground mt-0.5">
-                Better was{" "}
+                {t("report.betterWas")}{" "}
                 <span className="text-green-400 font-semibold">
                   {criticalMove.bestSan}
                 </span>
@@ -364,7 +369,7 @@ export default function GameReportDialog({
               }}
               className="mt-1 text-[10px] text-primary underline underline-offset-2"
             >
-              Jump to this position →
+              {t("report.jumpPosition")}
             </button>
           </div>
         )}
@@ -380,16 +385,15 @@ export default function GameReportDialog({
                 onReviewBlunders && onReviewBlunders();
               }}
             >
-              🔍 Review {blunders.length} Error
-              {blunders.length !== 1 ? "s" : ""}
+              {t("report.reviewErrors", { n: blunders.length })}
             </Button>
           ) : (
             <p className="text-xs text-muted-foreground">
-              No blunders or mistakes — clean game! 🎉
+              {t("report.cleanGame")}
             </p>
           )}
           <Button variant="ghost" size="sm" onClick={() => onOpenChange(false)}>
-            Close
+            {t("common.close")}
           </Button>
         </div>
       </DialogContent>

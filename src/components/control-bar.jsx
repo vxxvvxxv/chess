@@ -9,16 +9,14 @@ import {
   FolderOpen,
   Moon,
   Sun,
+  Languages,
 } from "lucide-react";
 import { useState, useRef, useEffect } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
+import useI18n from "@/hooks/use-i18n";
 
-// ── Simple dropdown component ─────────────────────────────────────────────
-/**
- *
- */
 export const Dropdown = ({
   label,
   icon: Icon,
@@ -27,13 +25,11 @@ export const Dropdown = ({
   onChange,
   disabled = false,
 }) => {
+  const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const reference = useRef(null);
 
   useEffect(() => {
-    /**
-     *
-     */
     const handle = (e) => {
       if (reference.current && !reference.current.contains(e.target)) {
         setOpen(false);
@@ -50,7 +46,7 @@ export const Dropdown = ({
       <button
         onClick={() => !disabled && setOpen((o) => !o)}
         disabled={disabled}
-        title={disabled ? "Cannot change sides during a game" : undefined}
+        title={disabled ? t("control.cantChangeSide") : undefined}
         className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-secondary border border-border text-xs font-medium transition-colors ${
           disabled
             ? "opacity-50 cursor-not-allowed"
@@ -70,7 +66,7 @@ export const Dropdown = ({
       </button>
 
       {open && !disabled && (
-        <div className="absolute top-full left-0 mt-1 z-50 bg-card border border-border rounded-md shadow-xl min-w-[160px] py-1 overflow-hidden">
+        <div className="absolute top-full left-0 mt-1 z-50 bg-card border border-border rounded-md shadow-xl min-w-[165px] py-1 overflow-hidden">
           {options.map((opt) => (
             <button
               key={opt.value}
@@ -99,22 +95,6 @@ export const Dropdown = ({
   );
 };
 
-const OPPONENT_OPTIONS = [
-  { value: "engine", label: "Chess Engine", icon: Cpu, desc: "strongest" },
-  { value: "ai", label: "AI", icon: Bot, desc: "minimax" },
-  { value: "manual", label: "Manual", icon: User, desc: "2 players" },
-];
-
-const DIFFICULTY_OPTIONS = [
-  { value: "easy", label: "Easy", desc: "~800 ELO" },
-  { value: "medium", label: "Medium", desc: "~1200 ELO" },
-  { value: "hard", label: "Hard", desc: "~1800 ELO" },
-];
-
-// ── ControlBar ─────────────────────────────────────────────────────────────
-/**
- *
- */
 const ControlBar = ({
   isLiveMode,
   onToggleLiveMode,
@@ -127,109 +107,124 @@ const ControlBar = ({
   onDifficultyChange,
   isDarkMode,
   onToggleDarkMode,
-  // Train
-}) => (
-  <div className="flex items-center justify-between px-4 py-2 border-b border-border bg-card gap-2 flex-wrap">
-    {/* Left — branding */}
-    <div className="flex items-center gap-2 shrink-0">
-      <span className="text-base font-bold tracking-tight text-primary">
-        ♟ Chess King
-      </span>
-    </div>
+}) => {
+  const { lang, toggleLanguage, t } = useI18n();
 
-    {/* Center — controls */}
-    <div className="flex items-center gap-2 flex-wrap">
-      {/* Opponent selector */}
-      <Dropdown
-        label="Opponent"
-        icon={opponent === "manual" ? User : opponent === "ai" ? Bot : Cpu}
-        options={OPPONENT_OPTIONS}
-        value={opponent}
-        onChange={onOpponentChange}
-      />
+  const opponentOptions = [
+    {
+      value: "engine",
+      label: t("control.oppEngine"),
+      icon: Cpu,
+      desc: t("control.oppEngineDesc"),
+    },
+    {
+      value: "ai",
+      label: t("control.oppAi"),
+      icon: Bot,
+      desc: t("control.oppAiDesc"),
+    },
+    {
+      value: "manual",
+      label: t("control.oppManual"),
+      icon: User,
+      desc: t("control.oppManualDesc"),
+    },
+  ];
 
-      {/* Difficulty — visible when opponent is AI or Chess Engine */}
-      {opponent !== "manual" && (
-        <Dropdown
-          label="Difficulty"
-          options={DIFFICULTY_OPTIONS}
-          value={difficulty}
-          onChange={onDifficultyChange}
-        />
-      )}
+  const difficultyOptions = [
+    { value: "easy", label: t("control.diffEasy"), desc: "~800 ELO" },
+    { value: "medium", label: t("control.diffMedium"), desc: "~1200 ELO" },
+    { value: "hard", label: t("control.diffHard"), desc: "~1800 ELO" },
+  ];
 
-      {/* Play as — pick side; disabled once game has started 
-        {opponent !== "manual" && (
-          <Dropdown
-            label="Play as"
-            icon={playerColor === "white" ? Crown : CircleUser}
-            options={PLAYER_COLOR_OPTIONS}
-            value={playerColor}
-            onChange={onPlayerColorChange}
-            disabled={isGameInProgress}
-          />
-        )} */}
-
-      <div className="w-px h-4 bg-border mx-1" />
-
-      <div className="flex items-center gap-1.5 px-2 py-1 rounded-md bg-secondary">
-        <Zap
-          className={`h-3.5 w-3.5 ${
-            isLiveMode ? "text-primary" : "text-muted-foreground"
-          }`}
-        />
-        <span className="text-xs text-muted-foreground">
-          {isLiveMode ? "Live Mode" : "Training"}
+  return (
+    <div className="flex items-center justify-between px-4 py-2 border-b border-border bg-card gap-2 flex-wrap">
+      {/* Left — branding */}
+      <div className="flex items-center gap-2 shrink-0">
+        <span className="text-base font-bold tracking-tight text-primary">
+          {t("app.title")}
         </span>
-        <Switch checked={isLiveMode} onCheckedChange={onToggleLiveMode} />
       </div>
 
-      <Button variant="ghost" size="sm" onClick={onNewGame}>
-        <RotateCcw className="h-4 w-4" />
-        New Game
-      </Button>
+      {/* Center — controls */}
+      <div className="flex items-center gap-2 flex-wrap">
+        <Dropdown
+          label={t("control.opponent")}
+          icon={opponent === "manual" ? User : opponent === "ai" ? Bot : Cpu}
+          options={opponentOptions}
+          value={opponent}
+          onChange={onOpponentChange}
+        />
 
-      <Button variant="ghost" size="sm" onClick={onOpenSavedGames}>
-        <FolderOpen className="h-4 w-4" />
-        Save / Load
-      </Button>
-
-      {/* <Button variant="ghost" size="sm" onClick={onSetPosition}>
-        <LayoutGrid className="h-4 w-4" />
-        Set Position
-      </Button> */}
-
-      {/* <TrainDropdown
-        onOpenPuzzles={onOpenPuzzles}
-        onOpenOpeningDrill={onOpenOpeningDrill}
-        onOpenEndgame={onOpenEndgame}
-        onOpenOpeningStats={onOpenOpeningStats}
-        clockEnabled={clockEnabled}
-        clockTimeControl={clockTimeControl}
-        onToggleClock={onToggleClock}
-        onSetTimeControl={onSetTimeControl}
-      /> */}
-    </div>
-
-    {/* Right — dark mode + settings */}
-    <div className="flex items-center gap-1 shrink-0">
-      <Button
-        variant="ghost"
-        size="icon"
-        onClick={onToggleDarkMode}
-        title={isDarkMode ? "Switch to light mode" : "Switch to dark mode"}
-      >
-        {isDarkMode ? (
-          <Sun className="h-4 w-4" />
-        ) : (
-          <Moon className="h-4 w-4" />
+        {opponent !== "manual" && (
+          <Dropdown
+            label={t("control.difficulty")}
+            options={difficultyOptions}
+            value={difficulty}
+            onChange={onDifficultyChange}
+          />
         )}
-      </Button>
-      <Button variant="ghost" size="icon" onClick={onOpenSettings}>
-        <Settings className="h-4 w-4" />
-      </Button>
+
+        <div className="w-px h-4 bg-border mx-1" />
+
+        <div className="flex items-center gap-1.5 px-2 py-1 rounded-md bg-secondary">
+          <Zap
+            className={`h-3.5 w-3.5 ${
+              isLiveMode ? "text-primary" : "text-muted-foreground"
+            }`}
+          />
+          <span className="text-xs text-muted-foreground">
+            {isLiveMode ? t("control.liveMode") : t("control.training")}
+          </span>
+          <Switch checked={isLiveMode} onCheckedChange={onToggleLiveMode} />
+        </div>
+
+        <Button variant="ghost" size="sm" onClick={onNewGame}>
+          <RotateCcw className="h-4 w-4" />
+          {t("control.newGame")}
+        </Button>
+
+        <Button variant="ghost" size="sm" onClick={onOpenSavedGames}>
+          <FolderOpen className="h-4 w-4" />
+          {t("control.saveLoad")}
+        </Button>
+      </div>
+
+      {/* Right — language + dark mode + settings */}
+      <div className="flex items-center gap-1 shrink-0">
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={toggleLanguage}
+          title={lang === "ru" ? "Switch to English" : "Переключить на русский"}
+          className="h-8 px-2 text-xs font-semibold gap-1"
+        >
+          <Languages className="h-3.5 w-3.5 text-primary" />
+          {lang.toUpperCase()}
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={onToggleDarkMode}
+          title={isDarkMode ? t("control.lightMode") : t("control.darkMode")}
+        >
+          {isDarkMode ? (
+            <Sun className="h-4 w-4" />
+          ) : (
+            <Moon className="h-4 w-4" />
+          )}
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={onOpenSettings}
+          title={t("control.settings")}
+        >
+          <Settings className="h-4 w-4" />
+        </Button>
+      </div>
     </div>
-  </div>
-);
+  );
+};
 
 export default ControlBar;

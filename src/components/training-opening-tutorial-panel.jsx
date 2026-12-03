@@ -3,17 +3,25 @@ import {
   ArrowLeftRight,
   BookOpen,
   Brain,
+  BrainCircuit,
   CheckCircle2,
   Check,
   ChevronLeft,
   Info,
   RotateCcw,
   Star,
+  Volume2,
   XCircle,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import useI18n from "@/hooks/use-i18n";
+import {
+  translateCategory,
+  translateDifficulty,
+  translateSide,
+} from "@/lib/i18n";
 import {
   loadTutorialByFile,
   loadTutorialCatalog,
@@ -59,7 +67,9 @@ const TrainingOpeningTutorialPanel = ({
   onBoardUpdate,
   onRegisterMoveHandler,
   onBack,
+  onExplainOpening,
 }) => {
+  const { lang, t } = useI18n();
   const [phase, setPhase] = useState("list");
   const [searchQuery, setSearchQuery] = useState("");
   const [solveFilter, setSolveFilter] = useState("all"); // "all" | "solved" | "unsolved"
@@ -100,7 +110,7 @@ const TrainingOpeningTutorialPanel = ({
       setCatalogError("");
 
       try {
-        const data = await loadTutorialCatalog();
+        const data = await loadTutorialCatalog(lang);
         if (cancelled) return;
         setCatalog(data.items);
         setCatalogState("ready");
@@ -120,7 +130,7 @@ const TrainingOpeningTutorialPanel = ({
       clearTimeout(opponentTimerReference.current);
       clearTimeout(wrongMoveTimerReference.current);
     };
-  }, []);
+  }, [lang]);
 
   useEffect(() => {
     const loadProgress = async () => {
@@ -373,9 +383,9 @@ const TrainingOpeningTutorialPanel = ({
             <ChevronLeft className="h-4 w-4" />
           </button>
           <BookOpen className="h-4 w-4 text-primary" />
-          <span className="text-sm font-semibold">Opening Tutorials</span>
+          <span className="text-sm font-semibold">{t("opening.title")}</span>
           <span className="ml-auto text-xs text-muted-foreground">
-            {catalog.length} tutorials
+            {t("opening.count", { n: catalog.length })}
           </span>
         </div>
 
@@ -383,19 +393,15 @@ const TrainingOpeningTutorialPanel = ({
           <input
             value={searchQuery}
             onChange={(event) => setSearchQuery(event.target.value)}
-            placeholder="Search tutorials..."
+            placeholder={t("opening.search")}
             className="w-full bg-muted/50 border border-border rounded-md px-2.5 py-1.5 text-xs text-foreground placeholder:text-muted-foreground outline-none focus:border-primary/50 transition-colors"
           />
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-[11px] text-muted-foreground leading-relaxed">
-              The library is loaded from `/public/tutorial/*.json` so you can
-              keep adding curated lessons.
-            </p>
+          <div className="flex items-center justify-end gap-2">
             <div className="flex gap-1 shrink-0">
               {[
-                { key: "all", label: "All" },
-                { key: "unsolved", label: "To Learn" },
-                { key: "solved", label: "Done" },
+                { key: "all", label: t("common.all") },
+                { key: "unsolved", label: t("common.toLearn") },
+                { key: "solved", label: t("common.done") },
               ].map(({ key, label }) => (
                 <button
                   key={key}
@@ -421,7 +427,7 @@ const TrainingOpeningTutorialPanel = ({
         <div className="overflow-y-auto flex-1 px-2 py-2 space-y-1.5">
           {catalogState === "loading" && (
             <div className="rounded-xl border border-border bg-muted/20 p-3 text-xs text-muted-foreground">
-              Loading tutorial library...
+              {t("opening.loading")}
             </div>
           )}
 
@@ -463,18 +469,20 @@ const TrainingOpeningTutorialPanel = ({
                     </p>
                     <div className="flex items-center gap-1.5 flex-wrap text-[10px] text-muted-foreground">
                       <span className="rounded border border-border px-1.5 py-0.5">
-                        Play as {entry.side}
+                        {t("opening.playAs", {
+                          side: translateSide(entry.side, lang),
+                        })}
                       </span>
                       <span className="rounded border border-border px-1.5 py-0.5">
-                        {entry.stepCount} steps
+                        {t("opening.steps", { n: entry.stepCount })}
                       </span>
-                      <span className="rounded border border-border px-1.5 py-0.5 capitalize">
-                        {entry.difficulty}
+                      <span className="rounded border border-border px-1.5 py-0.5">
+                        {translateDifficulty(entry.difficulty, lang)}
                       </span>
                     </div>
                   </div>
                   <Badge
-                    label={entry.category}
+                    label={translateCategory(entry.category, lang)}
                     className={
                       CAT_STYLE[entry.category] ||
                       "text-muted-foreground bg-muted/30 border-border"
@@ -510,7 +518,10 @@ const TrainingOpeningTutorialPanel = ({
             {selectedTutorial?.title}
           </p>
           <p className="text-[10px] text-muted-foreground">
-            {selectedTutorial?.eco} · Play as {selectedTutorial?.side}
+            {selectedTutorial?.eco} ·{" "}
+            {t("opening.playAs", {
+              side: translateSide(selectedTutorial?.side, lang),
+            })}
           </p>
         </div>
         <button
@@ -521,7 +532,7 @@ const TrainingOpeningTutorialPanel = ({
             pushBoardState([], nextOrientation);
           }}
           className="text-muted-foreground hover:text-foreground"
-          title="Flip board"
+          title={t("sidebar.flipTitle")}
         >
           <ArrowLeftRight className="h-4 w-4" />
         </button>
@@ -530,8 +541,10 @@ const TrainingOpeningTutorialPanel = ({
       <div className="px-3 py-2 border-b border-border shrink-0">
         <div className="flex items-center justify-between text-[11px] text-muted-foreground mb-1.5">
           <span>
-            Step {Math.min(currentStepIndex + 1, totalSteps || 1)} of{" "}
-            {totalSteps}
+            {t("opening.stepOf", {
+              cur: Math.min(currentStepIndex + 1, totalSteps || 1),
+              total: totalSteps,
+            })}
           </span>
           <span className="text-primary font-medium">{progressPct}%</span>
         </div>
@@ -571,7 +584,7 @@ const TrainingOpeningTutorialPanel = ({
           <div className="flex items-center gap-1.5">
             <Brain className="h-3.5 w-3.5 text-cyan-400" />
             <span className="text-[11px] font-semibold text-cyan-400">
-              Tutorial Overview
+              {t("opening.overview")}
             </span>
           </div>
           <p className="text-[11px] text-muted-foreground leading-relaxed">
@@ -583,7 +596,9 @@ const TrainingOpeningTutorialPanel = ({
           <div className="rounded-xl p-3 bg-muted/30 border border-border space-y-1.5">
             <div className="flex items-center justify-between gap-2">
               <span className="text-[11px] font-semibold text-primary uppercase tracking-wide">
-                {currentStep.actor === "player" ? "Your move" : "Coach move"}
+                {currentStep.actor === "player"
+                  ? t("opening.yourMove")
+                  : t("opening.coachMove")}
               </span>
               <span className="text-[10px] font-mono text-muted-foreground">
                 {currentStep.san}
@@ -601,7 +616,7 @@ const TrainingOpeningTutorialPanel = ({
         {progressMoves.length > 0 && (
           <div className="rounded-xl p-3 bg-muted/20 border border-border space-y-1.5">
             <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide">
-              Script progress
+              {t("opening.scriptProgress")}
             </p>
             <div className="flex flex-wrap gap-1">
               {progressMoves.map((step, index) => (
@@ -625,7 +640,7 @@ const TrainingOpeningTutorialPanel = ({
         {previousStep && status !== "complete" && (
           <div className="rounded-xl p-3 bg-muted/20 border border-border space-y-1.5">
             <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide">
-              Last move explained
+              {t("opening.lastMoveExplained")}
             </p>
             <p className="text-[11px] text-foreground/90 leading-relaxed">
               {previousStep.title} · {previousStep.san}
@@ -641,7 +656,7 @@ const TrainingOpeningTutorialPanel = ({
             <div className="flex items-center gap-1.5">
               <Star className="h-3.5 w-3.5 text-yellow-400" />
               <span className="text-[11px] font-semibold text-yellow-400">
-                {selectedTutorial?.completionTitle || "Tutorial complete"}
+                {selectedTutorial?.completionTitle || t("common.done")}
               </span>
             </div>
             <p className="text-[11px] text-muted-foreground leading-relaxed">
@@ -653,7 +668,7 @@ const TrainingOpeningTutorialPanel = ({
         {selectedTutorial?.objectives?.length > 0 && (
           <div className="rounded-xl p-3 bg-muted/20 border border-border space-y-1.5">
             <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide">
-              Objectives
+              {t("opening.objectives")}
             </p>
             {selectedTutorial.objectives.map((objective) => (
               <p
@@ -669,7 +684,7 @@ const TrainingOpeningTutorialPanel = ({
         {selectedTutorial?.plans?.length > 0 && (
           <div className="rounded-xl p-3 bg-muted/20 border border-border space-y-1.5">
             <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide">
-              Core plans
+              {t("opening.plans")}
             </p>
             {selectedTutorial.plans.map((plan) => (
               <p
@@ -684,6 +699,36 @@ const TrainingOpeningTutorialPanel = ({
       </div>
 
       <div className="px-3 py-2.5 border-t border-border shrink-0 space-y-2">
+        {onExplainOpening && selectedTutorial && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="w-full text-xs h-8 gap-1.5 border-cyan-500/40 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-200"
+            onClick={() =>
+              onExplainOpening({
+                name: selectedTutorial.title,
+                eco: selectedTutorial.eco,
+                line: selectedTutorial.line,
+                fen: chessReference.current.fen(),
+                side: selectedTutorial.side,
+                stepSan: currentStep?.san || previousStep?.san || "",
+                stepTitle: currentStep?.title || previousStep?.title || "",
+                coaching:
+                  currentStep?.coaching ||
+                  previousStep?.coaching ||
+                  selectedTutorial.description ||
+                  "",
+                plans: selectedTutorial.plans || [],
+                commonMistakes: selectedTutorial.commonMistakes || [],
+              })
+            }
+          >
+            <BrainCircuit className="h-3.5 w-3.5" />
+            {t("opening.explainWithAi")}
+            <Volume2 className="h-3.5 w-3.5 ml-auto text-cyan-300" />
+          </Button>
+        )}
         <div className="flex gap-2">
           <Button
             variant="outline"
@@ -692,7 +737,7 @@ const TrainingOpeningTutorialPanel = ({
             onClick={() => selectedTutorial && resetTutorial(selectedTutorial)}
           >
             <RotateCcw className="h-3 w-3 mr-1" />
-            Restart
+            {t("common.restart")}
           </Button>
           <Button
             size="sm"
@@ -700,7 +745,7 @@ const TrainingOpeningTutorialPanel = ({
             onClick={handleBackToList}
           >
             <BookOpen className="h-3 w-3 mr-1" />
-            Tutorial Library
+            {t("opening.tutorialLibrary")}
           </Button>
         </div>
       </div>
