@@ -4,13 +4,15 @@ import tailwindcss from '@tailwindcss/vite'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { localApiPlugin } from './vite-local-api-plugin.js'
+
 // https://vite.dev/config/
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
 
 export default defineConfig(({ command }) => ({
   base: command === 'build' ? '/chess/' : '/',
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), localApiPlugin()],
   resolve: {
     alias: {
       '@': path.resolve(__dirname, 'src'),
