@@ -20,6 +20,7 @@ import TrainingPanel from "@/components/training-panel";
 import useAiChat from "@/hooks/use-ai-chat";
 import { useChessClock, TIME_CONTROLS } from "@/hooks/use-chess-clock";
 import useDarkMode from "@/hooks/use-dark-mode";
+import useDisplayEval from "@/hooks/use-display-eval";
 import useEngineCoach from "@/hooks/use-engine-coach";
 import { migrateMoveHistory } from "@/lib/chess-helpers";
 import { autoSave, clearAutoSave, loadAutoSave } from "@/lib/db";
@@ -213,6 +214,18 @@ const App = () => {
   const [gameReport, setGameReport] = useState(null);
   const [gameReportOpen, setGameReportOpen] = useState(false);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
+
+  // ── Eval bar follows the board ──────────────────────────────────────────
+  // While the board shows another position (variation preview, own line,
+  // history review) the eval bar shows that position's evaluation. Never
+  // searched while the opponent thinks or the game is being analysed, so the
+  // single Stockfish worker is not interrupted.
+  const displayEvalScore = useDisplayEval({
+    displayFen: trainingBoard.isTrainingActive ? null : displayBoardGame.fen(),
+    realFen: fen,
+    realEval: evalScore,
+    canAnalyze: !isAIThinking && !isAnalyzing,
+  });
   const [analysisProgress, setAnalysisProgress] = useState(0);
   const [blunderReviewOpen, setBlunderReviewOpen] = useState(false);
 
@@ -1233,7 +1246,7 @@ const App = () => {
           <MoveHistorySidebar
             game={gameReference.current}
             moveHistory={moveHistory}
-            evalScore={evalScore}
+            evalScore={displayEvalScore}
             moveQuality={moveQuality}
             viewIndex={viewIndex}
             onJumpToMove={handleJumpToMove}
