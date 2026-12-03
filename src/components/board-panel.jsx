@@ -261,13 +261,27 @@ const BoardPanel = ({
       if (containerReference.current) {
         const { width, height } =
           containerReference.current.getBoundingClientRect();
-        const maxSize = Math.min(width - 48, height - 120);
-        setBoardWidth(Math.max(280, Math.floor(maxSize)));
+        // Phones: use (almost) the full width; wider layouts keep side room.
+        const sideRoom = width < 480 ? 4 : 48;
+        const maxSize = Math.min(width - sideRoom, height - 120);
+        setBoardWidth(Math.max(240, Math.floor(maxSize)));
       }
     };
     updateSize();
+    // The container also changes size without a window resize (layout
+    // switching between stacked and column modes), so observe it directly.
+    const observer =
+      typeof ResizeObserver === "undefined"
+        ? null
+        : new ResizeObserver(updateSize);
+    if (observer && containerReference.current) {
+      observer.observe(containerReference.current);
+    }
     window.addEventListener("resize", updateSize);
-    return () => window.removeEventListener("resize", updateSize);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", updateSize);
+    };
   }, []);
 
   // ── Clear shake animation after it plays ──

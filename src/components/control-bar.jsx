@@ -54,7 +54,7 @@ export const Dropdown = ({
         }`}
       >
         {Icon && <Icon className="h-3.5 w-3.5 text-muted-foreground" />}
-        <span className="text-foreground">{label}:</span>
+        <span className="text-foreground hidden sm:inline">{label}:</span>
         <span className="text-primary font-semibold">
           {selected?.label || value}
         </span>
@@ -138,7 +138,7 @@ const ControlBar = ({
   ];
 
   return (
-    <div className="flex items-center justify-between px-4 py-2 border-b border-border bg-card gap-2 flex-wrap">
+    <div className="flex items-center justify-between px-2 sm:px-4 py-2 border-b border-border bg-card gap-2 flex-wrap">
       {/* Left — branding */}
       <div className="flex items-center gap-2 shrink-0">
         <span className="text-base font-bold tracking-tight text-primary">
@@ -146,8 +146,8 @@ const ControlBar = ({
         </span>
       </div>
 
-      {/* Center — controls */}
-      <div className="flex items-center gap-2 flex-wrap">
+      {/* Center — controls (own row on phones, below title + right group) */}
+      <div className="order-3 w-full lg:order-none lg:w-auto flex items-center gap-2 flex-wrap">
         <Dropdown
           label={t("control.opponent")}
           icon={opponent === "manual" ? User : opponent === "ai" ? Bot : Cpu}
@@ -165,7 +165,7 @@ const ControlBar = ({
           />
         )}
 
-        <div className="w-px h-4 bg-border mx-1" />
+        <div className="hidden sm:block w-px h-4 bg-border mx-1" />
 
         <div className="flex items-center gap-1.5 px-2 py-1 rounded-md bg-secondary">
           <Zap
@@ -179,19 +179,31 @@ const ControlBar = ({
           <Switch checked={isLiveMode} onCheckedChange={onToggleLiveMode} />
         </div>
 
-        <Button variant="ghost" size="sm" onClick={onNewGame}>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={onNewGame}
+          title={t("control.newGame")}
+          aria-label={t("control.newGame")}
+        >
           <RotateCcw className="h-4 w-4" />
-          {t("control.newGame")}
+          <span className="hidden sm:inline">{t("control.newGame")}</span>
         </Button>
 
-        <Button variant="ghost" size="sm" onClick={onOpenSavedGames}>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={onOpenSavedGames}
+          title={t("control.saveLoad")}
+          aria-label={t("control.saveLoad")}
+        >
           <FolderOpen className="h-4 w-4" />
-          {t("control.saveLoad")}
+          <span className="hidden sm:inline">{t("control.saveLoad")}</span>
         </Button>
       </div>
 
       {/* Right — language + dark mode + settings */}
-      <div className="flex items-center gap-1 shrink-0">
+      <div className="order-2 lg:order-none flex items-center gap-1 shrink-0">
         <Button
           variant="ghost"
           size="sm"

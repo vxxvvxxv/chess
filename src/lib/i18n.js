@@ -9,6 +9,8 @@ export const TRANSLATIONS = {
   ru: {
     // Control bar & common
     "app.title": "♟ Chess King",
+    "layout.tabMoves": "Ходы",
+    "layout.tabCoach": "Тренер",
     "common.white": "Белые",
     "common.black": "Чёрные",
     "common.whiteWins": "Белые победили",
@@ -403,6 +405,8 @@ export const TRANSLATIONS = {
   },
   en: {
     "app.title": "♟ Chess King",
+    "layout.tabMoves": "Moves",
+    "layout.tabCoach": "Coach",
     "common.white": "White",
     "common.black": "Black",
     "common.whiteWins": "White wins",

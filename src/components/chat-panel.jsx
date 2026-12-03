@@ -42,6 +42,7 @@ import { Input } from "@/components/ui/input";
 import useI18n from "@/hooks/use-i18n";
 import useTts from "@/hooks/use-tts";
 import { translateQuality } from "@/lib/i18n";
+import { scrollContainerToEnd } from "@/lib/scroll";
 import { buildMoveCues, setMovePreviewHandler } from "@/lib/tts-move-cues";
 import { buildOpeningStudyUrl } from "@/lib/study-link";
 import {
@@ -1801,7 +1802,7 @@ const ChatPanel = ({
   };
 
   useEffect(() => {
-    messagesEndReference.current?.scrollIntoView({ behavior: "smooth" });
+    scrollContainerToEnd(messagesEndReference.current);
   }, [messages, activeTab]);
 
   // Lets auto-speak (use-ai-chat) show moves on the board while speaking.

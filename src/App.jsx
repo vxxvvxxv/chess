@@ -8,6 +8,7 @@ import ChatPanel from "@/components/chat-panel";
 import ControlBar from "@/components/control-bar";
 import EndgameMode from "@/components/endgame-mode";
 import GameReportDialog from "@/components/game-report-dialog";
+import MobilePanelTabs from "@/components/mobile-panel-tabs";
 import MoveHistorySidebar from "@/components/move-history-sidebar";
 import OpeningDrillMode from "@/components/opening-drill-mode";
 import OpeningStatsPanel from "@/components/opening-stats-panel";
@@ -25,6 +26,7 @@ import { autoSave, clearAutoSave, loadAutoSave } from "@/lib/db";
 import { getBestMove } from "@/lib/engine";
 import { recordOpeningResult, detectOpening } from "@/lib/opening-stats";
 import { OPENINGS } from "@/lib/openings";
+import { revealOnNarrowScreen } from "@/lib/scroll";
 import { getActiveApiKey } from "@/lib/settings";
 import {
   getStockfishEngine,
@@ -68,6 +70,8 @@ const App = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [moveQuality, setMoveQuality] = useState(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  // Narrow screens (< lg): which side panel is shown under the board.
+  const [mobilePanel, setMobilePanel] = useState("coach");
   const [lastMoveSquares, setLastMoveSquares] = useState(null);
   const [evalScore, setEvalScore] = useState(null);
   const [boardOrientation, setBoardOrientation] = useState("white");
@@ -134,6 +138,19 @@ const App = () => {
   })
     ? variationPreviewState
     : null;
+
+  // Narrow screens: the page scrolls and the board may be out of view when
+  // a move in the history or a line in a chat card is tapped — bring it back.
+  // Fires when review / a preview starts, not on every step through it.
+  const boardAreaReference = useRef(null);
+  const isReviewing = viewIndex !== null;
+  const previewIdentity = variationPreview
+    ? `${variationPreview.kind}|${variationPreview.cardKey ?? ""}`
+    : null;
+  useEffect(() => {
+    if (!isReviewing && !previewIdentity) return;
+    revealOnNarrowScreen(boardAreaReference.current);
+  }, [isReviewing, previewIdentity]);
   const variationFrame = getVariationFrame(variationPreview);
   const variationPreviewReference = useRef(null);
   // Snapshot of the real game a new preview is tied to (read by async AI
@@ -1182,7 +1199,7 @@ const App = () => {
 
   // ── Render ───────────────────────────────────────────────────────────────
   return (
-    <div className="flex flex-col h-screen">
+    <div className="flex flex-col min-h-dvh lg:h-screen">
       <ControlBar
         isLiveMode={isLiveMode}
         onToggleLiveMode={setIsLiveMode}
@@ -1207,8 +1224,12 @@ const App = () => {
         onSetTimeControl={setClockTimeControl}
       />
 
-      <div className="grid grid-cols-[220px_1fr_380px] flex-1 overflow-hidden">
-        <div className="min-w-0 min-h-0">
+      {/* Desktop (lg+): three columns. Narrow screens: board on top, then a
+          tab strip switching between the side panels (page scrolls). */}
+      <div className="flex flex-col lg:grid lg:grid-cols-[220px_1fr_380px] lg:flex-1 lg:min-h-0 lg:overflow-hidden">
+        <div
+          className={`${mobilePanel === "moves" ? "block" : "hidden"} order-3 h-[85dvh] min-h-[420px] min-w-0 lg:order-none lg:block lg:h-auto lg:min-h-0`}
+        >
           <MoveHistorySidebar
             game={gameReference.current}
             moveHistory={moveHistory}
@@ -1238,7 +1259,10 @@ const App = () => {
           />
         </div>
 
-        <div className="flex items-center justify-center bg-background overflow-hidden p-4">
+        <div
+          ref={boardAreaReference}
+          className="order-1 flex items-center justify-center bg-background overflow-hidden p-2 h-[min(100vw_+_120px,75dvh)] min-h-[400px] lg:order-none lg:h-auto lg:min-h-0 lg:p-4"
+        >
           <BoardPanel
             game={displayBoardGame}
             onMove={handleMove}
@@ -1279,7 +1303,16 @@ const App = () => {
           />
         </div>
 
-        <div className="min-w-0 min-h-0">
+        <MobilePanelTabs
+          value={mobilePanel}
+          onChange={setMobilePanel}
+          isLiveMode={isLiveMode}
+          className="order-2 lg:hidden"
+        />
+
+        <div
+          className={`${mobilePanel === "coach" ? "block" : "hidden"} order-3 h-[85dvh] min-h-[420px] min-w-0 overflow-hidden lg:order-none lg:block lg:h-auto lg:min-h-0 lg:overflow-visible`}
+        >
           {!isLiveMode ? (
             <TrainingPanel
               initialStudy={STUDY_REQUEST}

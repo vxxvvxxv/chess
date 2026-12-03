@@ -44,6 +44,7 @@ import { getPuzzleSession, PUZZLES } from "@/data/puzzles";
 import useI18n from "@/hooks/use-i18n";
 import useTts from "@/hooks/use-tts";
 import { OPENINGS } from "@/lib/openings";
+import { scrollContainerToEnd } from "@/lib/scroll";
 import { TYPE_PUZZLE, TYPE_OPENING } from "@/lib/progress";
 import useProgressStore from "@/store/use-progress-store";
 
@@ -1816,7 +1817,7 @@ const TrainingAIChat = ({
   const { speakingId, loadingId, speak } = useTts();
 
   useEffect(() => {
-    messagesEndReference.current?.scrollIntoView({ behavior: "smooth" });
+    scrollContainerToEnd(messagesEndReference.current);
   }, [messages]);
 
   const handleSend = () => {

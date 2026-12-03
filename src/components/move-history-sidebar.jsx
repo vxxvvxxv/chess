@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import { formatTime } from "@/hooks/use-chess-clock";
 import useI18n from "@/hooks/use-i18n";
 import { translateQuality } from "@/lib/i18n";
+import { scrollContainerToEnd, scrollIntoViewWithin } from "@/lib/scroll";
 
 const qualityVariantMap = {
   excellent: "excellent",
@@ -182,17 +183,14 @@ const MoveHistorySidebar = ({
   // Auto-scroll to bottom when new moves arrive (live mode)
   useEffect(() => {
     if (!isReviewMode) {
-      endReference.current?.scrollIntoView({ behavior: "smooth" });
+      scrollContainerToEnd(endReference.current);
     }
   }, [moveHistory, isReviewMode]);
 
   // Scroll active (reviewed) move into view
   useEffect(() => {
     if (isReviewMode && activeRowReference.current) {
-      activeRowReference.current.scrollIntoView({
-        behavior: "smooth",
-        block: "nearest",
-      });
+      scrollIntoViewWithin(activeRowReference.current);
     }
   }, [viewIndex, isReviewMode]);
 
