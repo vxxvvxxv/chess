@@ -65,6 +65,8 @@ const normalizeCatalogItem = (item) => ({
   tags: Array.isArray(item?.tags) ? item.tags.map(String) : [],
   stepCount: Number(item?.stepCount ?? 0),
   file: normalizeFilePath(item?.file),
+  // Picture position for the list card (scripts/build-catalog-fens.mjs).
+  fen: typeof item?.fen === "string" && item.fen ? item.fen : null,
 });
 
 const readJson = async (path) => {

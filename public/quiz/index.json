@@ -10,7 +10,8 @@
       "description": "Black to move — the fastest checkmate in chess!",
       "moveCount": 1,
       "turn": "black",
-      "file": "/quiz/e01.json"
+      "file": "/quiz/e01.json",
+      "fen": "rnbqkbnr/pppp1ppp/8/4p3/6P1/5P2/PPPPP2P/RNBQKBNR b KQkq g3 0 2"
     },
     {
       "id": "e02",
@@ -21,7 +22,8 @@
       "description": "White to move — deliver Scholar's Mate in one move.",
       "moveCount": 1,
       "turn": "white",
-      "file": "/quiz/e02.json"
+      "file": "/quiz/e02.json",
+      "fen": "r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4"
     },
     {
       "id": "e03",
@@ -32,7 +34,8 @@
       "description": "White to move — the back rank is fatally weak.",
       "moveCount": 1,
       "turn": "white",
-      "file": "/quiz/e03.json"
+      "file": "/quiz/e03.json",
+      "fen": "5r1k/6pp/8/8/8/8/6PP/5R1K w - - 0 1"
     },
     {
       "id": "e04",
@@ -43,7 +46,8 @@
       "description": "White to move — the knight delivers a killing blow.",
       "moveCount": 1,
       "turn": "white",
-      "file": "/quiz/e04.json"
+      "file": "/quiz/e04.json",
+      "fen": "6rk/5ppp/7N/8/8/8/8/6K1 w - - 0 1"
     },
     {
       "id": "e05",
@@ -54,7 +58,8 @@
       "description": "White to move — spot the queen's mating move.",
       "moveCount": 1,
       "turn": "white",
-      "file": "/quiz/e05.json"
+      "file": "/quiz/e05.json",
+      "fen": "r1b1kb1r/pppp1ppp/2n5/4p3/4P3/5Q2/PPPP1PPP/RNB1KB1R w KQkq - 0 5"
     },
     {
       "id": "e06",
@@ -65,7 +70,8 @@
       "description": "White to move — one rook move ends the game.",
       "moveCount": 1,
       "turn": "white",
-      "file": "/quiz/e06.json"
+      "file": "/quiz/e06.json",
+      "fen": "k7/1R6/1K6/8/8/8/8/8 w - - 0 1"
     },
     {
       "id": "e07",
@@ -76,7 +82,8 @@
       "description": "White to move — bishop and rook work together to mate.",
       "moveCount": 1,
       "turn": "white",
-      "file": "/quiz/e07.json"
+      "file": "/quiz/e07.json",
+      "fen": "k7/B1R5/1K6/8/8/8/8/8 w - - 0 1"
     },
     {
       "id": "e08",
@@ -87,7 +94,8 @@
       "description": "White to move — promote and deliver checkmate.",
       "moveCount": 1,
       "turn": "white",
-      "file": "/quiz/e08.json"
+      "file": "/quiz/e08.json",
+      "fen": "8/P6k/8/8/8/8/8/7K w - - 0 1"
     },
     {
       "id": "e09",
@@ -98,7 +106,8 @@
       "description": "White to move — the knight and rook combine for a classic mate.",
       "moveCount": 1,
       "turn": "white",
-      "file": "/quiz/e09.json"
+      "file": "/quiz/e09.json",
+      "fen": "7k/5N1R/8/8/8/8/8/7K w - - 0 1"
     },
     {
       "id": "e10",
@@ -109,7 +118,8 @@
       "description": "White to move — capture and checkmate!",
       "moveCount": 1,
       "turn": "white",
-      "file": "/quiz/e10.json"
+      "file": "/quiz/e10.json",
+      "fen": "6k1/5ppp/8/8/8/8/6PP/5R1K w - - 0 1"
     },
     {
       "id": "e11",
@@ -120,7 +130,8 @@
       "description": "White to move — one knight move attacks two pieces at once.",
       "moveCount": 1,
       "turn": "white",
-      "file": "/quiz/e11.json"
+      "file": "/quiz/e11.json",
+      "fen": "r3k3/8/8/3N4/8/8/8/4K3 w - - 0 1"
     },
     {
       "id": "e12",
@@ -131,7 +142,8 @@
       "description": "White to move — win a piece with a simple move.",
       "moveCount": 1,
       "turn": "white",
-      "file": "/quiz/e12.json"
+      "file": "/quiz/e12.json",
+      "fen": "r1bqkbnr/pppp1ppp/8/4p3/3nP3/3Q4/PPPP1PPP/RNB1KBNR w KQkq - 3 4"
     },
     {
       "id": "e13",
@@ -142,7 +154,8 @@
       "description": "White to move — win a piece with the bishop pin!",
       "moveCount": 1,
       "turn": "white",
-      "file": "/quiz/e13.json"
+      "file": "/quiz/e13.json",
+      "fen": "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 5"
     },
     {
       "id": "e14",
@@ -153,7 +166,8 @@
       "description": "White to move — win a piece with the bishop!",
       "moveCount": 1,
       "turn": "white",
-      "file": "/quiz/e14.json"
+      "file": "/quiz/e14.json",
+      "fen": "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 5"
     },
     {
       "id": "m01",
@@ -164,7 +178,8 @@
       "description": "White to move — the knight can fork two pieces simultaneously.",
       "moveCount": 1,
       "turn": "white",
-      "file": "/quiz/m01.json"
+      "file": "/quiz/m01.json",
+      "fen": "r1bqkb1r/pppp1ppp/2n2n2/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 4"
     },
     {
       "id": "m02",
@@ -175,7 +190,8 @@
       "description": "White to move — find the fork that wins material.",
       "moveCount": 1,
       "turn": "white",
-      "file": "/quiz/m02.json"
+      "file": "/quiz/m02.json",
+      "fen": "r1b1k2r/ppppqppp/2n2n2/4p3/2B1P3/3P1N2/PPP2PPP/RNBQK2R w KQkq - 1 7"
     },
     {
       "id": "m03",
@@ -186,7 +202,8 @@
       "description": "White to move — en passant reveals a discovered attack.",
       "moveCount": 1,
       "turn": "white",
-      "file": "/quiz/m03.json"
+      "file": "/quiz/m03.json",
+      "fen": "r1bqkb1r/pppp1ppp/2n5/3Pp3/8/8/PPP1PPPP/RNBQKBNR w KQkq e6 0 4"
     },
     {
       "id": "m04",
@@ -197,7 +214,8 @@
       "description": "White to move — knight can fork two pieces!",
       "moveCount": 1,
       "turn": "white",
-      "file": "/quiz/m04.json"
+      "file": "/quiz/m04.json",
+      "fen": "r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 4 4"
     },
     {
       "id": "m05",
@@ -208,7 +226,8 @@
       "description": "White to move — knight fork attacks queen and bishop!",
       "moveCount": 1,
       "turn": "white",
-      "file": "/quiz/m05.json"
+      "file": "/quiz/m05.json",
+      "fen": "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQK2R w KQkq - 0 7"
     },
     {
       "id": "m06",
@@ -219,7 +238,8 @@
       "description": "White to move — sacrifice to deflect the king's defender.",
       "moveCount": 1,
       "turn": "white",
-      "file": "/quiz/m06.json"
+      "file": "/quiz/m06.json",
+      "fen": "r4rk1/ppp2ppp/2n1p3/3qn3/3P4/2NB1N2/PPP2PPP/R2QR1K1 w - - 0 12"
     },
     {
       "id": "m07",
@@ -230,7 +250,8 @@
       "description": "White to move — pile on the back rank weakness.",
       "moveCount": 1,
       "turn": "white",
-      "file": "/quiz/m07.json"
+      "file": "/quiz/m07.json",
+      "fen": "r1b2r1k/ppp2ppp/2n5/3q4/8/3B1N2/PPP2PPP/R2QR1K1 w - - 0 14"
     },
     {
       "id": "m08",
@@ -241,7 +262,8 @@
       "description": "Black to move — don't recapture yet; find the in-between move.",
       "moveCount": 1,
       "turn": "black",
-      "file": "/quiz/m08.json"
+      "file": "/quiz/m08.json",
+      "fen": "r3r1k1/pp3ppp/2p5/3pb3/3P4/2N2N2/PPQ2PPP/R1B1R1K1 b - - 0 15"
     },
     {
       "id": "m09",
@@ -252,7 +274,8 @@
       "description": "White to move — a bishop sacrifice starts a winning combination.",
       "moveCount": 1,
       "turn": "white",
-      "file": "/quiz/m09.json"
+      "file": "/quiz/m09.json",
+      "fen": "r4rk1/1pp2ppp/p1np1q2/4pb2/2B1P3/6PP/PPP1NPB1/R2Q1RK1 w - - 1 14"
     },
     {
       "id": "m10",
@@ -263,7 +286,8 @@
       "description": "White to move — coordinate rook and bishop for checkmate.",
       "moveCount": 1,
       "turn": "white",
-      "file": "/quiz/m10.json"
+      "file": "/quiz/m10.json",
+      "fen": "6k1/5pp1/7p/8/8/2B5/8/R5K1 w - - 0 1"
     },
     {
       "id": "m11",
@@ -274,7 +298,8 @@
       "description": "White to move — lure the rook off a key square.",
       "moveCount": 1,
       "turn": "white",
-      "file": "/quiz/m11.json"
+      "file": "/quiz/m11.json",
+      "fen": "3r2k1/pp3ppp/4p3/3rP3/8/1B3N2/PP3PPP/3R2K1 w - - 0 18"
     },
     {
       "id": "m12",
@@ -285,7 +310,8 @@
       "description": "White to move — the knight springs to life.",
       "moveCount": 1,
       "turn": "white",
-      "file": "/quiz/m12.json"
+      "file": "/quiz/m12.json",
+      "fen": "2rr2k1/5pp1/p3p2p/1p2N3/1Pn5/P1B3P1/5P1P/2RR2K1 w - - 0 25"
     },
     {
       "id": "m13",
@@ -296,7 +322,8 @@
       "description": "Black to move — the defender has too much to protect.",
       "moveCount": 1,
       "turn": "black",
-      "file": "/quiz/m13.json"
+      "file": "/quiz/m13.json",
+      "fen": "2r2rk1/5ppp/1q2p3/pp2P3/3p1PP1/1P1R4/PBQ3PP/5RK1 b - - 0 22"
     },
     {
       "id": "m14",
@@ -307,7 +334,8 @@
       "description": "White to move — the knight jumps to a powerful square.",
       "moveCount": 1,
       "turn": "white",
-      "file": "/quiz/m14.json"
+      "file": "/quiz/m14.json",
+      "fen": "r1b2rk1/pp2ppbp/2np2p1/q7/3NP3/2N1B3/PPP2PPP/R2QKB1R w KQ - 3 10"
     },
     {
       "id": "m15",
@@ -318,7 +346,8 @@
       "description": "White to move — rook on the open file delivers mate.",
       "moveCount": 1,
       "turn": "white",
-      "file": "/quiz/m15.json"
+      "file": "/quiz/m15.json",
+      "fen": "4k3/8/8/8/8/8/8/R3K3 w Q - 0 1"
     },
     {
       "id": "m16",
@@ -329,7 +358,8 @@
       "description": "White to move — discovered attack wins material!",
       "moveCount": 1,
       "turn": "white",
-      "file": "/quiz/m16.json"
+      "file": "/quiz/m16.json",
+      "fen": "r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 4 4"
     },
     {
       "id": "m17",
@@ -340,7 +370,8 @@
       "description": "White to move — win material with double attack!",
       "moveCount": 1,
       "turn": "white",
-      "file": "/quiz/m17.json"
+      "file": "/quiz/m17.json",
+      "fen": "r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 4 4"
     },
     {
       "id": "m18",
@@ -351,7 +382,8 @@
       "description": "White to move — promote to win or force immediate advantage.",
       "moveCount": 1,
       "turn": "white",
-      "file": "/quiz/m18.json"
+      "file": "/quiz/m18.json",
+      "fen": "8/1P6/8/8/8/8/k7/7K w - - 0 1"
     },
     {
       "id": "m19",
@@ -362,7 +394,8 @@
       "description": "White to move — discovered check wins material!",
       "moveCount": 1,
       "turn": "white",
-      "file": "/quiz/m19.json"
+      "file": "/quiz/m19.json",
+      "fen": "r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 4 4"
     },
     {
       "id": "m20",
@@ -373,7 +406,8 @@
       "description": "White to move — rook dominates the 7th rank!",
       "moveCount": 1,
       "turn": "white",
-      "file": "/quiz/m20.json"
+      "file": "/quiz/m20.json",
+      "fen": "r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 4 4"
     },
     {
       "id": "h01",
@@ -384,7 +418,8 @@
       "description": "White to move — a famous bishop sacrifice starts a fierce attack.",
       "moveCount": 3,
       "turn": "white",
-      "file": "/quiz/h01.json"
+      "file": "/quiz/h01.json",
+      "fen": "r1bqk2r/ppp2ppp/3p1n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQK2R w KQkq - 0 7"
     },
     {
       "id": "h02",
@@ -395,7 +430,8 @@
       "description": "White to move — find the famous trap sequence!",
       "moveCount": 3,
       "turn": "white",
-      "file": "/quiz/h02.json"
+      "file": "/quiz/h02.json",
+      "fen": "r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 4 4"
     },
     {
       "id": "h03",
@@ -406,7 +442,8 @@
       "description": "White to move — deliver smothered checkmate!",
       "moveCount": 1,
       "turn": "white",
-      "file": "/quiz/h03.json"
+      "file": "/quiz/h03.json",
+      "fen": "6rk/5ppp/7N/8/8/8/8/6K1 w - - 0 1"
     },
     {
       "id": "h04",
@@ -417,7 +454,8 @@
       "description": "White to move — deliver the smothered checkmate!",
       "moveCount": 1,
       "turn": "white",
-      "file": "/quiz/h04.json"
+      "file": "/quiz/h04.json",
+      "fen": "6rk/5ppp/7N/8/8/8/8/6K1 w - - 0 1"
     },
     {
       "id": "h05",
@@ -428,7 +466,8 @@
       "description": "Black to move — sacrifice the queen to expose the back rank.",
       "moveCount": 3,
       "turn": "black",
-      "file": "/quiz/h05.json"
+      "file": "/quiz/h05.json",
+      "fen": "3r2k1/5pp1/2p4p/1p2r3/1Pq5/2N3QP/5PP1/3RR1K1 b - - 0 25"
     },
     {
       "id": "h06",
@@ -439,7 +478,8 @@
       "description": "White to move — find the bishop sacrifice!",
       "moveCount": 1,
       "turn": "white",
-      "file": "/quiz/h06.json"
+      "file": "/quiz/h06.json",
+      "fen": "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQK2R w KQkq - 0 7"
     },
     {
       "id": "h07",
@@ -450,7 +490,8 @@
       "description": "White to move — sacrifice for attack!",
       "moveCount": 1,
       "turn": "white",
-      "file": "/quiz/h07.json"
+      "file": "/quiz/h07.json",
+      "fen": "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQK2R w KQkq - 0 7"
     },
     {
       "id": "h08",
@@ -461,7 +502,8 @@
       "description": "White to move — the knight maneuvers aggressively to gain a decisive edge.",
       "moveCount": 3,
       "turn": "white",
-      "file": "/quiz/h08.json"
+      "file": "/quiz/h08.json",
+      "fen": "8/8/8/3k4/8/3K4/3N4/8 w - - 0 1"
     },
     {
       "id": "h09",
@@ -472,7 +514,8 @@
       "description": "White to move — find the quiet queen move that forces checkmate.",
       "moveCount": 1,
       "turn": "white",
-      "file": "/quiz/h09.json"
+      "file": "/quiz/h09.json",
+      "fen": "1Q6/8/8/8/8/8/k1K5/8 w - - 0 1"
     },
     {
       "id": "h10",
@@ -483,7 +526,8 @@
       "description": "Black to move — precise moves lead to a winning promotion.",
       "moveCount": 3,
       "turn": "black",
-      "file": "/quiz/h10.json"
+      "file": "/quiz/h10.json",
+      "fen": "8/8/8/8/8/4kp2/8/4K3 b - - 0 1"
     }
   ]
 }

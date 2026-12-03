@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import BoardThumbnail from "@/components/board-thumbnail";
 import { Button } from "@/components/ui/button";
 import useI18n from "@/hooks/use-i18n";
 import {
@@ -467,47 +468,56 @@ const TrainingOpeningTutorialPanel = ({
                 onClick={() => openTutorial(entry)}
                 className="w-full text-left p-3 rounded-lg border border-border/50 hover:border-primary/40 hover:bg-primary/5 transition-all group"
               >
-                {/* ECO + category on top, so the title gets the full width
-                    and wraps instead of being cut; full summary below. */}
-                <div className="space-y-1.5">
-                  <div className="flex items-center gap-1.5 flex-wrap">
-                    {entry.eco && (
-                      <span className="text-[10px] font-mono text-primary/60">
-                        {entry.eco}
-                      </span>
-                    )}
-                    <Badge
-                      label={translateCategory(entry.category, lang)}
-                      className={
-                        CAT_STYLE[entry.category] ||
-                        "text-muted-foreground bg-muted/30 border-border"
-                      }
-                    />
-                    {solved && (
-                      <Check
-                        className="h-3.5 w-3.5 text-green-500 shrink-0 ml-auto"
-                        aria-label={t("training.solvedMark")}
+                {/* Position picture on the left (chess.com style). ECO +
+                    category on top, so the title gets the full width and
+                    wraps instead of being cut; full summary below. */}
+                <div className="flex items-start gap-3">
+                  <BoardThumbnail
+                    fen={entry.fen}
+                    orientation={entry.side}
+                    size={76}
+                    title={entry.title}
+                  />
+                  <div className="min-w-0 flex-1 space-y-1.5">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      {entry.eco && (
+                        <span className="text-[10px] font-mono text-primary/60">
+                          {entry.eco}
+                        </span>
+                      )}
+                      <Badge
+                        label={translateCategory(entry.category, lang)}
+                        className={
+                          CAT_STYLE[entry.category] ||
+                          "text-muted-foreground bg-muted/30 border-border"
+                        }
                       />
-                    )}
-                  </div>
-                  <p className="text-xs font-semibold leading-snug break-words text-foreground group-hover:text-primary transition-colors">
-                    {entry.title}
-                  </p>
-                  <p className="text-[11px] leading-relaxed text-muted-foreground">
-                    {entry.summary}
-                  </p>
-                  <div className="flex items-center gap-1.5 flex-wrap text-[10px] text-muted-foreground">
-                    <span className="rounded border border-border px-1.5 py-0.5">
-                      {t("opening.playAs", {
-                        side: translateSide(entry.side, lang),
-                      })}
-                    </span>
-                    <span className="rounded border border-border px-1.5 py-0.5">
-                      {t("opening.steps", { n: entry.stepCount })}
-                    </span>
-                    <span className="rounded border border-border px-1.5 py-0.5">
-                      {translateDifficulty(entry.difficulty, lang)}
-                    </span>
+                      {solved && (
+                        <Check
+                          className="h-3.5 w-3.5 text-green-500 shrink-0 ml-auto"
+                          aria-label={t("training.solvedMark")}
+                        />
+                      )}
+                    </div>
+                    <p className="text-xs font-semibold leading-snug break-words text-foreground group-hover:text-primary transition-colors">
+                      {entry.title}
+                    </p>
+                    <p className="text-[11px] leading-relaxed text-muted-foreground">
+                      {entry.summary}
+                    </p>
+                    <div className="flex items-center gap-1.5 flex-wrap text-[10px] text-muted-foreground">
+                      <span className="rounded border border-border px-1.5 py-0.5">
+                        {t("opening.playAs", {
+                          side: translateSide(entry.side, lang),
+                        })}
+                      </span>
+                      <span className="rounded border border-border px-1.5 py-0.5">
+                        {t("opening.steps", { n: entry.stepCount })}
+                      </span>
+                      <span className="rounded border border-border px-1.5 py-0.5">
+                        {translateDifficulty(entry.difficulty, lang)}
+                      </span>
+                    </div>
                   </div>
                 </div>
               </button>

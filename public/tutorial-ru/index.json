@@ -18,7 +18,8 @@
         "trap"
       ],
       "stepCount": 19,
-      "file": "/tutorial-ru/french-defense-advance-milner-barry.json"
+      "file": "/tutorial-ru/french-defense-advance-milner-barry.json",
+      "fen": "r3kbnr/pp1b1ppp/4p3/1B1pP3/3Q4/8/PP3PPP/RNB1K2R b KQkq - 0 10"
     },
     {
       "id": "ruy-lopez-classical",
@@ -36,7 +37,8 @@
         "open"
       ],
       "stepCount": 6,
-      "file": "/tutorial-ru/ruy-lopez-classical.json"
+      "file": "/tutorial-ru/ruy-lopez-classical.json",
+      "fen": "r1bqk1nr/pppp1ppp/2n5/1Bb1p3/4P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4"
     },
     {
       "id": "italian-game-giuoco-piano",
@@ -54,7 +56,8 @@
         "open"
       ],
       "stepCount": 11,
-      "file": "/tutorial-ru/italian-game-giuoco-piano.json"
+      "file": "/tutorial-ru/italian-game-giuoco-piano.json",
+      "fen": "r1bqk2r/pppp1ppp/2n2n2/2b5/2BPP3/5N2/PP3PPP/RNBQK2R b KQkq - 0 6"
     },
     {
       "id": "sicilian-defense-open",
@@ -72,7 +75,8 @@
         "semi-open"
       ],
       "stepCount": 10,
-      "file": "/tutorial-ru/sicilian-defense-open.json"
+      "file": "/tutorial-ru/sicilian-defense-open.json",
+      "fen": "rnbqkb1r/1p2pppp/p2p1n2/8/3NP3/2N5/PPP2PPP/R1BQKB1R w KQkq - 0 6"
     },
     {
       "id": "queens-gambit-declined",
@@ -90,7 +94,8 @@
         "closed"
       ],
       "stepCount": 9,
-      "file": "/tutorial-ru/queens-gambit-declined.json"
+      "file": "/tutorial-ru/queens-gambit-declined.json",
+      "fen": "rnbqkb1r/ppp2ppp/5n2/3p2B1/3P4/2N5/PP2PPPP/R2QKBNR b KQkq - 1 5"
     },
     {
       "id": "kings-indian-defense",
@@ -108,7 +113,8 @@
         "closed"
       ],
       "stepCount": 14,
-      "file": "/tutorial-ru/kings-indian-defense.json"
+      "file": "/tutorial-ru/kings-indian-defense.json",
+      "fen": "r1bq1rk1/ppp2pbp/2np1np1/4p3/2PPP3/2N2N2/PP2BPPP/R1BQ1RK1 w - - 2 8"
     },
     {
       "id": "nimzo-indian-defense",
@@ -126,7 +132,8 @@
         "closed"
       ],
       "stepCount": 12,
-      "file": "/tutorial-ru/nimzo-indian-defense.json"
+      "file": "/tutorial-ru/nimzo-indian-defense.json",
+      "fen": "rnbq1rk1/pp3ppp/4pn2/2pp4/1bPP4/2NBPN2/PP3PPP/R1BQK2R w KQ - 0 7"
     },
     {
       "id": "caro-kann-defense",
@@ -144,7 +151,8 @@
         "semi-open"
       ],
       "stepCount": 9,
-      "file": "/tutorial-ru/caro-kann-defense.json"
+      "file": "/tutorial-ru/caro-kann-defense.json",
+      "fen": "rn1qkbnr/pp2pppp/2p5/3p4/3PP3/2N2Q2/PPP2PPP/R1B1KB1R b KQkq - 0 5"
     },
     {
       "id": "pirc-defense",
@@ -162,7 +170,8 @@
         "semi-open"
       ],
       "stepCount": 10,
-      "file": "/tutorial-ru/pirc-defense.json"
+      "file": "/tutorial-ru/pirc-defense.json",
+      "fen": "rnbqk2r/pp2ppbp/2pp1np1/8/3PP3/2N1B3/PPPQ1PPP/R3KBNR w KQkq - 0 6"
     },
     {
       "id": "english-opening",
@@ -180,7 +189,8 @@
         "flexible"
       ],
       "stepCount": 8,
-      "file": "/tutorial-ru/english-opening.json"
+      "file": "/tutorial-ru/english-opening.json",
+      "fen": "rn1qkb1r/pb1ppppp/1p3n2/2p5/2P5/5NP1/PP1PPPBP/RNBQK2R w KQkq - 2 5"
     },
     {
       "id": "dutch-defense",
@@ -198,7 +208,8 @@
         "attack"
       ],
       "stepCount": 12,
-      "file": "/tutorial-ru/dutch-defense.json"
+      "file": "/tutorial-ru/dutch-defense.json",
+      "fen": "rnbq1rk1/ppp1p1bp/3p1np1/5p2/2PP4/5NP1/PP2PPBP/RNBQ1RK1 w - - 0 7"
     },
     {
       "id": "scandinavian-defense",
@@ -216,7 +227,8 @@
         "semi-open"
       ],
       "stepCount": 10,
-      "file": "/tutorial-ru/scandinavian-defense.json"
+      "file": "/tutorial-ru/scandinavian-defense.json",
+      "fen": "rn2kb1r/ppp1pppp/5n2/q7/3P2b1/2N2N2/PPP2PPP/R1BQKB1R w KQkq - 3 6"
     },
     {
       "id": "alekhine-defense",
@@ -234,7 +246,8 @@
         "hypermodern"
       ],
       "stepCount": 17,
-      "file": "/tutorial-ru/alekhine-defense.json"
+      "file": "/tutorial-ru/alekhine-defense.json",
+      "fen": "r2qkb1r/ppp2ppp/1nn1p3/4P1B1/2PP2b1/2N2N2/PP4PP/R2QKB1R b KQkq - 1 9"
     },
     {
       "id": "modern-defense",
@@ -252,7 +265,8 @@
         "unusual"
       ],
       "stepCount": 12,
-      "file": "/tutorial-ru/modern-defense.json"
+      "file": "/tutorial-ru/modern-defense.json",
+      "fen": "rn1qk1nr/2p1ppbp/pp1p2p1/6B1/P2PP1b1/2N2N2/1PP2PPP/R2QKB1R w KQkq - 2 7"
     },
     {
       "id": "benoni-defense",
@@ -270,7 +284,8 @@
         "closed"
       ],
       "stepCount": 17,
-      "file": "/tutorial-ru/benoni-defense.json"
+      "file": "/tutorial-ru/benoni-defense.json",
+      "fen": "rnbq1rk1/pp3pbp/3p1np1/2pP2B1/8/2N1PN2/PP2BPPP/R2QK2R b KQ - 2 9"
     },
     {
       "id": "nimzowitsch-defense",
@@ -288,7 +303,8 @@
         "aggressive"
       ],
       "stepCount": 12,
-      "file": "/tutorial-ru/nimzowitsch-defense.json"
+      "file": "/tutorial-ru/nimzowitsch-defense.json",
+      "fen": "r1bqkb1r/p1pn1ppp/2p1p3/3pP3/3P4/5N2/PPP2PPP/RNBQK2R w KQkq - 0 7"
     },
     {
       "id": "sicilian-najdorf",
@@ -307,7 +323,8 @@
         "club"
       ],
       "stepCount": 22,
-      "file": "/tutorial-ru/sicilian-najdorf.json"
+      "file": "/tutorial-ru/sicilian-najdorf.json",
+      "fen": "rnbq1rk1/4bppp/p2ppn2/6B1/Pp2PP2/2N2N2/1PP1B1PP/R2QK2R w KQ - 0 11"
     },
     {
       "id": "sicilian-dragon",
@@ -326,7 +343,8 @@
         "club"
       ],
       "stepCount": 20,
-      "file": "/tutorial-ru/sicilian-dragon.json"
+      "file": "/tutorial-ru/sicilian-dragon.json",
+      "fen": "rnbq1rk1/pp2ppb1/3p1np1/7p/3NP2P/2N1BP2/PPP3P1/R2QKB1R w KQ - 0 9"
     },
     {
       "id": "ruy-lopez-marshall",
@@ -345,7 +363,8 @@
         "club"
       ],
       "stepCount": 24,
-      "file": "/tutorial-ru/ruy-lopez-marshall.json"
+      "file": "/tutorial-ru/ruy-lopez-marshall.json",
+      "fen": "r1b2rk1/2q1bppp/p2p1n2/np2p3/3PP3/5N1P/PPB2PP1/RNBQR1K1 w - - 1 13"
     },
     {
       "id": "ruy-lopez-berlin",
@@ -364,7 +383,8 @@
         "club"
       ],
       "stepCount": 18,
-      "file": "/tutorial-ru/ruy-lopez-berlin.json"
+      "file": "/tutorial-ru/ruy-lopez-berlin.json",
+      "fen": "r1b1kb1r/ppp1qppp/2pn4/4N3/3P4/8/PPP2PPP/RNBQR1K1 b kq - 0 8"
     },
     {
       "id": "kings-indian-four-pawns",
@@ -382,7 +402,8 @@
         "aggressive"
       ],
       "stepCount": 16,
-      "file": "/tutorial-ru/kings-indian-four-pawns.json"
+      "file": "/tutorial-ru/kings-indian-four-pawns.json",
+      "fen": "rnbq1rk1/pp3pbp/3ppnp1/2pPP3/2P2P2/2N2N2/PP4PP/R1BQKB1R b KQ - 0 8"
     },
     {
       "id": "queens-gambit-declined-slav",
@@ -401,7 +422,8 @@
         "closed"
       ],
       "stepCount": 14,
-      "file": "/tutorial-ru/queens-gambit-declined-slav.json"
+      "file": "/tutorial-ru/queens-gambit-declined-slav.json",
+      "fen": "rn1qkb1r/pp3ppp/2p1pn2/5b2/P2P4/1pN1PN2/5PPP/R1BQKB1R w KQkq - 0 8"
     },
     {
       "id": "nimzo-indian-samisch",
@@ -419,7 +441,8 @@
         "positional"
       ],
       "stepCount": 14,
-      "file": "/tutorial-ru/nimzo-indian-samisch.json"
+      "file": "/tutorial-ru/nimzo-indian-samisch.json",
+      "fen": "rnbq1rk1/p2p1ppp/1p2pn2/2p5/2PP4/P1P1PN2/5PPP/R1BQKB1R w KQ - 0 8"
     },
     {
       "id": "grunfeld-exchange",
@@ -438,7 +461,8 @@
         "club"
       ],
       "stepCount": 16,
-      "file": "/tutorial-ru/grunfeld-exchange.json"
+      "file": "/tutorial-ru/grunfeld-exchange.json",
+      "fen": "rnbq1rk1/pp2ppbp/6p1/2p5/3PP3/2P2N2/P3BPPP/R1BQK2R w KQ - 0 9"
     },
     {
       "id": "catalan-opening",
@@ -457,7 +481,8 @@
         "closed"
       ],
       "stepCount": 18,
-      "file": "/tutorial-ru/catalan-opening.json"
+      "file": "/tutorial-ru/catalan-opening.json",
+      "fen": "rnbq1rk1/2p1bppp/4pn2/1p6/2pP4/5NP1/1PQ1PPBP/RNB2RK1 w - - 0 10"
     },
     {
       "id": "london-system",
@@ -476,7 +501,8 @@
         "flexible"
       ],
       "stepCount": 12,
-      "file": "/tutorial-ru/london-system.json"
+      "file": "/tutorial-ru/london-system.json",
+      "fen": "r1bqk2r/pp2bppp/2n1pn2/2pp4/3P1B2/2P1PN2/PP1N1PPP/R2QKB1R w KQkq - 2 7"
     },
     {
       "id": "queens-indian-defense",
@@ -494,7 +520,8 @@
         "closed"
       ],
       "stepCount": 14,
-      "file": "/tutorial-ru/queens-indian-defense.json"
+      "file": "/tutorial-ru/queens-indian-defense.json",
+      "fen": "rn1qkb1r/p1pp1ppp/bp2pn2/8/2PP4/PP3N2/4PPPP/RNBQKB1R b KQkq - 0 5"
     },
     {
       "id": "benko-gambit",
@@ -512,7 +539,8 @@
         "attack"
       ],
       "stepCount": 16,
-      "file": "/tutorial-ru/benko-gambit.json"
+      "file": "/tutorial-ru/benko-gambit.json",
+      "fen": "rn1qk2r/4ppbp/b2p1np1/2pP4/8/2N3P1/PP2PPBP/R1BQK1NR w KQkq - 2 9"
     },
     {
       "id": "discovered-attack",
@@ -529,7 +557,8 @@
         "intermediate"
       ],
       "stepCount": 9,
-      "file": "/tutorial-ru/discovered-attack.json"
+      "file": "/tutorial-ru/discovered-attack.json",
+      "fen": "r1bqk1nr/pppp1ppp/2n5/2b5/2BNP3/8/PPP2PPP/RNBQK2R b KQkq - 0 5"
     },
     {
       "id": "double-attack",
@@ -547,7 +576,8 @@
         "beginner"
       ],
       "stepCount": 10,
-      "file": "/tutorial-ru/double-attack.json"
+      "file": "/tutorial-ru/double-attack.json",
+      "fen": "r1b1kb1r/ppp1qNpp/2n2n2/3pp3/2B1P3/8/PPPP1PPP/RNBQK2R w KQkq - 1 6"
     },
     {
       "id": "pin-tactics",
@@ -565,7 +595,8 @@
         "intermediate"
       ],
       "stepCount": 11,
-      "file": "/tutorial-ru/pin-tactics.json"
+      "file": "/tutorial-ru/pin-tactics.json",
+      "fen": "r1bqk2r/pppp1pp1/2n2B1p/2b1p3/2B1P3/3P1N2/PPP2PPP/RN1QK2R b KQkq - 0 6"
     },
     {
       "id": "back-rank-mate",
@@ -583,7 +614,8 @@
         "beginner"
       ],
       "stepCount": 17,
-      "file": "/tutorial-ru/back-rank-mate.json"
+      "file": "/tutorial-ru/back-rank-mate.json",
+      "fen": "r1bqk2r/ppppbppp/2n2n2/4Q3/4P3/2N5/PPP2PPP/R1B1KBNR w KQkq - 5 6"
     },
     {
       "id": "deflection",
@@ -601,7 +633,8 @@
         "intermediate"
       ],
       "stepCount": 19,
-      "file": "/tutorial-ru/deflection.json"
+      "file": "/tutorial-ru/deflection.json",
+      "fen": "r1b1k2r/ppp2ppp/1bn2n2/q3P3/3P4/2N2N2/PP3PPP/R1BQK2R w KQkq - 2 10"
     },
     {
       "id": "removing-guard",
@@ -619,7 +652,8 @@
         "intermediate"
       ],
       "stepCount": 16,
-      "file": "/tutorial-ru/removing-guard.json"
+      "file": "/tutorial-ru/removing-guard.json",
+      "fen": "r1bq1rk1/ppp1bppp/2n2n2/3P2N1/2B1p3/3P4/PPP1QPPP/RNB1K2R w KQ - 1 8"
     },
     {
       "id": "zwischenzug",
@@ -637,7 +671,8 @@
         "advanced"
       ],
       "stepCount": 15,
-      "file": "/tutorial-ru/zwischenzug.json"
+      "file": "/tutorial-ru/zwischenzug.json",
+      "fen": "r2qk2r/ppp2ppp/2n1bn2/2bp2N1/2BPP3/8/PP3PPP/RNBQK2R w KQkq - 1 8"
     },
     {
       "id": "desperado",
@@ -655,7 +690,8 @@
         "intermediate"
       ],
       "stepCount": 16,
-      "file": "/tutorial-ru/desperado.json"
+      "file": "/tutorial-ru/desperado.json",
+      "fen": "r1bqk2r/ppp2ppp/1bn2P2/8/2pP4/5N2/PP3PPP/RNBQK2R w KQkq - 0 9"
     },
     {
       "id": "overloading",
@@ -672,7 +708,8 @@
         "intermediate"
       ],
       "stepCount": 17,
-      "file": "/tutorial-ru/overloading.json"
+      "file": "/tutorial-ru/overloading.json",
+      "fen": "r1bqk2r/ppp2ppp/1bnP1n2/8/2BP4/5N2/PP3PPP/RNBQK2R b KQkq - 0 8"
     },
     {
       "id": "attraction",
@@ -690,7 +727,8 @@
         "intermediate"
       ],
       "stepCount": 18,
-      "file": "/tutorial-ru/attraction.json"
+      "file": "/tutorial-ru/attraction.json",
+      "fen": "r1bqk2r/pppp1ppp/1bn5/3PP3/2B3n1/5N2/PP3PPP/RNBQK2R b KQkq - 0 8"
     },
     {
       "id": "x-ray-attack",
@@ -707,7 +745,8 @@
         "advanced"
       ],
       "stepCount": 15,
-      "file": "/tutorial-ru/x-ray-attack.json"
+      "file": "/tutorial-ru/x-ray-attack.json",
+      "fen": "r1bqk2r/pppp1pp1/1bn2B1p/8/2BPP3/5N2/PP3PPP/RN1QK2R b KQkq - 0 8"
     },
     {
       "id": "interference",
@@ -724,7 +763,8 @@
         "advanced"
       ],
       "stepCount": 18,
-      "file": "/tutorial-ru/interference.json"
+      "file": "/tutorial-ru/interference.json",
+      "fen": "r1bq1rk1/ppp2ppp/1bn2n2/3pP3/2BP4/2N2N2/PP3PPP/R1BQK2R w KQ - 2 9"
     },
     {
       "id": "clearance",
@@ -741,7 +781,8 @@
         "intermediate"
       ],
       "stepCount": 17,
-      "file": "/tutorial-ru/clearance.json"
+      "file": "/tutorial-ru/clearance.json",
+      "fen": "r1b1k2r/pppp1pp1/1bn2q1p/4P3/2BP4/5N2/PP3PPP/RN1QK2R b KQkq - 0 9"
     },
     {
       "id": "trapped-piece",
@@ -758,7 +799,8 @@
         "beginner"
       ],
       "stepCount": 18,
-      "file": "/tutorial-ru/trapped-piece.json"
+      "file": "/tutorial-ru/trapped-piece.json",
+      "fen": "r1bqk2r/pppp1ppp/1bn5/3PP3/2B3n1/5N2/PP3PPP/RNBQK2R b KQkq - 0 8"
     },
     {
       "id": "pawn-break-tactics",
@@ -775,7 +817,8 @@
         "intermediate"
       ],
       "stepCount": 16,
-      "file": "/tutorial-ru/pawn-break-tactics.json"
+      "file": "/tutorial-ru/pawn-break-tactics.json",
+      "fen": "r1b2rk1/ppp2pp1/2np1q1p/2b1p3/2B1P3/2PP1N2/PP3PPP/RN1Q1RK1 w - - 0 9"
     },
     {
       "id": "double-check",
@@ -792,7 +835,8 @@
         "intermediate"
       ],
       "stepCount": 17,
-      "file": "/tutorial-ru/double-check.json"
+      "file": "/tutorial-ru/double-check.json",
+      "fen": "r1bqk2r/ppp2ppp/1bn2n2/3pP3/2BP4/5N2/PP3PPP/RNBQK2R w KQkq d6 0 8"
     },
     {
       "id": "sacrifice-mate",
@@ -810,7 +854,8 @@
         "advanced"
       ],
       "stepCount": 19,
-      "file": "/tutorial-ru/sacrifice-mate.json"
+      "file": "/tutorial-ru/sacrifice-mate.json",
+      "fen": "r1b1k2r/ppppqpp1/1bn4p/4P3/2BP4/5N2/PP3PPP/RN1QK2R w KQkq - 1 10"
     },
     {
       "id": "rook-endgame-tactics",
@@ -828,7 +873,8 @@
         "intermediate"
       ],
       "stepCount": 21,
-      "file": "/tutorial-ru/rook-endgame-tactics.json"
+      "file": "/tutorial-ru/rook-endgame-tactics.json",
+      "fen": "r1b2rk1/pppp1pp1/1bn2q1p/8/2BPP3/5N2/PP3PPP/RN1Q1RK1 w - - 2 10"
     },
     {
       "id": "pawn-tactics",
@@ -845,7 +891,8 @@
         "advanced"
       ],
       "stepCount": 18,
-      "file": "/tutorial-ru/pawn-tactics.json"
+      "file": "/tutorial-ru/pawn-tactics.json",
+      "fen": "r1bq1rk1/pp3ppp/2nbpn2/2p5/3Pp3/2PB1N2/PP3PPP/RNBQR1K1 w - - 0 9"
     },
     {
       "id": "hindering",
@@ -863,7 +910,8 @@
         "intermediate"
       ],
       "stepCount": 16,
-      "file": "/tutorial-ru/hindering.json"
+      "file": "/tutorial-ru/hindering.json",
+      "fen": "r1b1k2r/pppp1pp1/1bn2q1p/8/2BPP3/5N2/PP3PPP/RN1QK2R w KQkq - 0 9"
     }
   ]
 }

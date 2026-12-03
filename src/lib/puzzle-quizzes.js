@@ -34,6 +34,8 @@ const normalizeCatalogItem = (item) => ({
   moveCount: Number(item?.moveCount ?? 0),
   turn: item?.turn === "black" ? "black" : "white",
   file: normalizeFilePath(item?.file),
+  // Picture position for the list card (scripts/build-catalog-fens.mjs).
+  fen: typeof item?.fen === "string" && item.fen ? item.fen : null,
 });
 
 export const normalizeQuiz = (quiz) => {

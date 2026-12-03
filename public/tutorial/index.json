@@ -18,7 +18,8 @@
         "trap"
       ],
       "stepCount": 19,
-      "file": "/tutorial/french-defense-advance-milner-barry.json"
+      "file": "/tutorial/french-defense-advance-milner-barry.json",
+      "fen": "r3kbnr/pp1b1ppp/4p3/1B1pP3/3Q4/8/PP3PPP/RNB1K2R b KQkq - 0 10"
     },
     {
       "id": "ruy-lopez-classical",
@@ -31,7 +32,8 @@
       "summary": "Master the Ruy Lopez Classical, where White develops naturally and prepares to break through Black's solid but passive setup.",
       "tags": ["Ruy Lopez", "Classical", "White repertoire", "open"],
       "stepCount": 6,
-      "file": "/tutorial/ruy-lopez-classical.json"
+      "file": "/tutorial/ruy-lopez-classical.json",
+      "fen": "r1bqk1nr/pppp1ppp/2n5/1Bb1p3/4P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4"
     },
     {
       "id": "italian-game-giuoco-piano",
@@ -44,7 +46,8 @@
       "summary": "Learn the peaceful Italian Game where both sides develop harmoniously, but White seeks a small edge through central control.",
       "tags": ["Italian", "Giuoco Piano", "beginner", "open"],
       "stepCount": 11,
-      "file": "/tutorial/italian-game-giuoco-piano.json"
+      "file": "/tutorial/italian-game-giuoco-piano.json",
+      "fen": "r1bqk2r/pppp1ppp/2n2n2/2b5/2BPP3/5N2/PP3PPP/RNBQK2R b KQkq - 0 6"
     },
     {
       "id": "sicilian-defense-open",
@@ -57,7 +60,8 @@
       "summary": "Enter the dynamic world of the Sicilian, where Black fights for equality with pawn sacrifices and counterplay.",
       "tags": ["Sicilian", "Open", "aggressive", "semi-open"],
       "stepCount": 10,
-      "file": "/tutorial/sicilian-defense-open.json"
+      "file": "/tutorial/sicilian-defense-open.json",
+      "fen": "rnbqkb1r/1p2pppp/p2p1n2/8/3NP3/2N5/PPP2PPP/R1BQKB1R w KQkq - 0 6"
     },
     {
       "id": "queens-gambit-declined",
@@ -70,7 +74,8 @@
       "summary": "Learn the solid Queen's Gambit Declined, where Black declines the gambit and fights for equality through central control.",
       "tags": ["Queen's Gambit", "QGD", "positional", "closed"],
       "stepCount": 9,
-      "file": "/tutorial/queens-gambit-declined.json"
+      "file": "/tutorial/queens-gambit-declined.json",
+      "fen": "rnbqkb1r/ppp2ppp/5n2/3p2B1/3P4/2N5/PP2PPPP/R2QKBNR b KQkq - 1 5"
     },
     {
       "id": "kings-indian-defense",
@@ -83,7 +88,8 @@
       "summary": "Enter the dynamic King's Indian, where Black sacrifices pawn structure for piece activity and kingside attack.",
       "tags": ["King's Indian", "attack", "dynamic", "closed"],
       "stepCount": 14,
-      "file": "/tutorial/kings-indian-defense.json"
+      "file": "/tutorial/kings-indian-defense.json",
+      "fen": "r1bq1rk1/ppp2pbp/2np1np1/4p3/2PPP3/2N2N2/PP2BPPP/R1BQ1RK1 w - - 2 8"
     },
     {
       "id": "nimzo-indian-defense",
@@ -96,7 +102,8 @@
       "summary": "Learn the Nimzo-Indian, where Black pins and threatens to double White's pawns in exchange for quick development.",
       "tags": ["Nimzo-Indian", "strategic", "pin", "closed"],
       "stepCount": 12,
-      "file": "/tutorial/nimzo-indian-defense.json"
+      "file": "/tutorial/nimzo-indian-defense.json",
+      "fen": "rnbq1rk1/pp3ppp/4pn2/2pp4/1bPP4/2NBPN2/PP3PPP/R1BQK2R w KQ - 0 7"
     },
     {
       "id": "caro-kann-defense",
@@ -109,7 +116,8 @@
       "summary": "Learn the solid Caro-Kann, where Black safely develops and aims to draw White into a positional battle.",
       "tags": ["Caro-Kann", "solid", "beginner", "semi-open"],
       "stepCount": 9,
-      "file": "/tutorial/caro-kann-defense.json"
+      "file": "/tutorial/caro-kann-defense.json",
+      "fen": "rn1qkbnr/pp2pppp/2p5/3p4/3PP3/2N2Q2/PPP2PPP/R1B1KB1R b KQkq - 0 5"
     },
     {
       "id": "pirc-defense",
@@ -122,7 +130,8 @@
       "summary": "Learn the dynamic Pirc Defense, where Black allows White to build a center then attacks it with piece play.",
       "tags": ["Pirc", "hypermodern", "attack", "semi-open"],
       "stepCount": 10,
-      "file": "/tutorial/pirc-defense.json"
+      "file": "/tutorial/pirc-defense.json",
+      "fen": "rnbqk2r/pp2ppbp/2pp1np1/8/3PP3/2N1B3/PPPQ1PPP/R3KBNR w KQkq - 0 6"
     },
     {
       "id": "english-opening",
@@ -135,7 +144,8 @@
       "summary": "Learn the English Opening, where White avoids main line theory and plays for a positional edge.",
       "tags": ["English", "symmetrical", "positional", "flexible"],
       "stepCount": 8,
-      "file": "/tutorial/english-opening.json"
+      "file": "/tutorial/english-opening.json",
+      "fen": "rn1qkb1r/pb1ppppp/1p3n2/2p5/2P5/5NP1/PP1PPPBP/RNBQK2R w KQkq - 2 5"
     },
     {
       "id": "dutch-defense",
@@ -148,7 +158,8 @@
       "summary": "Learn the aggressive Dutch Defense, where Black fights for kingside space and attack.",
       "tags": ["Dutch", "Leningrad", "aggressive", "attack"],
       "stepCount": 12,
-      "file": "/tutorial/dutch-defense.json"
+      "file": "/tutorial/dutch-defense.json",
+      "fen": "rnbq1rk1/ppp1p1bp/3p1np1/5p2/2PP4/5NP1/PP2PPBP/RNBQ1RK1 w - - 0 7"
     },
     {
       "id": "scandinavian-defense",
@@ -161,7 +172,8 @@
       "summary": "Learn the aggressive Scandinavian where Black captures and holds the center, creating unique tactical opportunities.",
       "tags": ["Scandinavian", "tactical", "beginner", "semi-open"],
       "stepCount": 10,
-      "file": "/tutorial/scandinavian-defense.json"
+      "file": "/tutorial/scandinavian-defense.json",
+      "fen": "rn2kb1r/ppp1pppp/5n2/q7/3P2b1/2N2N2/PPP2PPP/R1BQKB1R w KQkq - 3 6"
     },
     {
       "id": "alekhine-defense",
@@ -174,7 +186,8 @@
       "summary": "Learn the aggressive Four Pawns Attack where White builds a large center then crashes through.",
       "tags": ["Alekhine", "Four Pawns", "attack", "hypermodern"],
       "stepCount": 17,
-      "file": "/tutorial/alekhine-defense.json"
+      "file": "/tutorial/alekhine-defense.json",
+      "fen": "r2qkb1r/ppp2ppp/1nn1p3/4P1B1/2PP2b1/2N2N2/PP4PP/R2QKB1R b KQkq - 1 9"
     },
     {
       "id": "modern-defense",
@@ -187,7 +200,8 @@
       "summary": "Learn the Modern Defense with the Pterodactyl, where Black creates an unusual pawn structure for dynamic play.",
       "tags": ["Modern", "Pterodactyl", "dynamic", "unusual"],
       "stepCount": 12,
-      "file": "/tutorial/modern-defense.json"
+      "file": "/tutorial/modern-defense.json",
+      "fen": "rn1qk1nr/2p1ppbp/pp1p2p1/6B1/P2PP1b1/2N2N2/1PP2PPP/R2QKB1R w KQkq - 2 7"
     },
     {
       "id": "benoni-defense",
@@ -200,7 +214,8 @@
       "summary": "Learn the Benoni, where Black gives up central space for queenside pawn play and piece activity.",
       "tags": ["Benoni", "attack", "dynamic", "closed"],
       "stepCount": 17,
-      "file": "/tutorial/benoni-defense.json"
+      "file": "/tutorial/benoni-defense.json",
+      "fen": "rnbq1rk1/pp3pbp/3p1np1/2pP2B1/8/2N1PN2/PP2BPPP/R2QK2R b KQ - 2 9"
     },
     {
       "id": "nimzowitsch-defense",
@@ -213,7 +228,8 @@
       "summary": "Learn the Nimzowitsch Defense, a hypermodern opening where Black puts a knight on the fourth rank early.",
       "tags": ["Nimzowitsch", "hypermodern", "unusual", "aggressive"],
       "stepCount": 12,
-      "file": "/tutorial/nimzowitsch-defense.json"
+      "file": "/tutorial/nimzowitsch-defense.json",
+      "fen": "r1bqkb1r/p1pn1ppp/2p1p3/3pP3/3P4/5N2/PPP2PPP/RNBQK2R w KQkq - 0 7"
     },
     {
       "id": "sicilian-najdorf",
@@ -226,7 +242,8 @@
       "summary": "Master the aggressive Najdorf, where Black creates a powerful kingside attack at the cost of pawn structure weaknesses.",
       "tags": ["Sicilian", "Najdorf", "attack", "aggressive", "club"],
       "stepCount": 22,
-      "file": "/tutorial/sicilian-najdorf.json"
+      "file": "/tutorial/sicilian-najdorf.json",
+      "fen": "rnbq1rk1/4bppp/p2ppn2/6B1/Pp2PP2/2N2N2/1PP1B1PP/R2QK2R w KQ - 0 11"
     },
     {
       "id": "sicilian-dragon",
@@ -239,7 +256,8 @@
       "summary": "Enter the Dragon, where Black builds a massive pawn storm on the kingside while White attacks on the queenside.",
       "tags": ["Sicilian", "Dragon", "Yugoslav", "attack", "club"],
       "stepCount": 20,
-      "file": "/tutorial/sicilian-dragon.json"
+      "file": "/tutorial/sicilian-dragon.json",
+      "fen": "rnbq1rk1/pp2ppb1/3p1np1/7p/3NP2P/2N1BP2/PPP3P1/R2QKB1R w KQ - 0 9"
     },
     {
       "id": "ruy-lopez-marshall",
@@ -252,7 +270,8 @@
       "summary": "Learn the Marshall Attack, a dangerous theoretical weapon where Black sacrifices a pawn for devastating counterplay.",
       "tags": ["Ruy Lopez", "Marshall", "sacrifice", "tactical", "club"],
       "stepCount": 24,
-      "file": "/tutorial/ruy-lopez-marshall.json"
+      "file": "/tutorial/ruy-lopez-marshall.json",
+      "fen": "r1b2rk1/2q1bppp/p2p1n2/np2p3/3PP3/5N1P/PPB2PP1/RNBQR1K1 w - - 1 13"
     },
     {
       "id": "ruy-lopez-berlin",
@@ -265,7 +284,8 @@
       "summary": "Master the solid Berlin Defense, where Black simplifies into an endgame with active piece play.",
       "tags": ["Ruy Lopez", "Berlin", "endgame", "solid", "club"],
       "stepCount": 18,
-      "file": "/tutorial/ruy-lopez-berlin.json"
+      "file": "/tutorial/ruy-lopez-berlin.json",
+      "fen": "r1b1kb1r/ppp1qppp/2pn4/4N3/3P4/8/PPP2PPP/RNBQR1K1 b kq - 0 8"
     },
     {
       "id": "kings-indian-four-pawns",
@@ -278,7 +298,8 @@
       "summary": "Play the aggressive Four Pawns Attack against the King's Indian, building a large center for a direct assault.",
       "tags": ["King's Indian", "Four Pawns", "attack", "aggressive"],
       "stepCount": 16,
-      "file": "/tutorial/kings-indian-four-pawns.json"
+      "file": "/tutorial/kings-indian-four-pawns.json",
+      "fen": "rnbq1rk1/pp3pbp/3ppnp1/2pPP3/2P2P2/2N2N2/PP4PP/R1BQKB1R b KQ - 0 8"
     },
     {
       "id": "queens-gambit-declined-slav",
@@ -291,7 +312,8 @@
       "summary": "Learn the solid Slav Defense, where Black declines the gambit and creates a firm pawn structure.",
       "tags": ["Queen's Gambit", "Slav", "solid", "structural", "closed"],
       "stepCount": 14,
-      "file": "/tutorial/queens-gambit-declined-slav.json"
+      "file": "/tutorial/queens-gambit-declined-slav.json",
+      "fen": "rn1qkb1r/pp3ppp/2p1pn2/5b2/P2P4/1pN1PN2/5PPP/R1BQKB1R w KQkq - 0 8"
     },
     {
       "id": "nimzo-indian-samisch",
@@ -304,7 +326,8 @@
       "summary": "Master the Sämisch where White allows the pin and accepts doubled pawns for central control.",
       "tags": ["Nimzo-Indian", "Sämisch", "doubles", "positional"],
       "stepCount": 14,
-      "file": "/tutorial/nimzo-indian-samisch.json"
+      "file": "/tutorial/nimzo-indian-samisch.json",
+      "fen": "rnbq1rk1/p2p1ppp/1p2pn2/2p5/2PP4/P1P1PN2/5PPP/R1BQKB1R w KQ - 0 8"
     },
     {
       "id": "grunfeld-exchange",
@@ -317,7 +340,8 @@
       "summary": "Enter the Grünfeld Exchange, where White challenges Black's center directly with pawns.",
       "tags": ["Grünfeld", "Exchange", "attack", "dynamic", "club"],
       "stepCount": 16,
-      "file": "/tutorial/grunfeld-exchange.json"
+      "file": "/tutorial/grunfeld-exchange.json",
+      "fen": "rnbq1rk1/pp2ppbp/6p1/2p5/3PP3/2P2N2/P3BPPP/R1BQK2R w KQ - 0 9"
     },
     {
       "id": "catalan-opening",
@@ -330,7 +354,8 @@
       "summary": "Learn the strategic Catalan, where White plays a reversed Benoni for a small but lasting advantage.",
       "tags": ["Catalan", "positional", "bishop", "club", "closed"],
       "stepCount": 18,
-      "file": "/tutorial/catalan-opening.json"
+      "file": "/tutorial/catalan-opening.json",
+      "fen": "rnbq1rk1/2p1bppp/4pn2/1p6/2pP4/5NP1/1PQ1PPBP/RNB2RK1 w - - 0 10"
     },
     {
       "id": "london-system",
@@ -343,7 +368,8 @@
       "summary": "Master the reliable London System, a flexible setup that avoids theory and plays solid chess.",
       "tags": ["London", "system", "solid", "beginner", "flexible"],
       "stepCount": 12,
-      "file": "/tutorial/london-system.json"
+      "file": "/tutorial/london-system.json",
+      "fen": "r1bqk2r/pp2bppp/2n1pn2/2pp4/3P1B2/2P1PN2/PP1N1PPP/R2QKB1R w KQkq - 2 7"
     },
     {
       "id": "queens-indian-defense",
@@ -356,7 +382,8 @@
       "summary": "Learn the Queen's Indian Defense, where Black fights White's central pawn with piece pressure.",
       "tags": ["Queen's Indian", "classical", "positional", "closed"],
       "stepCount": 14,
-      "file": "/tutorial/queens-indian-defense.json"
+      "file": "/tutorial/queens-indian-defense.json",
+      "fen": "rn1qkb1r/p1pp1ppp/bp2pn2/8/2PP4/PP3N2/4PPPP/RNBQKB1R b KQkq - 0 5"
     },
     {
       "id": "benko-gambit",
@@ -369,7 +396,8 @@
       "summary": "Explore the Benko Gambit, where Black sacrifices a pawn for queenside pressure and piece activity.",
       "tags": ["Benko", "gambit", "sacrifice", "attack"],
       "stepCount": 16,
-      "file": "/tutorial/benko-gambit.json"
+      "file": "/tutorial/benko-gambit.json",
+      "fen": "rn1qk2r/4ppbp/b2p1np1/2pP4/8/2N3P1/PP2PPBP/R1BQK1NR w KQkq - 2 9"
     },
     {
       "id": "discovered-attack",
@@ -382,7 +410,8 @@
       "summary": "Master the art of discovered attacks - one of the most powerful tactical weapons in chess.",
       "tags": ["tactics", "discovered attack", "intermediate"],
       "stepCount": 9,
-      "file": "/tutorial/discovered-attack.json"
+      "file": "/tutorial/discovered-attack.json",
+      "fen": "r1bqk1nr/pppp1ppp/2n5/2b5/2BNP3/8/PPP2PPP/RNBQK2R b KQkq - 0 5"
     },
     {
       "id": "double-attack",
@@ -395,7 +424,8 @@
       "summary": "Learn to attack two objectives at once - a fundamental tactical pattern that wins material.",
       "tags": ["tactics", "double attack", "fork", "beginner"],
       "stepCount": 10,
-      "file": "/tutorial/double-attack.json"
+      "file": "/tutorial/double-attack.json",
+      "fen": "r1b1kb1r/ppp1qNpp/2n2n2/3pp3/2B1P3/8/PPPP1PPP/RNBQK2R w KQkq - 1 6"
     },
     {
       "id": "pin-tactics",
@@ -408,7 +438,8 @@
       "summary": "Master the art of pinning - immobilize enemy pieces and win material.",
       "tags": ["tactics", "pin", "skewer", "intermediate"],
       "stepCount": 11,
-      "file": "/tutorial/pin-tactics.json"
+      "file": "/tutorial/pin-tactics.json",
+      "fen": "r1bqk2r/pppp1pp1/2n2B1p/2b1p3/2B1P3/3P1N2/PPP2PPP/RN1QK2R b KQkq - 0 6"
     },
     {
       "id": "back-rank-mate",
@@ -421,7 +452,8 @@
       "summary": "The most common checkmate pattern - trap the enemy king on the back rank.",
       "tags": ["tactics", "checkmate", "back rank", "beginner"],
       "stepCount": 17,
-      "file": "/tutorial/back-rank-mate.json"
+      "file": "/tutorial/back-rank-mate.json",
+      "fen": "r1bqk2r/ppppbppp/2n2n2/4Q3/4P3/2N5/PPP2PPP/R1B1KBNR w KQkq - 5 6"
     },
     {
       "id": "deflection",
@@ -434,7 +466,8 @@
       "summary": "Learn to lure enemy pieces away from their critical squares.",
       "tags": ["tactics", "deflection", "decoy", "intermediate"],
       "stepCount": 19,
-      "file": "/tutorial/deflection.json"
+      "file": "/tutorial/deflection.json",
+      "fen": "r1b1k2r/ppp2ppp/1bn2n2/q3P3/3P4/2N2N2/PP3PPP/R1BQK2R w KQkq - 2 10"
     },
     {
       "id": "removing-guard",
@@ -447,7 +480,8 @@
       "summary": "Learn to remove the defender and capture protected pieces.",
       "tags": ["tactics", "removal", "defender", "intermediate"],
       "stepCount": 16,
-      "file": "/tutorial/removing-guard.json"
+      "file": "/tutorial/removing-guard.json",
+      "fen": "r1bq1rk1/ppp1bppp/2n2n2/3P2N1/2B1p3/3P4/PPP1QPPP/RNB1K2R w KQ - 1 8"
     },
     {
       "id": "zwischenzug",
@@ -460,7 +494,8 @@
       "summary": "Master the powerful Zwischenzug - inserting a threat before the expected recapture.",
       "tags": ["tactics", "zwischenzug", "intermediate move", "advanced"],
       "stepCount": 15,
-      "file": "/tutorial/zwischenzug.json"
+      "file": "/tutorial/zwischenzug.json",
+      "fen": "r2qk2r/ppp2ppp/2n1bn2/2bp2N1/2BPP3/8/PP3PPP/RNBQK2R w KQkq - 1 8"
     },
     {
       "id": "desperado",
@@ -473,7 +508,8 @@
       "summary": "Learn to sacrifice by moving as if you're already lost - but winning.",
       "tags": ["tactics", "desperado", "sacrifice", "intermediate"],
       "stepCount": 16,
-      "file": "/tutorial/desperado.json"
+      "file": "/tutorial/desperado.json",
+      "fen": "r1bqk2r/ppp2ppp/1bn2P2/8/2pP4/5N2/PP3PPP/RNBQK2R w KQkq - 0 9"
     },
     {
       "id": "overloading",
@@ -486,7 +522,8 @@
       "summary": "Make your opponent's piece do too much - then exploit it.",
       "tags": ["tactics", "overloading", "intermediate"],
       "stepCount": 17,
-      "file": "/tutorial/overloading.json"
+      "file": "/tutorial/overloading.json",
+      "fen": "r1bqk2r/ppp2ppp/1bnP1n2/8/2BP4/5N2/PP3PPP/RNBQK2R b KQkq - 0 8"
     },
     {
       "id": "attraction",
@@ -499,7 +536,8 @@
       "summary": "Lure enemy pieces to squares where they can be trapped or attacked.",
       "tags": ["tactics", "attraction", "trapping", "intermediate"],
       "stepCount": 18,
-      "file": "/tutorial/attraction.json"
+      "file": "/tutorial/attraction.json",
+      "fen": "r1bqk2r/pppp1ppp/1bn5/3PP3/2B3n1/5N2/PP3PPP/RNBQK2R b KQkq - 0 8"
     },
     {
       "id": "x-ray-attack",
@@ -512,7 +550,8 @@
       "summary": "Attack through pieces - the hidden X-Ray attack.",
       "tags": ["tactics", "x-ray", "advanced"],
       "stepCount": 15,
-      "file": "/tutorial/x-ray-attack.json"
+      "file": "/tutorial/x-ray-attack.json",
+      "fen": "r1bqk2r/pppp1pp1/1bn2B1p/8/2BPP3/5N2/PP3PPP/RN1QK2R b KQkq - 0 8"
     },
     {
       "id": "interference",
@@ -525,7 +564,8 @@
       "summary": "Break the connection between enemy pieces with interference.",
       "tags": ["tactics", "interference", "advanced"],
       "stepCount": 18,
-      "file": "/tutorial/interference.json"
+      "file": "/tutorial/interference.json",
+      "fen": "r1bq1rk1/ppp2ppp/1bn2n2/3pP3/2BP4/2N2N2/PP3PPP/R1BQK2R w KQ - 2 9"
     },
     {
       "id": "clearance",
@@ -538,7 +578,8 @@
       "summary": "Clear the path for your pieces to attack.",
       "tags": ["tactics", "clearance", "intermediate"],
       "stepCount": 17,
-      "file": "/tutorial/clearance.json"
+      "file": "/tutorial/clearance.json",
+      "fen": "r1b1k2r/pppp1pp1/1bn2q1p/4P3/2BP4/5N2/PP3PPP/RN1QK2R b KQkq - 0 9"
     },
     {
       "id": "trapped-piece",
@@ -551,7 +592,8 @@
       "summary": "Learn to trap opponent's pieces and win material.",
       "tags": ["tactics", "trapping", "beginner"],
       "stepCount": 18,
-      "file": "/tutorial/trapped-piece.json"
+      "file": "/tutorial/trapped-piece.json",
+      "fen": "r1bqk2r/pppp1ppp/1bn5/3PP3/2B3n1/5N2/PP3PPP/RNBQK2R b KQkq - 0 8"
     },
     {
       "id": "pawn-break-tactics",
@@ -564,7 +606,8 @@
       "summary": "Use pawn breaks to open lines and create tactical opportunities.",
       "tags": ["tactics", "pawn break", "intermediate"],
       "stepCount": 16,
-      "file": "/tutorial/pawn-break-tactics.json"
+      "file": "/tutorial/pawn-break-tactics.json",
+      "fen": "r1b2rk1/ppp2pp1/2np1q1p/2b1p3/2B1P3/2PP1N2/PP3PPP/RN1Q1RK1 w - - 0 9"
     },
     {
       "id": "double-check",
@@ -577,7 +620,8 @@
       "summary": "The most powerful check - delivering check from two directions at once.",
       "tags": ["tactics", "double check", "intermediate"],
       "stepCount": 17,
-      "file": "/tutorial/double-check.json"
+      "file": "/tutorial/double-check.json",
+      "fen": "r1bqk2r/ppp2ppp/1bn2n2/3pP3/2BP4/5N2/PP3PPP/RNBQK2R w KQkq d6 0 8"
     },
     {
       "id": "sacrifice-mate",
@@ -590,7 +634,8 @@
       "summary": "Give up material to deliver checkmate - the GM specialty.",
       "tags": ["tactics", "sacrifice", "checkmate", "advanced"],
       "stepCount": 19,
-      "file": "/tutorial/sacrifice-mate.json"
+      "file": "/tutorial/sacrifice-mate.json",
+      "fen": "r1b1k2r/ppppqpp1/1bn4p/4P3/2BP4/5N2/PP3PPP/RN1QK2R w KQkq - 1 10"
     },
     {
       "id": "rook-endgame-tactics",
@@ -603,7 +648,8 @@
       "summary": "Essential rook endgame tactical patterns every player must know.",
       "tags": ["tactics", "rook", "endgame", "intermediate"],
       "stepCount": 21,
-      "file": "/tutorial/rook-endgame-tactics.json"
+      "file": "/tutorial/rook-endgame-tactics.json",
+      "fen": "r1b2rk1/pppp1pp1/1bn2q1p/8/2BPP3/5N2/PP3PPP/RN1Q1RK1 w - - 2 10"
     },
     {
       "id": "pawn-tactics",
@@ -616,7 +662,8 @@
       "summary": "Master pawn tactics: promotion, breakthroughs, and underpromotion.",
       "tags": ["tactics", "pawn", "advanced"],
       "stepCount": 18,
-      "file": "/tutorial/pawn-tactics.json"
+      "file": "/tutorial/pawn-tactics.json",
+      "fen": "r1bq1rk1/pp3ppp/2nbpn2/2p5/3Pp3/2PB1N2/PP3PPP/RNBQR1K1 w - - 0 9"
     },
     {
       "id": "hindering",
@@ -629,7 +676,8 @@
       "summary": "Stop your opponent from castling or developing.",
       "tags": ["tactics", "hindering", "development", "intermediate"],
       "stepCount": 16,
-      "file": "/tutorial/hindering.json"
+      "file": "/tutorial/hindering.json",
+      "fen": "r1b1k2r/pppp1pp1/1bn2q1p/8/2BPP3/5N2/PP3PPP/RN1QK2R w KQkq - 0 9"
     }
   ]
 }
