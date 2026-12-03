@@ -9,12 +9,10 @@ import {
 import { useMemo, useRef, useState, useEffect, useCallback } from "react";
 import { Chessboard } from "react-chessboard";
 
-import { Dropdown } from "./control-bar";
+import useI18n from "@/hooks/use-i18n";
+import { getLegalMovesForSquare } from "@/lib/chess-helpers";
 
-const PLAYER_COLOR_OPTIONS = [
-  { value: "white", label: "White", icon: Crown },
-  { value: "black", label: "Black", icon: CircleUser },
-];
+import { Dropdown } from "./control-bar";
 
 // ── piece value map for captured material calculation ──
 const PIECE_VALUES = { p: 1, n: 3, b: 3, r: 5, q: 9 };
@@ -110,11 +108,11 @@ const getCapturedPieces = (game) => {
 };
 
 // ── Captured piece row — defined outside BoardPanel to avoid React warnings ──
-const CapturedRow = ({ totalPts, adv }) => (
+const CapturedRow = ({ totalPts, adv, ptsLabel }) => (
   <div className="flex items-center gap-1.5 min-h-5.5">
     {totalPts > 0 && (
       <span className="text-xs font-medium text-foreground tabular-nums">
-        {totalPts} pts
+        {totalPts} {ptsLabel}
       </span>
     )}
     {adv > 0 && (
@@ -145,6 +143,7 @@ const BoardPanel = ({
   premove = null,
   onCancelPremove = null,
 }) => {
+  const { t } = useI18n();
   const containerReference = useRef(null);
   const [boardWidth, setBoardWidth] = useState(400);
   const [selectedSquare, setSelectedSquare] = useState(null);
@@ -190,15 +189,17 @@ const BoardPanel = ({
   // ── Game status message ──
   const gameStatus = useMemo(() => {
     if (isCheckmate) {
-      return { text: "Checkmate!", icon: Trophy, type: "checkmate" };
+      return { text: t("board.checkmate"), icon: Trophy, type: "checkmate" };
     }
     if (isStalemate) {
-      return { text: "Stalemate", icon: Handshake, type: "draw" };
+      return { text: t("board.stalemate"), icon: Handshake, type: "draw" };
     }
-    if (isDraw) return { text: "Draw", icon: Handshake, type: "draw" };
-    if (inCheck) return { text: "Check!", icon: AlertTriangle, type: "check" };
+    if (isDraw) return { text: t("board.draw"), icon: Handshake, type: "draw" };
+    if (inCheck) {
+      return { text: t("board.check"), icon: AlertTriangle, type: "check" };
+    }
     return null;
-  }, [inCheck, isCheckmate, isStalemate, isDraw]);
+  }, [inCheck, isCheckmate, isStalemate, isDraw, t]);
 
   // ── Captured pieces ──
   const { capturedPts, advantage } = useMemo(
@@ -225,27 +226,36 @@ const BoardPanel = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fen, inCheck, turn]); // fen is sufficient — game is mutable object
 
-  // ── Compute legal moves for a square ──
+  // ── Clear selection & move dots whenever board position changes ──
+  useEffect(() => {
+    setSelectedSquare(null);
+    setOptionSquares({});
+  }, [fen]);
+
+  // ── Compute legal moves strictly for the piece on `square` ──
   const getMoveOptions = useCallback(
     (square) => {
       if (isReviewMode) return false;
-      const moves = game.moves({ square, verbose: true });
+      const moves = getLegalMovesForSquare(game, square);
       if (moves.length === 0) {
         setOptionSquares({});
         setSelectedSquare(null);
         return false;
       }
 
+      const selectedPiece = game.get(square);
       const newSquares = {};
       // highlight selected square
       newSquares[square] = { background: "rgba(255, 255, 0, 0.4)" };
       moves.forEach((move) => {
+        const targetPiece = game.get(move.to);
+        const isCapture =
+          (targetPiece && targetPiece.color !== selectedPiece?.color) ||
+          move.flags?.includes("e"); // en passant capture
         newSquares[move.to] = {
-          background:
-            game.get(move.to) &&
-            game.get(move.to).color !== game.get(square)?.color
-              ? "radial-gradient(circle, rgba(0,0,0,.1) 85%, transparent 85%)"
-              : "radial-gradient(circle, rgba(0,0,0,.2) 25%, transparent 25%)",
+          background: isCapture
+            ? "radial-gradient(circle, rgba(0,0,0,.1) 85%, transparent 85%)"
+            : "radial-gradient(circle, rgba(0,0,0,.2) 25%, transparent 25%)",
           borderRadius: "50%",
         };
       });
@@ -317,13 +327,12 @@ const BoardPanel = ({
     }
   };
 
-  // ── Handle piece drag begin ──
-  /**
-   *
-   */
-  const onPieceDrag = ({ sourceSquare }) => {
+  // ── Handle piece drag begin (react-chessboard v5 passes { square, piece }) ──
+  const onPieceDrag = ({ square, sourceSquare }) => {
     if (isReviewMode) return;
-    getMoveOptions(sourceSquare);
+    const fromSquare = square || sourceSquare;
+    if (!fromSquare) return;
+    getMoveOptions(fromSquare);
   };
 
   // ── Handle drop ──
@@ -435,7 +444,7 @@ const BoardPanel = ({
           {gameStatus.text}
           {isCheckmate && (
             <span className="text-xs opacity-70 ml-1">
-              {turn === "w" ? "Black" : "White"} wins
+              {turn === "w" ? t("common.blackWins") : t("common.whiteWins")}
             </span>
           )}
         </div>
@@ -447,14 +456,18 @@ const BoardPanel = ({
         style={{ maxWidth: boardWidth }}
       >
         <Dropdown
-          label="Play as"
+          label={t("board.playAs")}
           icon={playerColor === "white" ? Crown : CircleUser}
-          options={PLAYER_COLOR_OPTIONS}
+          options={[
+            { value: "white", label: t("common.white"), icon: Crown },
+            { value: "black", label: t("common.black"), icon: CircleUser },
+          ]}
           value={playerColor}
           onChange={onPlayerColorChange}
           disabled={isGameInProgress}
         />
         <CapturedRow
+          ptsLabel={t("common.pts")}
           totalPts={
             boardOrientation === "white" ? capturedPts.w : capturedPts.b
           }
@@ -477,7 +490,9 @@ const BoardPanel = ({
             }`}
           />
           <span className="text-xs text-muted-foreground">
-            {boardOrientation === "white" ? "Black" : "White"}
+            {boardOrientation === "white"
+              ? t("common.black")
+              : t("common.white")}
           </span>
         </div>
       </div>
@@ -492,7 +507,7 @@ const BoardPanel = ({
           <div className="absolute inset-0 z-10 flex items-center justify-center bg-black/10 pointer-events-none">
             <div className="bg-card/90 border border-border rounded-full px-3 py-1.5 flex items-center gap-2 shadow-lg text-xs text-primary">
               <span className="animate-spin inline-block">⚙</span>
-              AI thinking…
+              {t("board.aiThinking")}
             </div>
           </div>
         )}
@@ -501,7 +516,7 @@ const BoardPanel = ({
           <div className="absolute top-2 left-1/2 -translate-x-1/2 z-20 pointer-events-none">
             <div className="bg-amber-500/90 text-black text-[11px] font-bold px-2.5 py-1 rounded-full flex items-center gap-1.5 shadow-md">
               <Eye className="h-3 w-3" />
-              Review Mode
+              {t("board.reviewMode")}
             </div>
           </div>
         )}
@@ -511,10 +526,10 @@ const BoardPanel = ({
             <button
               onClick={onCancelPremove}
               className="bg-teal-500/90 text-white text-[11px] font-bold px-2.5 py-1 rounded-full flex items-center gap-1.5 shadow-md hover:bg-teal-600/90 transition-colors"
-              title="Click to cancel premove"
+              title={t("board.cancelPremove")}
             >
               <span className="animate-pulse">⚡</span>
-              Premove queued — click to cancel
+              {t("board.premoveQueued")}
             </button>
           </div>
         )}
@@ -526,10 +541,6 @@ const BoardPanel = ({
               onDrop(sourceSquare, targetSquare, piece),
             onSquareClick:
               isAIThinking || isReviewMode ? () => {} : onSquareClick,
-            onPieceClick:
-              isAIThinking || isReviewMode
-                ? () => {}
-                : ({ square }) => onSquareClick({ square }),
             onSquareRightClick,
             onPieceDrag,
             boardOrientation,
@@ -555,6 +566,7 @@ const BoardPanel = ({
         style={{ maxWidth: boardWidth }}
       >
         <CapturedRow
+          ptsLabel={t("common.pts")}
           totalPts={
             boardOrientation === "white" ? capturedPts.b : capturedPts.w
           }
@@ -577,7 +589,9 @@ const BoardPanel = ({
             }`}
           />
           <span className="text-xs text-muted-foreground">
-            {boardOrientation === "white" ? "White" : "Black"}
+            {boardOrientation === "white"
+              ? t("common.white")
+              : t("common.black")}
           </span>
         </div>
       </div>

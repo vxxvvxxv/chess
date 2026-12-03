@@ -1,5 +1,7 @@
 import { Chess } from "chess.js";
 
+import { getLanguage } from "@/lib/i18n";
+
 // ── PV: UCI moves → SAN list ──────────────────────────────────────────────────
 export const pvToSan = (fen, pvUci) => {
   try {
@@ -22,15 +24,30 @@ export const pvToSan = (fen, pvUci) => {
 
 // ── Format evaluation score ───────────────────────────────────────────────────
 export const fmtScore = (scoreCp, isMate, mateIn, isWhiteToMove) => {
+  const isRu = getLanguage() === "ru";
   if (isMate) {
     const wWins = mateIn > 0 === isWhiteToMove;
-    return `Mate in ${Math.abs(mateIn)} — ${wWins ? "White" : "Black"} wins`;
+    return isRu
+      ? `Мат в ${Math.abs(mateIn)} — ${wWins ? "выигрывают белые" : "выигрывают чёрные"}`
+      : `Mate in ${Math.abs(mateIn)} — ${wWins ? "White" : "Black"} wins`;
   }
   if (scoreCp === null) return "—";
   const score = scoreCp / 100;
   const wScore = isWhiteToMove ? score : -score;
   const raw = wScore > 0 ? `+${wScore.toFixed(2)}` : wScore.toFixed(2);
   const abs = Math.abs(wScore);
+  if (isRu) {
+    const who = wScore >= 0 ? "у белых" : "у чёрных";
+    const desc =
+      abs < 0.25
+        ? "равная позиция"
+        : abs < 0.75
+          ? `небольшой перевес ${who}`
+          : abs < 2.0
+            ? `перевес ${who}`
+            : `большой перевес ${who}`;
+    return `${raw} (${desc})`;
+  }
   const who = wScore >= 0 ? "White" : "Black";
   const desc =
     abs < 0.25
@@ -40,17 +57,22 @@ export const fmtScore = (scoreCp, isMate, mateIn, isWhiteToMove) => {
         : abs < 2.0
           ? `${who} is better`
           : `${who} is clearly better`;
-  return `${raw}  (${desc})`;
+  return `${raw} (${desc})`;
 };
 
 // ── Build multi-line analysis message ────────────────────────────────────────
 export const buildAnalysisMessage = (result, fen) => {
+  const isRu = getLanguage() === "ru";
   const { lines, scoreCp, isMate, mateIn } = result;
   const isWhite = new Chess(fen).turn() === "w";
   const scoreString = fmtScore(scoreCp, isMate, mateIn, isWhite);
-  let out = `🔍 Position Analysis\n\nEvaluation: ${scoreString}\n`;
+  let out = isRu
+    ? `🔍 Анализ позиции\n\nОценка: ${scoreString}\n`
+    : `🔍 Position Analysis\n\nEvaluation: ${scoreString}\n`;
   if (lines.length > 0) {
-    out += `\nTop line${lines.length > 1 ? "s" : ""}:\n`;
+    out += isRu
+      ? `\nЛучшие линии:\n`
+      : `\nTop line${lines.length > 1 ? "s" : ""}:\n`;
     const nums = ["①", "②", "③"];
     lines.slice(0, 3).forEach((l, index) => {
       const san = pvToSan(fen, l.pv);
@@ -74,52 +96,77 @@ export const HINT_MESSAGES = [
   "One precisely-placed move changes the dynamic significantly here.",
   "Look for moves that create more than one threat simultaneously.",
   "Ask yourself: which piece is the least active? It might need to move.",
-  "There's a resource in this position that strong players would spot quickly.",
-  "Think about what your opponent fears most — then do that.",
   "Scan all forcing moves first: checks, captures, threats.",
   "Consider improving your worst-placed piece to its ideal square.",
   "A tempo-gaining move exists here. Can you find it?",
-  "Look for a move that restricts your opponent's options.",
-  "There's an underutilized piece waiting for its moment.",
-  "Strong players always ask: what does the position demand? Find that move.",
-  "A quiet move might be the most powerful option here — not everything is forcing.",
-  "Before moving, check all your opponent's threats and find the most efficient response.",
+];
+
+const HINT_MESSAGES_RU = [
+  "В позиции есть более сильный ход — посмотрите внимательнее!",
+  "Подумайте об активности ваших фигур: одна из них может занять гораздо лучшее поле.",
+  "Один точный ход серьёзно улучшит динамику вашей позиции.",
+  "Ищите ход, который создаёт сразу две угрозы сопернику.",
+  "Спросите себя: какая ваша фигура сейчас самая пассивная?",
+  "Сначала проверьте форсированные ходы: шахи, взятия и нападения.",
+  "Попробуйте перевести наименее активную фигуру на ключевое поле.",
+  "Здесь есть ход с выигрышем темпа — найдите его!",
 ];
 
 export const HINT_PIECE_CONTEXTS = {
   p: [
     "A pawn push could open lines or gain space.",
     "Pawn moves often open diagonals for your pieces.",
-    "That pawn has a purpose—find where it wants to go.",
   ],
   n: [
     "Your knight may have an outpost waiting for it.",
     "Knights love central squares — look for a strong jump.",
-    "An active knight can dominate a position.",
   ],
   b: [
     "A bishop diagonal may be more powerful than it looks.",
-    "Long diagonals are a bishop's best friend.",
     "Your bishop wants to be active on an open diagonal.",
   ],
   r: [
     "Rooks belong on open files or the seventh rank.",
-    "Consider how your rook can become more active.",
-    "A rook on an open file creates lasting pressure.",
+    "An active rook on an open file creates lasting pressure.",
   ],
   q: [
-    "Your queen has a lot of potential energy here — unleash it.",
     "Look for where your queen creates multiple threats.",
     "Queen moves often combine attack with defence.",
   ],
   k: [
     "King safety matters — consider your king's position.",
-    "A king move here could activate a 'rook behind' or escape a pin.",
     "In the endgame, your king is a powerful fighting piece.",
   ],
 };
 
-const PIECE_NAMES = {
+const HINT_PIECE_CONTEXTS_RU = {
+  p: [
+    "Продвижение пешки поможет вскрыть линии или захватить пространство.",
+    "Ход пешкой часто открывает диагонали для ваших фигур.",
+  ],
+  n: [
+    "Для коня есть сильный форпост — посмотрите на центральные поля.",
+    "Конь наиболее силён в центре доски.",
+  ],
+  b: [
+    "У слона открывается сильная диагональ — используйте её.",
+    "Активизируйте слона, чтобы он давил на слабости соперника.",
+  ],
+  r: [
+    "Ладьи любят открытые вертикали и 7-ю (2-ю) горизонталь.",
+    "Перевод ладьи на открытую линию создаст серьёзное давление.",
+  ],
+  q: [
+    "Поищите поле для ферзя, откуда он создаст двойную угрозу.",
+    "Ферзь может одновременно усилить атаку и защитить слабость.",
+  ],
+  k: [
+    "Подумайте о безопасности короля или уходе от связки/шаха.",
+    "В эндшпиле король становится активной боевой фигурой.",
+  ],
+};
+
+const PIECE_NAMES_EN = {
   p: "Pawn",
   n: "Knight",
   b: "Bishop",
@@ -128,26 +175,40 @@ const PIECE_NAMES = {
   k: "King",
 };
 
-const TACTICAL_TAGS = [
+const PIECE_NAMES_RU = {
+  p: "пешку",
+  n: "коня",
+  b: "слона",
+  r: "ладью",
+  q: "ферзя",
+  k: "короля",
+};
+
+const TACTICAL_TAGS_EN = [
   "Controls key square",
   "Activates a piece",
-  "Creates multiple threats",
-  "Improves piece harmony",
+  "Creates threats",
+  "Improves harmony",
   "Gains space",
-  "Prepares a passed pawn",
-  "Threatens material",
-  "Removes a defender",
-  "Creates a pin",
-  "Forks two pieces",
   "Opens a file",
   "Strengthens king safety",
-  "Deflects a key defender",
-  "Centralises the knight",
   "Seizes the initiative",
+];
+
+const TACTICAL_TAGS_RU = [
+  "Контроль ключевого поля",
+  "Активизация фигуры",
+  "Создание угроз",
+  "Улучшение взаимодействия",
+  "Захват пространства",
+  "Вскрытие линии",
+  "Безопасность короля",
+  "Захват инициативы",
 ];
 
 // ── Build best-move card ──────────────────────────────────────────────────────
 export const buildBestMoveCard = (result, fen, messageSeed = 0) => {
+  const isRu = getLanguage() === "ru";
   const { bestMove, scoreCp, isMate, mateIn, pv } = result;
   if (!bestMove) return null;
   const isWhite = new Chess(fen).turn() === "w";
@@ -162,7 +223,8 @@ export const buildBestMoveCard = (result, fen, messageSeed = 0) => {
         : -scoreCp / 100
       : null;
   const evalString = fmtScore(scoreCp, isMate, mateIn, isWhite);
-  const tacticalTag = TACTICAL_TAGS[messageSeed % TACTICAL_TAGS.length];
+  const tags = isRu ? TACTICAL_TAGS_RU : TACTICAL_TAGS_EN;
+  const tacticalTag = tags[messageSeed % tags.length];
 
   return {
     type: "best-move-card",
@@ -176,6 +238,7 @@ export const buildBestMoveCard = (result, fen, messageSeed = 0) => {
 
 // ── Build hint card (vague, no exact move revealed) ───────────────────────────
 export const buildHintCard = (result, fen, messageSeed = 0) => {
+  const isRu = getLanguage() === "ru";
   const { bestMove, scoreCp, isMate, mateIn } = result;
   const isWhite = new Chess(fen).turn() === "w";
   const evalString = fmtScore(scoreCp, isMate, mateIn, isWhite);
@@ -203,7 +266,8 @@ export const buildHintCard = (result, fen, messageSeed = 0) => {
       if (mv) {
         pieceType = mv.piece;
         fromSquare = mv.from;
-        const contextArray = HINT_PIECE_CONTEXTS[mv.piece] || [];
+        const map = isRu ? HINT_PIECE_CONTEXTS_RU : HINT_PIECE_CONTEXTS;
+        const contextArray = map[mv.piece] || [];
         pieceContext = contextArray[messageSeed % contextArray.length] || "";
       }
     } catch {
@@ -211,12 +275,14 @@ export const buildHintCard = (result, fen, messageSeed = 0) => {
     }
   }
 
-  const generalMessage = HINT_MESSAGES[messageSeed % HINT_MESSAGES.length];
+  const messages = isRu ? HINT_MESSAGES_RU : HINT_MESSAGES;
+  const generalMessage = messages[messageSeed % messages.length];
+  const pieceNames = isRu ? PIECE_NAMES_RU : PIECE_NAMES_EN;
 
   return {
     type: "hint-card",
     pieceType,
-    pieceName: pieceType ? PIECE_NAMES[pieceType] : null,
+    pieceName: pieceType ? pieceNames[pieceType] : null,
     fromSquare,
     pieceContext,
     generalMsg: generalMessage,
@@ -227,13 +293,32 @@ export const buildHintCard = (result, fen, messageSeed = 0) => {
 
 // ── Build live analysis message (after each move) ─────────────────────────────
 export const buildLiveAnalysisMessage = (result, fen, lastMoveSan) => {
+  const isRu = getLanguage() === "ru";
   const { scoreCp, isMate, mateIn, pv } = result;
   const isWhite = new Chess(fen).turn() === "w";
   const scoreString = fmtScore(scoreCp, isMate, mateIn, isWhite);
   const pvSan = pvToSan(fen, (pv || []).slice(0, 4));
-  let out = `⚙ After ${lastMoveSan}\n\nEvaluation: ${scoreString}`;
-  if (pvSan.length > 0) out += `\nBest continuation: ${pvSan.join(" ")}`;
+  let out = isRu
+    ? `⚙ После хода ${lastMoveSan}\n\nОценка: ${scoreString}`
+    : `⚙ After ${lastMoveSan}\n\nEvaluation: ${scoreString}`;
+  if (pvSan.length > 0) {
+    out += isRu
+      ? `\nЛучшее продолжение: ${pvSan.join(" ")}`
+      : `\nBest continuation: ${pvSan.join(" ")}`;
+  }
   return out;
+};
+
+// ── Compute legal target squares strictly for one piece on a square ──────────
+export const getLegalMovesForSquare = (game, square) => {
+  if (!game || typeof square !== "string" || !/^[a-h][1-8]$/.test(square)) {
+    return [];
+  }
+  const piece = game.get(square);
+  if (!piece || piece.color !== game.turn()) {
+    return [];
+  }
+  return game.moves({ square, verbose: true });
 };
 
 // ── Migrate old move history format (string[]) to new ({ san, fen, from, to }[]) ──
