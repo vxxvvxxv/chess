@@ -1,0 +1,12 @@
+{
+  "kind": "quiz",
+  "id": "m05",
+  "title": "Вилка на ферзя и слона",
+  "fen": "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQK2R w KQkq - 0 7",
+  "solution": [
+    "Nxe5"
+  ],
+  "theme": "fork",
+  "difficulty": "medium",
+  "description": "Ход белых — конь ставит вилку на ферзя и слона!"
+}

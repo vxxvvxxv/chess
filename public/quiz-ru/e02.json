@@ -1,0 +1,12 @@
+{
+  "kind": "quiz",
+  "id": "e02",
+  "title": "Детский мат",
+  "fen": "r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4",
+  "solution": [
+    "h5f7"
+  ],
+  "theme": "checkmate",
+  "difficulty": "easy",
+  "description": "Ход белых — поставьте детский мат в один ход."
+}

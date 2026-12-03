@@ -1,0 +1,12 @@
+{
+  "kind": "quiz",
+  "id": "m07",
+  "title": "Комбинация по последней горизонтали",
+  "fen": "r1b2r1k/ppp2ppp/2n5/3q4/8/3B1N2/PPP2PPP/R2QR1K1 w - - 0 14",
+  "solution": [
+    "e1e8"
+  ],
+  "theme": "back-rank",
+  "difficulty": "medium",
+  "description": "Ход белых — используйте слабость последней горизонтали."
+}

@@ -1,0 +1,178 @@
+{
+  "id": "pawn-tactics",
+  "kind": "tutorial",
+  "slug": "pawn-tactics",
+  "title": "Тактика: сложная пешечная игра",
+  "eco": "",
+  "category": "tactics",
+  "side": "white",
+  "difficulty": "advanced",
+  "summary": "Освойте пешечную тактику: превращение, прорывы и превращение в слабую фигуру.",
+  "description": "Пешки — душа шахмат. Сложная пешечная тактика включает превращение, прорывы, пешечные штурмы и даже недопревращение (превращение не в ферзя). Эти приёмы гроссмейстерского уровня способны превратить спокойную позицию в решающий перевес.",
+  "line": "1.d4 d5 2.Nf3 Nf6 3.e3 c5 4.c3 Nc6",
+  "objectives": [
+    "Изучить сложные приёмы пешечной тактики",
+    "Понимать возможности превращения пешки",
+    "Освоить пешечные прорывы",
+    "Знать, когда выгоднее превращение в слабую фигуру"
+  ],
+  "plans": [
+    "Создавайте связанные проходные пешки",
+    "Используйте пешки для ограничения вражеских фигур",
+    "Ведите проходные пешки к полю превращения"
+  ],
+  "commonMistakes": [
+    "Не недооценивайте пешки в тактических позициях",
+    "Помните: пешка на 7-й горизонтали обладает огромной силой",
+    "Пешечные прорывы могут иметь сокрушительный эффект"
+  ],
+  "completionTitle": "Мастерство пешечной тактики",
+  "completionSummary": "Вы изучили продвинутые концепции пешечной тактики.",
+  "defaultOrientation": "white",
+  "steps": [
+    {
+      "actor": "player",
+      "san": "d4",
+      "title": "Захват центра",
+      "instruction": "Сыграйте d4.",
+      "hint": "Продвиньте пешку d на два поля.",
+      "arrows": [{ "from": "d2", "to": "d4", "color": "#38bdf8" }],
+      "focusSquares": ["d4"]
+    },
+    {
+      "actor": "opponent",
+      "san": "d5",
+      "title": "Чёрные отвечают",
+      "instruction": "Чёрные играют d5."
+    },
+    {
+      "actor": "player",
+      "san": "Nf3",
+      "title": "Развитие коня",
+      "instruction": "Сыграйте Nf3.",
+      "hint": "Конь на f3.",
+      "arrows": [{ "from": "g1", "to": "f3", "color": "#38bdf8" }],
+      "focusSquares": ["f3"]
+    },
+    {
+      "actor": "opponent",
+      "san": "Nf6",
+      "title": "Чёрные развиваются",
+      "instruction": "Чёрные выводят коня."
+    },
+    {
+      "actor": "player",
+      "san": "e3",
+      "title": "Надёжная расстановка",
+      "instruction": "Сыграйте e3.",
+      "hint": "Продвиньте пешку e на одно поле.",
+      "arrows": [{ "from": "e2", "to": "e3", "color": "#38bdf8" }],
+      "focusSquares": ["e3"]
+    },
+    {
+      "actor": "opponent",
+      "san": "c5",
+      "title": "Чёрные играют c5",
+      "instruction": "Чёрные играют c5."
+    },
+    {
+      "actor": "player",
+      "san": "c3",
+      "title": "Ход c3",
+      "instruction": "Сыграйте c3.",
+      "hint": "Продвиньте пешку c на одно поле.",
+      "arrows": [{ "from": "c2", "to": "c3", "color": "#38bdf8" }],
+      "focusSquares": ["c3"]
+    },
+    {
+      "actor": "opponent",
+      "san": "Nc6",
+      "title": "Чёрные развиваются",
+      "instruction": "Чёрные выводят коня."
+    },
+    {
+      "actor": "player",
+      "san": "Bd3",
+      "title": "Слон на d3",
+      "instruction": "Сыграйте Bd3.",
+      "hint": "Переведите слона на d3.",
+      "arrows": [{ "from": "f1", "to": "d3", "color": "#38bdf8" }],
+      "focusSquares": ["d3"]
+    },
+    {
+      "actor": "opponent",
+      "san": "e6",
+      "title": "Чёрные играют e6",
+      "instruction": "Чёрные играют e6."
+    },
+    {
+      "actor": "player",
+      "san": "O-O",
+      "title": "Рокировка",
+      "instruction": "Выполните короткую рокировку.",
+      "hint": "Рокируйтесь на королевский фланг.",
+      "arrows": [{ "from": "e1", "to": "g1", "color": "#38bdf8" }],
+      "focusSquares": ["g1"]
+    },
+    {
+      "actor": "opponent",
+      "san": "Bd6",
+      "title": "Чёрные развиваются",
+      "instruction": "Чёрные выводят слона."
+    },
+    {
+      "actor": "player",
+      "san": "Re1",
+      "title": "Ладья на e1",
+      "instruction": "Сыграйте Re1, соединяя ладьи.",
+      "hint": "Переведите ладью на e1.",
+      "arrows": [{ "from": "a1", "to": "e1", "color": "#38bdf8" }],
+      "focusSquares": ["e1"]
+    },
+    {
+      "actor": "opponent",
+      "san": "O-O",
+      "title": "Чёрные рокируют",
+      "instruction": "Чёрные делают короткую рокировку."
+    },
+    {
+      "actor": "player",
+      "san": "e4",
+      "title": "Пешечный прорыв!",
+      "instruction": "Сыграйте e4! Это центральный пешечный прорыв!",
+      "hint": "Продвиньте пешку e на e4!",
+      "arrows": [{ "from": "e3", "to": "e4", "color": "#22c55e" }],
+      "focusSquares": ["e4", "d5"]
+    },
+    {
+      "actor": "opponent",
+      "san": "dxe4",
+      "title": "Чёрные бьют",
+      "instruction": "Чёрные забирают на e4."
+    },
+    {
+      "actor": "player",
+      "san": "Nxe4",
+      "title": "Конь забирает",
+      "instruction": "Заберите на e4 конём!",
+      "hint": "Побейте на e4 конём.",
+      "arrows": [{ "from": "f3", "to": "e4", "color": "#38bdf8" }],
+      "focusSquares": ["e4"]
+    },
+    {
+      "actor": "opponent",
+      "san": "Nxe4",
+      "title": "Чёрные бьют",
+      "instruction": "Чёрные забирают коня."
+    },
+    {
+      "actor": "player",
+      "san": "Rxe4",
+      "title": "Выигрыш активности",
+      "instruction": "Заберите ладьёй! Мы получаем инициативу благодаря пешечному прорыву!",
+      "hint": "Побейте на e4 ладьёй!",
+      "arrows": [{ "from": "e1", "to": "e4", "color": "#22c55e" }],
+      "focusSquares": ["e4"]
+    }
+  ]
+}

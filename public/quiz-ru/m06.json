@@ -1,0 +1,12 @@
+{
+  "kind": "quiz",
+  "id": "m06",
+  "title": "Отвлечение",
+  "fen": "r4rk1/ppp2ppp/2n1p3/3qn3/3P4/2NB1N2/PPP2PPP/R2QR1K1 w - - 0 12",
+  "solution": [
+    "d3h7"
+  ],
+  "theme": "deflection",
+  "difficulty": "medium",
+  "description": "Ход белых — жертвой отвлеките защитника короля."
+}

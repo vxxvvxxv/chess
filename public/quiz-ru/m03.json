@@ -1,0 +1,12 @@
+{
+  "kind": "quiz",
+  "id": "m03",
+  "title": "Вскрытый удар",
+  "fen": "r1bqkb1r/pppp1ppp/2n5/3Pp3/8/8/PPP1PPPP/RNBQKBNR w KQkq e6 0 4",
+  "solution": [
+    "d5e6"
+  ],
+  "theme": "discovered",
+  "difficulty": "medium",
+  "description": "Ход белых — взятие на проходе открывает сильный вскрытый удар."
+}

@@ -1,0 +1,869 @@
+{
+  "version": 1,
+  "items": [
+    {
+      "id": "french-defense-advance-milner-barry",
+      "kind": "tutorial",
+      "title": "Французская защита: вариант продвижения и ловушка Мильнера-Барри",
+      "eco": "C02",
+      "category": "semi-open",
+      "side": "white",
+      "difficulty": "club",
+      "summary": "Используйте вариант продвижения, чтобы захватить пространство, развить реальную инициативу на королевском фланге и наказать чёрных за жадность в центре.",
+      "tags": [
+        "French Defense",
+        "Advance Variation",
+        "Milner-Barry",
+        "White repertoire",
+        "trap"
+      ],
+      "stepCount": 19,
+      "file": "/tutorial-ru/french-defense-advance-milner-barry.json"
+    },
+    {
+      "id": "ruy-lopez-classical",
+      "kind": "tutorial",
+      "title": "Испанская партия: классическая защита",
+      "eco": "C64",
+      "category": "open",
+      "side": "white",
+      "difficulty": "club",
+      "summary": "Освойте классическую защиту в испанской партии, где белые естественно развиваются и готовят прорыв против прочной, но пассивной расстановки чёрных.",
+      "tags": [
+        "Ruy Lopez",
+        "Classical",
+        "White repertoire",
+        "open"
+      ],
+      "stepCount": 6,
+      "file": "/tutorial-ru/ruy-lopez-classical.json"
+    },
+    {
+      "id": "italian-game-giuoco-piano",
+      "kind": "tutorial",
+      "title": "Итальянская партия: тихая игра (Джуоко Пиано)",
+      "eco": "C50",
+      "category": "open",
+      "side": "white",
+      "difficulty": "beginner",
+      "summary": "Изучите классическую итальянскую партию, где обе стороны гармонично развиваются, а белые стремятся к небольшому перевесу за счёт контроля центра.",
+      "tags": [
+        "Italian",
+        "Giuoco Piano",
+        "beginner",
+        "open"
+      ],
+      "stepCount": 11,
+      "file": "/tutorial-ru/italian-game-giuoco-piano.json"
+    },
+    {
+      "id": "sicilian-defense-open",
+      "kind": "tutorial",
+      "title": "Сицилианская защита: открытый вариант",
+      "eco": "B32",
+      "category": "semi-open",
+      "side": "white",
+      "difficulty": "club",
+      "summary": "Откройте динамичный мир сицилианской защиты, где чёрные борются за уравнение через асимметричную структуру и активную контригру.",
+      "tags": [
+        "Sicilian",
+        "Open",
+        "aggressive",
+        "semi-open"
+      ],
+      "stepCount": 10,
+      "file": "/tutorial-ru/sicilian-defense-open.json"
+    },
+    {
+      "id": "queens-gambit-declined",
+      "kind": "tutorial",
+      "title": "Отказанный ферзевый гамбит: основной вариант",
+      "eco": "D35",
+      "category": "closed",
+      "side": "white",
+      "difficulty": "club",
+      "summary": "Изучите надёжный отказанный ферзевый гамбит, где чёрные не принимают жертву и борются за уравнение через контроль центра.",
+      "tags": [
+        "Queen's Gambit",
+        "QGD",
+        "positional",
+        "closed"
+      ],
+      "stepCount": 9,
+      "file": "/tutorial-ru/queens-gambit-declined.json"
+    },
+    {
+      "id": "kings-indian-defense",
+      "kind": "tutorial",
+      "title": "Староиндийская защита: классическая система",
+      "eco": "E94",
+      "category": "closed",
+      "side": "white",
+      "difficulty": "intermediate",
+      "summary": "Познакомьтесь с динамичной староиндийской защитой, где чёрные уступают центр ради фигурной активности и атаки на королевском фланге.",
+      "tags": [
+        "King's Indian",
+        "attack",
+        "dynamic",
+        "closed"
+      ],
+      "stepCount": 14,
+      "file": "/tutorial-ru/kings-indian-defense.json"
+    },
+    {
+      "id": "nimzo-indian-defense",
+      "kind": "tutorial",
+      "title": "Защита Нимцовича: классический вариант",
+      "eco": "E20",
+      "category": "closed",
+      "side": "white",
+      "difficulty": "intermediate",
+      "summary": "Изучите защиту Нимцовича, где чёрные связывают коня и угрожают сдвоить белым пешки в обмен на быстрое развитие.",
+      "tags": [
+        "Nimzo-Indian",
+        "strategic",
+        "pin",
+        "closed"
+      ],
+      "stepCount": 12,
+      "file": "/tutorial-ru/nimzo-indian-defense.json"
+    },
+    {
+      "id": "caro-kann-defense",
+      "kind": "tutorial",
+      "title": "Защита Каро-Канн: классический вариант",
+      "eco": "B10",
+      "category": "semi-open",
+      "side": "white",
+      "difficulty": "beginner",
+      "summary": "Изучите надёжную защиту Каро-Канн, в которой чёрные спокойно развиваются и стремятся к позиционной борьбе.",
+      "tags": [
+        "Caro-Kann",
+        "solid",
+        "beginner",
+        "semi-open"
+      ],
+      "stepCount": 9,
+      "file": "/tutorial-ru/caro-kann-defense.json"
+    },
+    {
+      "id": "pirc-defense",
+      "kind": "tutorial",
+      "title": "Защита Пирца-Уфимцева: классический вариант",
+      "eco": "B07",
+      "category": "semi-open",
+      "side": "white",
+      "difficulty": "intermediate",
+      "summary": "Изучите динамичную защиту Пирца-Уфимцева, где чёрные позволяют белым захватить центр, чтобы затем атаковать его фигурами.",
+      "tags": [
+        "Pirc",
+        "hypermodern",
+        "attack",
+        "semi-open"
+      ],
+      "stepCount": 10,
+      "file": "/tutorial-ru/pirc-defense.json"
+    },
+    {
+      "id": "english-opening",
+      "kind": "tutorial",
+      "title": "Английское начало: симметричный вариант",
+      "eco": "A10",
+      "category": "symmetrical",
+      "side": "white",
+      "difficulty": "beginner",
+      "summary": "Изучите английское начало, где белые уходят от форсированной теории и борются за позиционный перевес.",
+      "tags": [
+        "English",
+        "symmetrical",
+        "positional",
+        "flexible"
+      ],
+      "stepCount": 8,
+      "file": "/tutorial-ru/english-opening.json"
+    },
+    {
+      "id": "dutch-defense",
+      "kind": "tutorial",
+      "title": "Голландская защита: ленинградский вариант",
+      "eco": "A80",
+      "category": "semi-open",
+      "side": "white",
+      "difficulty": "intermediate",
+      "summary": "Изучите агрессивную голландскую защиту, где чёрные борются за пространство и атаку на королевском фланге.",
+      "tags": [
+        "Dutch",
+        "Leningrad",
+        "aggressive",
+        "attack"
+      ],
+      "stepCount": 12,
+      "file": "/tutorial-ru/dutch-defense.json"
+    },
+    {
+      "id": "scandinavian-defense",
+      "kind": "tutorial",
+      "title": "Скандинавская защита: современный вариант",
+      "eco": "B01",
+      "category": "semi-open",
+      "side": "white",
+      "difficulty": "beginner",
+      "summary": "Изучите острую скандинавскую защиту, где чёрные сразу вскрывают центр и стараются удержаться, создавая нестандартные тактические возможности.",
+      "tags": [
+        "Scandinavian",
+        "tactical",
+        "beginner",
+        "semi-open"
+      ],
+      "stepCount": 10,
+      "file": "/tutorial-ru/scandinavian-defense.json"
+    },
+    {
+      "id": "alekhine-defense",
+      "kind": "tutorial",
+      "title": "Защита Алехина: атака четырёх пешек",
+      "eco": "B05",
+      "category": "semi-open",
+      "side": "white",
+      "difficulty": "intermediate",
+      "summary": "Изучите агрессивную атаку четырёх пешек, в которой белые строят мощный центр и переходят к прорыву.",
+      "tags": [
+        "Alekhine",
+        "Four Pawns",
+        "attack",
+        "hypermodern"
+      ],
+      "stepCount": 17,
+      "file": "/tutorial-ru/alekhine-defense.json"
+    },
+    {
+      "id": "modern-defense",
+      "kind": "tutorial",
+      "title": "Современная защита: птеродактиль",
+      "eco": "B06",
+      "category": "semi-open",
+      "side": "white",
+      "difficulty": "intermediate",
+      "summary": "Познакомьтесь с современной защитой в варианте «птеродактиль», где чёрные создают нестандартную пешечную структуру ради динамичной игры.",
+      "tags": [
+        "Modern",
+        "Pterodactyl",
+        "dynamic",
+        "unusual"
+      ],
+      "stepCount": 12,
+      "file": "/tutorial-ru/modern-defense.json"
+    },
+    {
+      "id": "benoni-defense",
+      "kind": "tutorial",
+      "title": "Защита Бенони: современный вариант",
+      "eco": "A60",
+      "category": "closed",
+      "side": "white",
+      "difficulty": "intermediate",
+      "summary": "Изучите защиту Бенони, где чёрные уступают пространство в центре ради игры пешками на ферзевом фланге и активности фигур.",
+      "tags": [
+        "Benoni",
+        "attack",
+        "dynamic",
+        "closed"
+      ],
+      "stepCount": 17,
+      "file": "/tutorial-ru/benoni-defense.json"
+    },
+    {
+      "id": "nimzowitsch-defense",
+      "kind": "tutorial",
+      "title": "Дебют Нимцовича: классический вариант",
+      "eco": "B00",
+      "category": "semi-open",
+      "side": "white",
+      "difficulty": "intermediate",
+      "summary": "Изучите дебют Нимцовича — гипермодернистское начало, где чёрные рано выводят коня на ферзевый фланг.",
+      "tags": [
+        "Nimzowitsch",
+        "hypermodern",
+        "unusual",
+        "aggressive"
+      ],
+      "stepCount": 12,
+      "file": "/tutorial-ru/nimzowitsch-defense.json"
+    },
+    {
+      "id": "sicilian-najdorf",
+      "kind": "tutorial",
+      "title": "Сицилианская защита: вариант Найдорфа",
+      "eco": "B90",
+      "category": "semi-open",
+      "side": "white",
+      "difficulty": "club",
+      "summary": "Освойте острый вариант Найдорфа, где чёрные ищут динамичную контригру ценой возможных структурных слабостей.",
+      "tags": [
+        "Sicilian",
+        "Najdorf",
+        "attack",
+        "aggressive",
+        "club"
+      ],
+      "stepCount": 22,
+      "file": "/tutorial-ru/sicilian-najdorf.json"
+    },
+    {
+      "id": "sicilian-dragon",
+      "kind": "tutorial",
+      "title": "Сицилианская защита: вариант дракона",
+      "eco": "B70",
+      "category": "semi-open",
+      "side": "white",
+      "difficulty": "club",
+      "summary": "Войдите в вариант дракона, где стороны обмениваются мощными атаками на противоположных флангах.",
+      "tags": [
+        "Sicilian",
+        "Dragon",
+        "Yugoslav",
+        "attack",
+        "club"
+      ],
+      "stepCount": 20,
+      "file": "/tutorial-ru/sicilian-dragon.json"
+    },
+    {
+      "id": "ruy-lopez-marshall",
+      "kind": "tutorial",
+      "title": "Испанская партия: контратака Маршалла",
+      "eco": "C89",
+      "category": "open",
+      "side": "white",
+      "difficulty": "club",
+      "summary": "Изучите контратаку Маршалла — опасное теоретическое оружие, в котором чёрные жертвуют пешку ради мощнейшей контригры.",
+      "tags": [
+        "Ruy Lopez",
+        "Marshall",
+        "sacrifice",
+        "tactical",
+        "club"
+      ],
+      "stepCount": 24,
+      "file": "/tutorial-ru/ruy-lopez-marshall.json"
+    },
+    {
+      "id": "ruy-lopez-berlin",
+      "kind": "tutorial",
+      "title": "Испанская партия: берлинская защита",
+      "eco": "C65",
+      "category": "open",
+      "side": "white",
+      "difficulty": "club",
+      "summary": "Освойте надёжную берлинскую защиту, в которой чёрные упрощают позицию и переходят в эндшпиль с активной фигурной игрой.",
+      "tags": [
+        "Ruy Lopez",
+        "Berlin",
+        "endgame",
+        "solid",
+        "club"
+      ],
+      "stepCount": 18,
+      "file": "/tutorial-ru/ruy-lopez-berlin.json"
+    },
+    {
+      "id": "kings-indian-four-pawns",
+      "kind": "tutorial",
+      "title": "Староиндийская защита: атака четырёх пешек",
+      "eco": "E76",
+      "category": "closed",
+      "side": "white",
+      "difficulty": "intermediate",
+      "summary": "Разыграйте агрессивную атаку четырёх пешек против староиндийской защиты, выстраивая мощный центр для прямого штурма.",
+      "tags": [
+        "King's Indian",
+        "Four Pawns",
+        "attack",
+        "aggressive"
+      ],
+      "stepCount": 16,
+      "file": "/tutorial-ru/kings-indian-four-pawns.json"
+    },
+    {
+      "id": "queens-gambit-declined-slav",
+      "kind": "tutorial",
+      "title": "Ферзевый гамбит: славянская защита",
+      "eco": "D10",
+      "category": "closed",
+      "side": "white",
+      "difficulty": "intermediate",
+      "summary": "Изучите надёжную славянскую защиту, где чёрные отказываются от гамбита и создают прочный пешечный барьер.",
+      "tags": [
+        "Queen's Gambit",
+        "Slav",
+        "solid",
+        "structural",
+        "closed"
+      ],
+      "stepCount": 14,
+      "file": "/tutorial-ru/queens-gambit-declined-slav.json"
+    },
+    {
+      "id": "nimzo-indian-samisch",
+      "kind": "tutorial",
+      "title": "Защита Нимцовича: система Земиша",
+      "eco": "E24",
+      "category": "closed",
+      "side": "white",
+      "difficulty": "intermediate",
+      "summary": "Освойте систему Земиша, где белые допускают связку и идут на сдвоение пешек ради контроля над центром.",
+      "tags": [
+        "Nimzo-Indian",
+        "Sämisch",
+        "doubles",
+        "positional"
+      ],
+      "stepCount": 14,
+      "file": "/tutorial-ru/nimzo-indian-samisch.json"
+    },
+    {
+      "id": "grunfeld-exchange",
+      "kind": "tutorial",
+      "title": "Защита Грюнфельда: разменный вариант",
+      "eco": "D85",
+      "category": "semi-open",
+      "side": "white",
+      "difficulty": "club",
+      "summary": "Познакомьтесь с разменным вариантом защиты Грюнфельда, где белые напрямую атакуют центр чёрных пешками.",
+      "tags": [
+        "Grünfeld",
+        "Exchange",
+        "attack",
+        "dynamic",
+        "club"
+      ],
+      "stepCount": 16,
+      "file": "/tutorial-ru/grunfeld-exchange.json"
+    },
+    {
+      "id": "catalan-opening",
+      "kind": "tutorial",
+      "title": "Каталонское начало: закрытый вариант",
+      "eco": "E06",
+      "category": "closed",
+      "side": "white",
+      "difficulty": "club",
+      "summary": "Изучите стратегическое Каталонское начало, где белые борются за небольшой, но стойкий позиционный перевес.",
+      "tags": [
+        "Catalan",
+        "positional",
+        "bishop",
+        "club",
+        "closed"
+      ],
+      "stepCount": 18,
+      "file": "/tutorial-ru/catalan-opening.json"
+    },
+    {
+      "id": "london-system",
+      "kind": "tutorial",
+      "title": "Лондонская система: стандартная расстановка",
+      "eco": "D02",
+      "category": "symmetrical",
+      "side": "white",
+      "difficulty": "beginner",
+      "summary": "Освойте надёжную лондонскую систему — гибкую схему, позволяющую избежать форсированной теории и вести крепкую позиционную игру.",
+      "tags": [
+        "London",
+        "system",
+        "solid",
+        "beginner",
+        "flexible"
+      ],
+      "stepCount": 12,
+      "file": "/tutorial-ru/london-system.json"
+    },
+    {
+      "id": "queens-indian-defense",
+      "kind": "tutorial",
+      "title": "Новоиндийская защита: классический вариант",
+      "eco": "E12",
+      "category": "closed",
+      "side": "white",
+      "difficulty": "intermediate",
+      "summary": "Изучите новоиндийскую защиту, где чёрные борются с центром белых при помощи фигурного давления.",
+      "tags": [
+        "Queen's Indian",
+        "classical",
+        "positional",
+        "closed"
+      ],
+      "stepCount": 14,
+      "file": "/tutorial-ru/queens-indian-defense.json"
+    },
+    {
+      "id": "benko-gambit",
+      "kind": "tutorial",
+      "title": "Волжский гамбит: принятый вариант",
+      "eco": "A57",
+      "category": "semi-open",
+      "side": "white",
+      "difficulty": "intermediate",
+      "summary": "Изучите Волжский гамбит (гамбит Бенко), где чёрные жертвуют пешку ради давления на ферзевом фланге и активности фигур.",
+      "tags": [
+        "Benko",
+        "gambit",
+        "sacrifice",
+        "attack"
+      ],
+      "stepCount": 16,
+      "file": "/tutorial-ru/benko-gambit.json"
+    },
+    {
+      "id": "discovered-attack",
+      "kind": "tutorial",
+      "title": "Тактика: вскрытое нападение",
+      "eco": "",
+      "category": "tactics",
+      "side": "white",
+      "difficulty": "intermediate",
+      "summary": "Освойте искусство вскрытых нападений — одно из самых грозных тактических орудий для выигрыша материала и постановки мата.",
+      "tags": [
+        "tactics",
+        "discovered attack",
+        "intermediate"
+      ],
+      "stepCount": 9,
+      "file": "/tutorial-ru/discovered-attack.json"
+    },
+    {
+      "id": "double-attack",
+      "kind": "tutorial",
+      "title": "Тактика: двойной удар",
+      "eco": "",
+      "category": "tactics",
+      "side": "white",
+      "difficulty": "beginner",
+      "summary": "Научитесь атаковать две цели одновременно — фундаментальный тактический приём для выигрыша материала.",
+      "tags": [
+        "tactics",
+        "double attack",
+        "fork",
+        "beginner"
+      ],
+      "stepCount": 10,
+      "file": "/tutorial-ru/double-attack.json"
+    },
+    {
+      "id": "pin-tactics",
+      "kind": "tutorial",
+      "title": "Тактика: связки и линейные удары",
+      "eco": "",
+      "category": "tactics",
+      "side": "white",
+      "difficulty": "intermediate",
+      "summary": "Овладейте искусством связки — обездвиживайте фигуры соперника и выигрывайте материал.",
+      "tags": [
+        "tactics",
+        "pin",
+        "skewer",
+        "intermediate"
+      ],
+      "stepCount": 11,
+      "file": "/tutorial-ru/pin-tactics.json"
+    },
+    {
+      "id": "back-rank-mate",
+      "kind": "tutorial",
+      "title": "Тактика: мат по последней горизонтали",
+      "eco": "",
+      "category": "tactics",
+      "side": "white",
+      "difficulty": "beginner",
+      "summary": "Самая распространённая матовая конструкция — поймайте вражеского короля на последней горизонтали.",
+      "tags": [
+        "tactics",
+        "checkmate",
+        "back rank",
+        "beginner"
+      ],
+      "stepCount": 17,
+      "file": "/tutorial-ru/back-rank-mate.json"
+    },
+    {
+      "id": "deflection",
+      "kind": "tutorial",
+      "title": "Тактика: отвлечение",
+      "eco": "",
+      "category": "tactics",
+      "side": "white",
+      "difficulty": "intermediate",
+      "summary": "Научитесь отвлекать фигуры соперника от защиты ключевых полей.",
+      "tags": [
+        "tactics",
+        "deflection",
+        "decoy",
+        "intermediate"
+      ],
+      "stepCount": 19,
+      "file": "/tutorial-ru/deflection.json"
+    },
+    {
+      "id": "removing-guard",
+      "kind": "tutorial",
+      "title": "Тактика: уничтожение защитника",
+      "eco": "",
+      "category": "tactics",
+      "side": "white",
+      "difficulty": "intermediate",
+      "summary": "Научитесь устранять защитника и забирать незащищённые фигуры.",
+      "tags": [
+        "tactics",
+        "removal",
+        "defender",
+        "intermediate"
+      ],
+      "stepCount": 16,
+      "file": "/tutorial-ru/removing-guard.json"
+    },
+    {
+      "id": "zwischenzug",
+      "kind": "tutorial",
+      "title": "Тактика: промежуточный ход (цвишенцуг)",
+      "eco": "",
+      "category": "tactics",
+      "side": "white",
+      "difficulty": "advanced",
+      "summary": "Освойте мощный промежуточный ход — создание неожиданной угрозы перед ожидаемым ответным взятием.",
+      "tags": [
+        "tactics",
+        "zwischenzug",
+        "intermediate move",
+        "advanced"
+      ],
+      "stepCount": 15,
+      "file": "/tutorial-ru/zwischenzug.json"
+    },
+    {
+      "id": "desperado",
+      "kind": "tutorial",
+      "title": "Тактика: бешеная фигура (десперадо)",
+      "eco": "",
+      "category": "tactics",
+      "side": "white",
+      "difficulty": "intermediate",
+      "summary": "Научитесь извлекать максимум из обречённой фигуры и выходить победителем из сложных разменов.",
+      "tags": [
+        "tactics",
+        "desperado",
+        "sacrifice",
+        "intermediate"
+      ],
+      "stepCount": 16,
+      "file": "/tutorial-ru/desperado.json"
+    },
+    {
+      "id": "overloading",
+      "kind": "tutorial",
+      "title": "Тактика: перегрузка",
+      "eco": "",
+      "category": "tactics",
+      "side": "white",
+      "difficulty": "intermediate",
+      "summary": "Заставьте фигуру соперника выполнять слишком много задач — и воспользуйтесь этим.",
+      "tags": [
+        "tactics",
+        "overloading",
+        "intermediate"
+      ],
+      "stepCount": 17,
+      "file": "/tutorial-ru/overloading.json"
+    },
+    {
+      "id": "attraction",
+      "kind": "tutorial",
+      "title": "Тактика: завлечение и ловля фигур",
+      "eco": "",
+      "category": "tactics",
+      "side": "white",
+      "difficulty": "intermediate",
+      "summary": "Завлекайте фигуры соперника на неудачные поля, где их можно поймать или атаковать.",
+      "tags": [
+        "tactics",
+        "attraction",
+        "trapping",
+        "intermediate"
+      ],
+      "stepCount": 18,
+      "file": "/tutorial-ru/attraction.json"
+    },
+    {
+      "id": "x-ray-attack",
+      "kind": "tutorial",
+      "title": "Тактика: рентген",
+      "eco": "",
+      "category": "tactics",
+      "side": "white",
+      "difficulty": "advanced",
+      "summary": "Атакуйте сквозь фигуры — скрытый тактический приём «рентген».",
+      "tags": [
+        "tactics",
+        "x-ray",
+        "advanced"
+      ],
+      "stepCount": 15,
+      "file": "/tutorial-ru/x-ray-attack.json"
+    },
+    {
+      "id": "interference",
+      "kind": "tutorial",
+      "title": "Тактика: Перекрытие",
+      "eco": "",
+      "category": "tactics",
+      "side": "white",
+      "difficulty": "advanced",
+      "summary": "Разорвите взаимодействие между вражескими фигурами с помощью перекрытия.",
+      "tags": [
+        "tactics",
+        "interference",
+        "advanced"
+      ],
+      "stepCount": 18,
+      "file": "/tutorial-ru/interference.json"
+    },
+    {
+      "id": "clearance",
+      "kind": "tutorial",
+      "title": "Тактика: освобождение линии",
+      "eco": "",
+      "category": "tactics",
+      "side": "white",
+      "difficulty": "intermediate",
+      "summary": "Освобождайте линии и поля, открывая путь для атаки своих фигур.",
+      "tags": [
+        "tactics",
+        "clearance",
+        "intermediate"
+      ],
+      "stepCount": 17,
+      "file": "/tutorial-ru/clearance.json"
+    },
+    {
+      "id": "trapped-piece",
+      "kind": "tutorial",
+      "title": "Тактика: пойманная фигура",
+      "eco": "",
+      "category": "tactics",
+      "side": "white",
+      "difficulty": "beginner",
+      "summary": "Научитесь ловить фигуры соперника и выигрывать материал.",
+      "tags": [
+        "tactics",
+        "trapping",
+        "beginner"
+      ],
+      "stepCount": 18,
+      "file": "/tutorial-ru/trapped-piece.json"
+    },
+    {
+      "id": "pawn-break-tactics",
+      "kind": "tutorial",
+      "title": "Тактика: пешечный прорыв",
+      "eco": "",
+      "category": "tactics",
+      "side": "white",
+      "difficulty": "intermediate",
+      "summary": "Используйте пешечные прорывы, чтобы вскрывать линии и создавать тактические возможности.",
+      "tags": [
+        "tactics",
+        "pawn break",
+        "intermediate"
+      ],
+      "stepCount": 16,
+      "file": "/tutorial-ru/pawn-break-tactics.json"
+    },
+    {
+      "id": "double-check",
+      "kind": "tutorial",
+      "title": "Тактика: Двойной шах",
+      "eco": "",
+      "category": "tactics",
+      "side": "white",
+      "difficulty": "intermediate",
+      "summary": "Самый мощный вид шаха — объявление шаха сразу с двух направлений.",
+      "tags": [
+        "tactics",
+        "double check",
+        "intermediate"
+      ],
+      "stepCount": 17,
+      "file": "/tutorial-ru/double-check.json"
+    },
+    {
+      "id": "sacrifice-mate",
+      "kind": "tutorial",
+      "title": "Тактика: матовые жертвы",
+      "eco": "",
+      "category": "tactics",
+      "side": "white",
+      "difficulty": "advanced",
+      "summary": "Отдайте материал ради мата — фирменный приём гроссмейстеров.",
+      "tags": [
+        "tactics",
+        "sacrifice",
+        "checkmate",
+        "advanced"
+      ],
+      "stepCount": 19,
+      "file": "/tutorial-ru/sacrifice-mate.json"
+    },
+    {
+      "id": "rook-endgame-tactics",
+      "kind": "tutorial",
+      "title": "Тактика: ладейный эндшпиль",
+      "eco": "",
+      "category": "tactics",
+      "side": "white",
+      "difficulty": "intermediate",
+      "summary": "Основные тактические приёмы в ладейном эндшпиле, которые должен знать каждый шахматист.",
+      "tags": [
+        "tactics",
+        "rook",
+        "endgame",
+        "intermediate"
+      ],
+      "stepCount": 21,
+      "file": "/tutorial-ru/rook-endgame-tactics.json"
+    },
+    {
+      "id": "pawn-tactics",
+      "kind": "tutorial",
+      "title": "Тактика: сложная пешечная игра",
+      "eco": "",
+      "category": "tactics",
+      "side": "white",
+      "difficulty": "advanced",
+      "summary": "Освойте пешечную тактику: превращение, прорывы и превращение в слабую фигуру.",
+      "tags": [
+        "tactics",
+        "pawn",
+        "advanced"
+      ],
+      "stepCount": 18,
+      "file": "/tutorial-ru/pawn-tactics.json"
+    },
+    {
+      "id": "hindering",
+      "kind": "tutorial",
+      "title": "Тактика: Препятствование развитию",
+      "eco": "",
+      "category": "tactics",
+      "side": "white",
+      "difficulty": "intermediate",
+      "summary": "Помешайте сопернику сделать рокировку или завершить развитие.",
+      "tags": [
+        "tactics",
+        "hindering",
+        "development",
+        "intermediate"
+      ],
+      "stepCount": 16,
+      "file": "/tutorial-ru/hindering.json"
+    }
+  ]
+}

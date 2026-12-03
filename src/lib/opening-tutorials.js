@@ -112,8 +112,15 @@ export const normalizeTutorial = (tutorial) => {
   };
 };
 
-export const loadTutorialCatalog = async () => {
-  const data = await readJson(TUTORIAL_INDEX_PATH);
+export const loadTutorialCatalog = async (lang = null) => {
+  const indexPath =
+    lang === "ru" ? withBaseUrl("tutorial-ru/index.json") : TUTORIAL_INDEX_PATH;
+  let data;
+  try {
+    data = await readJson(indexPath);
+  } catch {
+    data = await readJson(TUTORIAL_INDEX_PATH);
+  }
   const items = Array.isArray(data?.items)
     ? data.items
         .map(normalizeCatalogItem)

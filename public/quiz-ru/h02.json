@@ -1,0 +1,16 @@
+{
+  "kind": "quiz",
+  "id": "h02",
+  "title": "Мат Легаля",
+  "fen": "r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 4 4",
+  "solution": [
+    "Bxf7",
+    "Kxf7",
+    "Ng5"
+  ],
+  "theme": "fork",
+  "difficulty": "hard",
+  "description": "Ход белых — найдите знаменитую ловушку с жертвой ферзя!",
+  "moveCount": 3,
+  "turn": "white"
+}

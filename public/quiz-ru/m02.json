@@ -1,0 +1,12 @@
+{
+  "kind": "quiz",
+  "id": "m02",
+  "title": "Выигрыш качества",
+  "fen": "r1b1k2r/ppppqppp/2n2n2/4p3/2B1P3/3P1N2/PPP2PPP/RNBQK2R w KQkq - 1 7",
+  "solution": [
+    "f3g5"
+  ],
+  "theme": "fork",
+  "difficulty": "medium",
+  "description": "Ход белых — найдите вилку, выигрывающую материал."
+}

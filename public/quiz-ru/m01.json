@@ -1,0 +1,12 @@
+{
+  "kind": "quiz",
+  "id": "m01",
+  "title": "Практика коневой вилки",
+  "fen": "r1bqkb1r/pppp1ppp/2n2n2/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 4",
+  "solution": [
+    "f3e5"
+  ],
+  "theme": "fork",
+  "difficulty": "medium",
+  "description": "Ход белых — конь может поставить вилку на две цели сразу."
+}

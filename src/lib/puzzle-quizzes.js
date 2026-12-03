@@ -61,8 +61,15 @@ export const normalizeQuiz = (quiz) => {
   };
 };
 
-export const loadQuizCatalog = async () => {
-  const data = await readJson(QUIZ_INDEX_PATH);
+export const loadQuizCatalog = async (lang = null) => {
+  const indexPath =
+    lang === "ru" ? withBaseUrl("quiz-ru/index.json") : QUIZ_INDEX_PATH;
+  let data;
+  try {
+    data = await readJson(indexPath);
+  } catch {
+    data = await readJson(QUIZ_INDEX_PATH);
+  }
   const items = Array.isArray(data?.items)
     ? data.items
         .map(normalizeCatalogItem)

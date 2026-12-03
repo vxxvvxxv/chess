@@ -1,0 +1,12 @@
+{
+  "kind": "quiz",
+  "id": "e13",
+  "title": "Связка слоном",
+  "fen": "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 5",
+  "solution": [
+    "Bxf7"
+  ],
+  "theme": "pin",
+  "difficulty": "easy",
+  "description": "Ход белых — выиграйте фигуру с помощью связки слоном!"
+}
