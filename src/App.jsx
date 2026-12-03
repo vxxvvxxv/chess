@@ -1246,7 +1246,6 @@ const App = () => {
           <MoveHistorySidebar
             game={gameReference.current}
             moveHistory={moveHistory}
-            evalScore={displayEvalScore}
             moveQuality={moveQuality}
             viewIndex={viewIndex}
             onJumpToMove={handleJumpToMove}
@@ -1282,6 +1281,8 @@ const App = () => {
             lastMoveSquares={displayBoardLastMove}
             isAIThinking={isAIThinking && !trainingBoard.isTrainingActive}
             boardOrientation={displayBoardOrientation}
+            evalScore={displayEvalScore}
+            showEvalBar={!trainingBoard.isTrainingActive}
             isReviewMode={viewIndex !== null && !trainingBoard.isTrainingActive}
             variationPreview={
               variationFrame && !trainingBoard.isTrainingActive

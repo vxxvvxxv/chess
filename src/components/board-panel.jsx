@@ -17,6 +17,7 @@ import { getLegalMovesForSquare } from "@/lib/chess-helpers";
 import { USER_ARROW_BOARD_OPTIONS } from "@/lib/variation-preview";
 
 import { Dropdown } from "./control-bar";
+import EvalBar from "./eval-bar";
 
 // ── piece value map for captured material calculation ──
 const PIECE_VALUES = { p: 1, n: 3, b: 3, r: 5, q: 9 };
@@ -215,6 +216,9 @@ const VariationPreviewBar = ({ preview, maxWidth }) => {
 /**
  *
  */
+/** Horizontal room taken by the eval bar plus its gap to the board. */
+const getEvalBarSpace = (narrow) => (narrow ? 14 + 4 : 22 + 8);
+
 const BoardPanel = ({
   game,
   onMove,
@@ -231,6 +235,9 @@ const BoardPanel = ({
   onCancelPremove = null,
   onExploreMove = null,
   highlightSquares = [],
+  // Vertical eval bar against the board's left edge (White's perspective).
+  evalScore = null,
+  showEvalBar = false,
 }) => {
   const { t } = useI18n();
   // While reviewing history or previewing a variation the real game is not
@@ -246,6 +253,7 @@ const BoardPanel = ({
     canExplore ? onExploreMove(from, to, piece) : onMove(from, to, piece);
   const containerReference = useRef(null);
   const [boardWidth, setBoardWidth] = useState(400);
+  const [isNarrowBoard, setIsNarrowBoard] = useState(false);
   const [selectedSquare, setSelectedSquare] = useState(null);
   const [rightClickedSquares, setRightClickedSquares] = useState({});
   const [optionSquares, setOptionSquares] = useState({});
@@ -262,8 +270,11 @@ const BoardPanel = ({
         const { width, height } =
           containerReference.current.getBoundingClientRect();
         // Phones: use (almost) the full width; wider layouts keep side room.
-        const sideRoom = width < 480 ? 4 : 48;
-        const maxSize = Math.min(width - sideRoom, height - 120);
+        const narrow = width < 480;
+        const sideRoom = narrow ? 4 : 48;
+        const barSpace = showEvalBar ? getEvalBarSpace(narrow) : 0;
+        const maxSize = Math.min(width - sideRoom - barSpace, height - 120);
+        setIsNarrowBoard(narrow);
         setBoardWidth(Math.max(240, Math.floor(maxSize)));
       }
     };
@@ -282,7 +293,14 @@ const BoardPanel = ({
       observer?.disconnect();
       window.removeEventListener("resize", updateSize);
     };
-  }, []);
+  }, [showEvalBar]);
+
+  const evalBarWidth = isNarrowBoard ? 14 : 22;
+  const evalBarGap = isNarrowBoard ? 4 : 8;
+  // Rows above / below the board span the eval bar too.
+  const rowWidth = showEvalBar
+    ? boardWidth + getEvalBarSpace(isNarrowBoard)
+    : boardWidth;
 
   // ── Clear shake animation after it plays ──
   useEffect(() => {
@@ -564,7 +582,7 @@ const BoardPanel = ({
     >
       {/* Variation preview bar (replaces the status banner while active) */}
       {variationPreview && (
-        <VariationPreviewBar preview={variationPreview} maxWidth={boardWidth} />
+        <VariationPreviewBar preview={variationPreview} maxWidth={rowWidth} />
       )}
 
       {/* Game status banner */}
@@ -591,7 +609,7 @@ const BoardPanel = ({
       {/* Captured pieces — opponent (top) */}
       <div
         className="w-full flex justify-between items-center px-1"
-        style={{ maxWidth: boardWidth }}
+        style={{ maxWidth: rowWidth }}
       >
         <Dropdown
           label={t("board.playAs")}
@@ -635,74 +653,86 @@ const BoardPanel = ({
         </div>
       </div>
 
-      {/* Chess Board */}
-      <div
-        className="rounded-lg overflow-hidden shadow-lg border border-border relative"
-        style={{ width: boardWidth, height: boardWidth }}
-      >
-        {/* AI thinking overlay */}
-        {isAIThinking && (
-          <div className="absolute inset-0 z-10 flex items-center justify-center bg-black/10 pointer-events-none">
-            <div className="bg-card/90 border border-border rounded-full px-3 py-1.5 flex items-center gap-2 shadow-lg text-xs text-primary">
-              <span className="animate-spin inline-block">⚙</span>
-              {t("board.aiThinking")}
+      {/* Eval bar + chess board */}
+      <div className="flex items-stretch" style={{ gap: evalBarGap }}>
+        {showEvalBar && (
+          <EvalBar
+            score={evalScore}
+            orientation={boardOrientation}
+            height={boardWidth}
+            width={evalBarWidth}
+          />
+        )}
+        <div
+          className="rounded-lg overflow-hidden shadow-lg border border-border relative"
+          style={{ width: boardWidth, height: boardWidth }}
+        >
+          {/* AI thinking overlay */}
+          {isAIThinking && (
+            <div className="absolute inset-0 z-10 flex items-center justify-center bg-black/10 pointer-events-none">
+              <div className="bg-card/90 border border-border rounded-full px-3 py-1.5 flex items-center gap-2 shadow-lg text-xs text-primary">
+                <span className="animate-spin inline-block">⚙</span>
+                {t("board.aiThinking")}
+              </div>
             </div>
-          </div>
-        )}
-        {/* Review mode overlay badge */}
-        {isReviewMode && !isPreviewMode && (
-          <div className="absolute top-2 left-1/2 -translate-x-1/2 z-20 pointer-events-none">
-            <div className="bg-amber-500/90 text-black text-[11px] font-bold px-2.5 py-1 rounded-full flex items-center gap-1.5 shadow-md">
-              <Eye className="h-3 w-3" />
-              {canExplore
-                ? t("board.reviewModeExplore")
-                : t("board.reviewMode")}
+          )}
+          {/* Review mode overlay badge */}
+          {isReviewMode && !isPreviewMode && (
+            <div className="absolute top-2 left-1/2 -translate-x-1/2 z-20 pointer-events-none">
+              <div className="bg-amber-500/90 text-black text-[11px] font-bold px-2.5 py-1 rounded-full flex items-center gap-1.5 shadow-md">
+                <Eye className="h-3 w-3" />
+                {canExplore
+                  ? t("board.reviewModeExplore")
+                  : t("board.reviewMode")}
+              </div>
             </div>
-          </div>
-        )}
-        {/* Premove indicator */}
-        {premove && !isReviewMode && (
-          <div className="absolute bottom-2 left-1/2 -translate-x-1/2 z-20">
-            <button
-              onClick={onCancelPremove}
-              className="bg-teal-500/90 text-white text-[11px] font-bold px-2.5 py-1 rounded-full flex items-center gap-1.5 shadow-md hover:bg-teal-600/90 transition-colors"
-              title={t("board.cancelPremove")}
-            >
-              <span className="animate-pulse">⚡</span>
-              {t("board.premoveQueued")}
-            </button>
-          </div>
-        )}
-        <Chessboard
-          options={{
-            id: "main-board",
-            position: fen,
-            onPieceDrop: ({ sourceSquare, targetSquare, piece }) =>
-              onDrop(sourceSquare, targetSquare, piece),
-            onSquareClick: isBusy || isLocked ? () => {} : onSquareClick,
-            onSquareMouseDown,
-            onSquareRightClick,
-            onPieceDrag,
-            boardOrientation,
-            animationDurationInMs: 200,
-            allowDragging: !isGameOver && !isBusy && !isLocked,
-            canDragPiece: () => !isGameOver && !isBusy && !isLocked,
-            boardStyle: { borderRadius: "0px" },
-            darkSquareStyle: { backgroundColor: "#779952" },
-            lightSquareStyle: { backgroundColor: "#edeed1" },
-            squareStyles,
-            dropSquareStyle: { boxShadow: "inset 0 0 1px 6px rgba(0,0,0,.1)" },
-            showNotation: true,
-            arrows,
-            ...USER_ARROW_BOARD_OPTIONS,
-          }}
-        />
+          )}
+          {/* Premove indicator */}
+          {premove && !isReviewMode && (
+            <div className="absolute bottom-2 left-1/2 -translate-x-1/2 z-20">
+              <button
+                onClick={onCancelPremove}
+                className="bg-teal-500/90 text-white text-[11px] font-bold px-2.5 py-1 rounded-full flex items-center gap-1.5 shadow-md hover:bg-teal-600/90 transition-colors"
+                title={t("board.cancelPremove")}
+              >
+                <span className="animate-pulse">⚡</span>
+                {t("board.premoveQueued")}
+              </button>
+            </div>
+          )}
+          <Chessboard
+            options={{
+              id: "main-board",
+              position: fen,
+              onPieceDrop: ({ sourceSquare, targetSquare, piece }) =>
+                onDrop(sourceSquare, targetSquare, piece),
+              onSquareClick: isBusy || isLocked ? () => {} : onSquareClick,
+              onSquareMouseDown,
+              onSquareRightClick,
+              onPieceDrag,
+              boardOrientation,
+              animationDurationInMs: 200,
+              allowDragging: !isGameOver && !isBusy && !isLocked,
+              canDragPiece: () => !isGameOver && !isBusy && !isLocked,
+              boardStyle: { borderRadius: "0px" },
+              darkSquareStyle: { backgroundColor: "#779952" },
+              lightSquareStyle: { backgroundColor: "#edeed1" },
+              squareStyles,
+              dropSquareStyle: {
+                boxShadow: "inset 0 0 1px 6px rgba(0,0,0,.1)",
+              },
+              showNotation: true,
+              arrows,
+              ...USER_ARROW_BOARD_OPTIONS,
+            }}
+          />
+        </div>
       </div>
 
       {/* Captured pieces — player (bottom) */}
       <div
         className="w-full flex justify-between items-center px-1"
-        style={{ maxWidth: boardWidth }}
+        style={{ maxWidth: rowWidth }}
       >
         <CapturedRow
           ptsLabel={t("common.pts")}
