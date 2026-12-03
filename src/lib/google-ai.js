@@ -169,15 +169,29 @@ export const sendGoogleChatMessage = async ({
   messages,
   fen,
   elo = 1000,
+  language = "ru",
   apiKey,
   model = "gemini-2.5-flash",
   onAction,
 }) => {
-  if (!apiKey) throw new Error("Please set your Google API key in Settings.");
+  if (!apiKey) {
+    throw new Error(
+      language === "ru"
+        ? "Укажите ваш Google Gemini API-ключ в Настройках."
+        : "Please set your Google API key in Settings.",
+    );
+  }
 
   const ai = createGoogleClient(apiKey);
 
+  const languageInstruction =
+    language === "ru"
+      ? "ALWAYS respond in clear, natural Russian. Use Russian chess terms (вилка, связка, двойной удар, рокировка, темп, эндшпиль, миттельшпиль, зевок), while keeping SAN moves accurate (e.g. Nf3, Bxe5+, O-O). When Stockfish analysis is provided, trust Stockfish lines as ground truth and explain why the move is bad, what opponent's punishment follows, and what alternative move + tactics are better."
+      : "Respond in clear, natural English. When Stockfish analysis is provided, trust Stockfish lines as ground truth.";
+
   const systemInstruction = `${GM_SYSTEM_PROMPT}
+
+${languageInstruction}
 
 Reason from the latest board context provided in every user turn. Treat that live position as the source of truth.
 Only use board tools when changing the board will genuinely help the lesson.
@@ -290,6 +304,98 @@ Student ELO: ~${elo}`;
     actions,
     usageMetadata: response.usageMetadata || null,
   };
+};
+
+export const getGoogleGMThoughtProcess = async ({
+  fen,
+  stockfishLines,
+  moveHistorySan = [],
+  elo = 1000,
+  language = "ru",
+  apiKey,
+  model = "gemini-2.5-flash",
+}) => {
+  if (!apiKey) {
+    throw new Error("Please set your Google API key in Settings.");
+  }
+
+  const ai = createGoogleClient(apiKey);
+
+  const linesText = stockfishLines
+    .map((l, index) => {
+      const evalString = l.isMate
+        ? `M${Math.abs(l.mateIn)}`
+        : l.scoreCp !== null
+          ? l.scoreCp >= 0
+            ? `+${(l.scoreCp / 100).toFixed(2)}`
+            : (l.scoreCp / 100).toFixed(2)
+          : "?";
+      const movesText = l.sanMoves?.slice(0, 6).join(" ") || "";
+      return `${index + 1}. ${movesText}  [eval: ${evalString}]`;
+    })
+    .join("\n");
+
+  const langRule =
+    language === "ru"
+      ? "Write ALL titles, explanations, verdicts, and plans in clear, natural Russian. Keep SAN chess moves exact (e.g. Nf3, Bxe5+)."
+      : "Write all text in clear English.";
+
+  const prompt = `You are a Grandmaster chess teacher explaining your thought process to a student (~${elo} ELO).
+${langRule}
+
+FEN: ${fen}
+Moves so far: ${moveHistorySan.length > 0 ? moveHistorySan.join(" ") : "Start position"}
+
+Stockfish top 3 candidate lines:
+${linesText}
+
+Return ONLY valid JSON with this exact shape:
+{
+  "positionLabel": "brief label",
+  "step1": {
+    "title": "${language === "ru" ? "Что происходит на доске?" : "What's Happening?"}",
+    "points": ["point 1", "point 2", "point 3"]
+  },
+  "step2": {
+    "title": "${language === "ru" ? "Ходы-кандидаты" : "Candidate Moves"}",
+    "moves": [
+      { "move": "SAN", "idea": "concise idea", "verdict": "best" },
+      { "move": "SAN", "idea": "concise idea", "verdict": "good" },
+      { "move": "SAN", "idea": "concise idea", "verdict": "risky" }
+    ]
+  },
+  "step3": {
+    "title": "${language === "ru" ? "Расчёт вариантов" : "Calculation"}",
+    "lines": [
+      { "sequence": ["m1", "m2", "m3"], "eval": "+0.8", "verdict": "${language === "ru" ? "Лучший вариант" : "Best line"}" }
+    ]
+  },
+  "step4": {
+    "title": "${language === "ru" ? "План игры" : "The Plan"}",
+    "immediate": ["immediate goal"],
+    "longTerm": ["strategic plan"]
+  },
+  "bestMove": "first move of Stockfish line 1",
+  "bestMoveReason": "clear 1-2 sentence explanation"
+}`;
+
+  const response = await ai.models.generateContent({
+    model,
+    config: {
+      responseMimeType: "application/json",
+      temperature: 0.35,
+    },
+    contents: [{ role: "user", parts: [{ text: prompt }] }],
+  });
+
+  const raw = (response.text || "")
+    .replace(/^```json\s*/i, "")
+    .replace(/^```\s*/i, "")
+    .replace(/\s*```$/, "")
+    .trim();
+
+  if (!raw) throw new Error("Empty response from Gemini.");
+  return JSON.parse(raw);
 };
 
 // ── Available Gemini models ───────────────────────────────────────────────────

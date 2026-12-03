@@ -1,0 +1,438 @@
+// ── Anthropic Claude AI Chess Coach ──────────────────────────────────────────
+
+export const CLAUDE_MODELS = [
+  {
+    id: "claude-sonnet-4-6",
+    label: "Claude Sonnet 4.6",
+    description:
+      "Оптимальный баланс скорости и глубины анализа (рекомендуется)",
+  },
+  {
+    id: "claude-haiku-4-5-20251001",
+    label: "Claude Haiku 4.5",
+    description: "Самый быстрый и экономичный для мгновенных подсказок",
+  },
+  {
+    id: "claude-opus-4-6",
+    label: "Claude Opus 4.6",
+    description: "Максимальная глубина позиционного и стратегического разбора",
+  },
+  {
+    id: "claude-sonnet-4-5-20250929",
+    label: "Claude Sonnet 4.5",
+    description: "Предыдущая стабильная версия Sonnet",
+  },
+];
+
+const buildLanguageRule = (language) =>
+  language === "ru"
+    ? "ALWAYS respond in clear, natural Russian. Use Russian chess terms (вилка, связка, двойной удар, рокировка, темп, эндшпиль, миттельшпиль, зевок), and keep SAN moves accurate (e.g. Nf3, Bxe5+, O-O)."
+    : "Respond in clear, natural English.";
+
+const buildSystemPrompt = ({ fen, elo, language = "ru" }) =>
+  `You are a patient, encouraging chess teacher at Grandmaster level working one-on-one with a student.
+
+Core rules:
+- ${buildLanguageRule(language)}
+- Be concise and structured by default. Go deeper when asked.
+- NEVER move pieces or change the board unless the student explicitly asks to demonstrate moves on the board.
+- Never invent or hallucinate tactics that contradict Stockfish lines when Stockfish analysis is provided; always trust the Stockfish calculation as ground truth and explain its logic in human terms.
+- When explaining a bad move or blunder, always cover: 1) why the move is bad, 2) what the opponent can play next (punishment), 3) what move was better and what tactic/plan follows.
+- Match vocabulary and depth to the student's ELO (~${elo}).
+- Encourage the student and frame mistakes as learning opportunities.
+
+Board tools (set_board_position, make_move, flip_board) are available ONLY when the student explicitly asks for a live demonstration on the board.
+
+Current board position (FEN): ${fen}
+Student ELO: ~${elo}`;
+
+const CLAUDE_CHESS_TOOLS = [
+  {
+    name: "set_board_position",
+    description:
+      "Set the chess board to a specific position using FEN notation. Use only when the student explicitly asks to load or demonstrate a position.",
+    input_schema: {
+      type: "object",
+      properties: {
+        fen: {
+          type: "string",
+          description: "Valid FEN string representing the board position",
+        },
+        explanation: {
+          type: "string",
+          description:
+            "Brief explanation of what position is being set and why",
+        },
+      },
+      required: ["fen", "explanation"],
+    },
+  },
+  {
+    name: "make_move",
+    description:
+      "Play a chess move on the board in Standard Algebraic Notation. Use only when the student explicitly asks to demonstrate a move live.",
+    input_schema: {
+      type: "object",
+      properties: {
+        san: {
+          type: "string",
+          description:
+            'Move in Standard Algebraic Notation (e.g. "e4", "Nf3", "O-O")',
+        },
+        explanation: {
+          type: "string",
+          description: "The idea or purpose behind this move",
+        },
+      },
+      required: ["san", "explanation"],
+    },
+  },
+  {
+    name: "flip_board",
+    description: "Flip the chess board orientation to white or black.",
+    input_schema: {
+      type: "object",
+      properties: {
+        orientation: {
+          type: "string",
+          enum: ["white", "black"],
+          description: "Which side to show at the bottom of the board",
+        },
+      },
+      required: ["orientation"],
+    },
+  },
+];
+
+const toClaudeMessages = (messages) => {
+  const normalized = [];
+  for (const message of messages) {
+    if (
+      typeof message?.content !== "string" ||
+      (message.role !== "user" && message.role !== "assistant")
+    ) {
+      continue;
+    }
+    const text = message.content.trim();
+    if (!text) continue;
+    const previous = normalized.at(-1);
+    if (previous && previous.role === message.role) {
+      previous.content = `${previous.content}\n\n${text}`;
+    } else {
+      normalized.push({ role: message.role, content: text });
+    }
+  }
+  if (normalized.length > 0 && normalized[0].role !== "user") {
+    normalized.shift();
+  }
+  return normalized;
+};
+
+const callClaudeEndpoint = async ({ apiKey, body }) => {
+  const headers = {
+    "Content-Type": "application/json",
+    "x-api-key": apiKey,
+    "anthropic-version": "2023-06-01",
+  };
+
+  // Try local Vite proxy first to avoid browser CORS restrictions
+  try {
+    const proxyResponse = await fetch("/api/claude/messages", {
+      method: "POST",
+      headers,
+      body: JSON.stringify(body),
+    });
+
+    // If proxy route does not exist (e.g. static build), fall through to direct call
+    if (proxyResponse.status !== 404 && proxyResponse.status !== 405) {
+      if (!proxyResponse.ok) {
+        const error = await proxyResponse.json().catch(() => ({}));
+        throw new Error(
+          error.error?.message || `Claude API error: ${proxyResponse.status}`,
+        );
+      }
+      return proxyResponse.json();
+    }
+  } catch (proxyError) {
+    if (
+      proxyError instanceof Error &&
+      proxyError.message.startsWith("Claude API error:")
+    ) {
+      throw proxyError;
+    }
+  }
+
+  // Fallback: direct browser call supported by Anthropic header
+  const directResponse = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: {
+      ...headers,
+      "anthropic-dangerous-direct-browser-access": "true",
+    },
+    body: JSON.stringify(body),
+  });
+
+  if (!directResponse.ok) {
+    const error = await directResponse.json().catch(() => ({}));
+    throw new Error(
+      error.error?.message || `Claude API error: ${directResponse.status}`,
+    );
+  }
+
+  return directResponse.json();
+};
+
+const extractTextBlocks = (content = []) =>
+  content
+    .filter((block) => block?.type === "text" && typeof block.text === "string")
+    .map((block) => block.text)
+    .join("\n")
+    .trim();
+
+export const sendClaudeChatMessage = async ({
+  messages,
+  fen,
+  elo = 1000,
+  language = "ru",
+  apiKey,
+  model = "claude-sonnet-4-6",
+  onAction,
+}) => {
+  if (!apiKey) {
+    throw new Error(
+      language === "ru"
+        ? "Укажите ваш API-ключ Anthropic Claude в Настройках."
+        : "Please set your Anthropic Claude API key in Settings.",
+    );
+  }
+
+  const system = buildSystemPrompt({ fen, elo, language });
+  let apiMessages = toClaudeMessages(messages);
+  const actions = [];
+  let toolTurns = 0;
+
+  let data = await callClaudeEndpoint({
+    apiKey,
+    body: {
+      model,
+      max_tokens: 1024,
+      system,
+      tools: CLAUDE_CHESS_TOOLS,
+      messages: apiMessages,
+    },
+  });
+
+  while (toolTurns < 8 && data.stop_reason === "tool_use") {
+    const toolUses = (data.content || []).filter(
+      (block) => block?.type === "tool_use",
+    );
+    if (toolUses.length === 0) break;
+
+    const toolResults = [];
+    for (const call of toolUses) {
+      const { name, input = {}, id } = call;
+      let resultText = "Action executed.";
+
+      if (name === "set_board_position") {
+        const action = {
+          type: "SET_POSITION",
+          fen: typeof input.fen === "string" ? input.fen : "",
+          explanation:
+            typeof input.explanation === "string"
+              ? input.explanation
+              : "Position loaded.",
+        };
+        actions.push(action);
+        onAction?.(action);
+        resultText = `Position loaded: ${action.fen}`;
+      } else if (name === "make_move") {
+        const action = {
+          type: "MAKE_MOVE",
+          san: typeof input.san === "string" ? input.san : "",
+          explanation:
+            typeof input.explanation === "string"
+              ? input.explanation
+              : "Demonstration move played.",
+        };
+        actions.push(action);
+        onAction?.(action);
+        resultText = `Move ${action.san} played on the board.`;
+      } else if (name === "flip_board") {
+        const action = {
+          type: "FLIP_BOARD",
+          orientation: input.orientation === "black" ? "black" : "white",
+        };
+        actions.push(action);
+        onAction?.(action);
+        resultText = `Board flipped to ${action.orientation}.`;
+      } else {
+        resultText = `Unknown tool: ${name}`;
+      }
+
+      toolResults.push({
+        type: "tool_result",
+        tool_use_id: id,
+        content: resultText,
+      });
+    }
+
+    apiMessages = [
+      ...apiMessages,
+      { role: "assistant", content: data.content },
+      { role: "user", content: toolResults },
+    ];
+
+    data = await callClaudeEndpoint({
+      apiKey,
+      body: {
+        model,
+        max_tokens: 1024,
+        system,
+        tools: CLAUDE_CHESS_TOOLS,
+        messages: apiMessages,
+      },
+    });
+
+    toolTurns += 1;
+  }
+
+  return {
+    text: extractTextBlocks(data.content),
+    actions,
+    usageMetadata: data.usage
+      ? {
+          promptTokenCount: data.usage.input_tokens,
+          totalTokenCount:
+            (data.usage.input_tokens || 0) + (data.usage.output_tokens || 0),
+        }
+      : null,
+  };
+};
+
+export const summarizeClaudeConversation = async ({
+  messages,
+  existingSummary = "",
+  apiKey,
+  model = "claude-haiku-4-5-20251001",
+}) => {
+  if (!apiKey) return existingSummary;
+
+  const sourceMessages = messages
+    .filter((m) => typeof m?.content === "string")
+    .map(
+      (m) =>
+        `${m.role === "assistant" ? "Assistant" : "User"}: ${m.content.trim()}`,
+    )
+    .join("\n\n");
+
+  const data = await callClaudeEndpoint({
+    apiKey,
+    body: {
+      model,
+      max_tokens: 260,
+      temperature: 0.2,
+      system:
+        "Compress a chess coaching conversation into compact markdown with headings ## Goals, ## Key Ideas, ## Open Questions. Omit transient FEN strings.",
+      messages: [
+        {
+          role: "user",
+          content: `Existing summary:\n${existingSummary || "None"}\n\nNew turns:\n${sourceMessages || "None"}`,
+        },
+      ],
+    },
+  });
+
+  return extractTextBlocks(data.content) || existingSummary;
+};
+
+export const getClaudeGMThoughtProcess = async ({
+  fen,
+  stockfishLines,
+  moveHistorySan = [],
+  elo = 1000,
+  language = "ru",
+  apiKey,
+  model = "claude-sonnet-4-6",
+}) => {
+  if (!apiKey) {
+    throw new Error("Claude API key is required.");
+  }
+
+  const linesText = stockfishLines
+    .map((l, index) => {
+      const evalString = l.isMate
+        ? `M${Math.abs(l.mateIn)}`
+        : l.scoreCp !== null
+          ? l.scoreCp >= 0
+            ? `+${(l.scoreCp / 100).toFixed(2)}`
+            : (l.scoreCp / 100).toFixed(2)
+          : "?";
+      const movesText = l.sanMoves?.slice(0, 6).join(" ") || "";
+      return `${index + 1}. ${movesText}  [eval: ${evalString}]`;
+    })
+    .join("\n");
+
+  const langPrompt =
+    language === "ru"
+      ? "Write ALL titles, explanations, verdicts, and plans in clear, natural Russian. Keep chess moves in SAN notation (e.g. Nf3, Bxe5+)."
+      : "Write all text in clear English.";
+
+  const prompt = `You are a Grandmaster chess teacher explaining your thought process to a student (~${elo} ELO).
+${langPrompt}
+
+FEN: ${fen}
+Moves so far: ${moveHistorySan.length > 0 ? moveHistorySan.join(" ") : "Start position"}
+
+Stockfish top 3 candidate lines:
+${linesText}
+
+Return ONLY valid raw JSON (no markdown fences, no commentary outside JSON):
+{
+  "positionLabel": "short label",
+  "step1": {
+    "title": "${language === "ru" ? "Что происходит на доске?" : "What's Happening?"}",
+    "points": ["point 1", "point 2", "point 3"]
+  },
+  "step2": {
+    "title": "${language === "ru" ? "Ходы-кандидаты" : "Candidate Moves"}",
+    "moves": [
+      { "move": "SAN", "idea": "concise idea", "verdict": "best" },
+      { "move": "SAN", "idea": "concise idea", "verdict": "good" },
+      { "move": "SAN", "idea": "concise idea", "verdict": "risky" }
+    ]
+  },
+  "step3": {
+    "title": "${language === "ru" ? "Расчёт вариантов" : "Calculation"}",
+    "lines": [
+      { "sequence": ["m1", "m2", "m3"], "eval": "+0.8", "verdict": "${language === "ru" ? "Лучший вариант" : "Best line"}" }
+    ]
+  },
+  "step4": {
+    "title": "${language === "ru" ? "План игры" : "The Plan"}",
+    "immediate": ["immediate tactical goal"],
+    "longTerm": ["strategic plan"]
+  },
+  "bestMove": "first move of line 1",
+  "bestMoveReason": "clear 1-2 sentence explanation"
+}`;
+
+  const data = await callClaudeEndpoint({
+    apiKey,
+    body: {
+      model,
+      max_tokens: 1400,
+      temperature: 0.3,
+      system:
+        "You are a Grandmaster chess coach. Output strictly valid raw JSON only.",
+      messages: [{ role: "user", content: prompt }],
+    },
+  });
+
+  const raw = extractTextBlocks(data.content)
+    .replace(/^```json\s*/i, "")
+    .replace(/^```\s*/i, "")
+    .replace(/\s*```$/, "")
+    .trim();
+
+  return JSON.parse(raw);
+};

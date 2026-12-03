@@ -23,16 +23,26 @@ const formatSummarySourceMessages = (messages) =>
 export const sendChatMessage = async ({
   messages,
   fen,
+  language = "ru",
   apiKey,
   model = "gpt-4o-mini",
 }) => {
   if (!apiKey) {
-    throw new Error("Please set your API key in Settings first.");
+    throw new Error(
+      language === "ru"
+        ? "Укажите ваш API-ключ OpenAI в Настройках."
+        : "Please set your API key in Settings first.",
+    );
   }
+
+  const languageRule =
+    language === "ru"
+      ? "ALWAYS respond in clear, natural Russian. Keep SAN chess moves accurate (e.g. Nf3, Bxe5+, O-O)."
+      : "Respond in clear, natural English.";
 
   const systemMessage = {
     role: "system",
-    content: `${SYSTEM_PROMPT}\n\nCurrent board position (FEN): ${fen}`,
+    content: `${SYSTEM_PROMPT}\n- ${languageRule}\n\nCurrent board position (FEN): ${fen}`,
   };
 
   const response = await fetch("https://api.openai.com/v1/chat/completions", {
@@ -178,6 +188,7 @@ export const getGMThoughtProcess = async ({
   stockfishLines,
   moveHistorySan = [],
   elo = 1000,
+  language = "ru",
   apiKey,
   model = "gpt-4o-mini",
 }) => {
@@ -207,7 +218,13 @@ export const getGMThoughtProcess = async ({
       ? `Position after move ${moveCount}${lastMoveSan ? ` (${lastMoveSan})` : ""}`
       : "Opening position";
 
+  const langRule =
+    language === "ru"
+      ? "Write ALL titles, explanations, verdicts, and plans in clear, natural Russian. Keep SAN chess moves exact."
+      : "Write all text in clear English.";
+
   const prompt = `You are a Grandmaster chess teacher. A student (~${elo} ELO) pressed "Think like a GM" to understand your thought process. This is a pure text explanation — do NOT instruct to play moves or change the board in any way.
+${langRule}
 
 Position: ${positionContext}
 FEN: ${fen}
