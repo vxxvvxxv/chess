@@ -1,19 +1,28 @@
 import { useEffect, useState, useCallback } from "react";
 
 import { getTtsSettings, saveTtsSettings } from "@/lib/settings";
-import { speakText, stopSpeaking, subscribeTtsState } from "@/lib/tts";
+import {
+  prewarmTts,
+  speakText,
+  stopSpeaking,
+  subscribeTtsState,
+} from "@/lib/tts";
 
 const useTts = () => {
   const [ttsState, setTtsState] = useState({
     isSpeaking: false,
+    isLoading: false,
+    status: null,
     speakingId: null,
   });
   const [settings, setSettings] = useState(getTtsSettings);
 
   useEffect(() => {
     const unsubscribe = subscribeTtsState(setTtsState);
+    prewarmTts();
     const onSettingsChanged = (event) => {
       setSettings(event.detail || getTtsSettings());
+      prewarmTts();
     };
     window.addEventListener("chess-tts-settings-changed", onSettingsChanged);
     return () => {
@@ -47,6 +56,9 @@ const useTts = () => {
   return {
     isSpeaking: ttsState.isSpeaking,
     speakingId: ttsState.speakingId,
+    // id of the message whose audio is being prepared (show a spinner)
+    loadingId: ttsState.isLoading ? ttsState.speakingId : null,
+    ttsStatus: ttsState.status,
     ttsSettings: settings,
     toggleAutoSpeak,
     speak,

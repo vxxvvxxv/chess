@@ -105,7 +105,7 @@ export default function OpeningDrillMode({ onClose }) {
   const [aiExplanation, setAiExplanation] = useState("");
   const [aiError, setAiError] = useState("");
   const [aiLoading, setAiLoading] = useState(false);
-  const { speakingId, speak, stop } = useTts();
+  const { speakingId, loadingId, speak, stop } = useTts();
   // Bumped on tutorial reset/unmount so a late AI reply for a previous
   // tutorial is dropped instead of being shown or spoken.
   const aiRequestIdReference = useRef(0);
@@ -665,7 +665,9 @@ export default function OpeningDrillMode({ onClose }) {
                   }
                   title={t("common.speakStop")}
                 >
-                  {speakingId === "opening-drill-ai" ? (
+                  {loadingId === "opening-drill-ai" ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin text-cyan-400" />
+                  ) : speakingId === "opening-drill-ai" ? (
                     <Square className="w-3.5 h-3.5 text-amber-400" />
                   ) : (
                     <Volume2 className="w-3.5 h-3.5 text-cyan-400" />

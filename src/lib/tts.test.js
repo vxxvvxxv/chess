@@ -34,3 +34,26 @@ describe("normalizeChessTextForSpeech (Russian)", () => {
     expect(result).toContain("е 4");
   });
 });
+
+describe("normalizeChessTextForSpeech (Russian prosody fixes)", () => {
+  it("separates consecutive moves with commas, also before move numbers", () => {
+    const result = normalizeChessTextForSpeech("1. e4 e5 2. Nf3 Nc6", "ru");
+    expect(result).toBe("1. е 4, е 5, 2. конь эф 3, конь цэ 6");
+  });
+
+  it("does not duplicate the word 'оценка' and uses a decimal comma", () => {
+    const result = normalizeChessTextForSpeech("Оценка [+2.35], M3.", "ru");
+    expect(result).toBe("Оценка плюс 2,35, мат в 3.");
+    expect(normalizeChessTextForSpeech("Позиция [-0.4].", "ru")).toBe(
+      "Позиция оценка минус 0,4.",
+    );
+  });
+
+  it("reads square ranges with a pause and stresses the lone file 'а'", () => {
+    const result = normalizeChessTextForSpeech(
+      "диагональ a1-h8, пешка a6",
+      "ru",
+    );
+    expect(result).toBe("диагональ а́ 1 — аш 8, пешка а́ 6");
+  });
+});

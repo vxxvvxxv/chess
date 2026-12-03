@@ -15,6 +15,7 @@ import { CLAUDE_MODELS } from "@/lib/claude-ai";
 import { GEMINI_MODELS } from "@/lib/google-ai";
 import { setLanguage as applyGlobalLanguage } from "@/lib/i18n";
 import {
+  alignTtsVoicesToLanguage,
   EDGE_VOICES,
   getAutoExplainBlunders,
   getStoredClaudeApiKey,
@@ -26,10 +27,12 @@ import {
   getModel,
   getProvider,
   getTtsSettings,
+  getTtsVoiceLang,
+  PIPER_VOICES,
   saveTtsSettings,
   getApiKey,
 } from "@/lib/settings";
-import { speakText, stopSpeaking } from "@/lib/tts";
+import { fetchTtsEngineStatus, speakText, stopSpeaking } from "@/lib/tts";
 
 const OPENAI_MODELS = [
   { id: "gpt-4o-mini", label: "GPT-4o Mini" },
@@ -52,8 +55,10 @@ const SettingsDialog = ({ open, onOpenChange }) => {
 
   const [ttsEnabled, setTtsEnabled] = useState(true);
   const [ttsAutoSpeak, setTtsAutoSpeak] = useState(true);
-  const [ttsEngine, setTtsEngine] = useState("edge");
+  const [ttsEngine, setTtsEngine] = useState("piper");
   const [ttsVoice, setTtsVoice] = useState("ru-RU-DmitryNeural");
+  const [ttsPiperVoice, setTtsPiperVoice] = useState("ru_RU-denis-medium");
+  const [engineStatus, setEngineStatus] = useState(null);
   const [ttsRate, setTtsRate] = useState(1.05);
   const [testingVoice, setTestingVoice] = useState(false);
 
@@ -75,7 +80,16 @@ const SettingsDialog = ({ open, onOpenChange }) => {
     setTtsAutoSpeak(tts.autoSpeak);
     setTtsEngine(tts.engine);
     setTtsVoice(tts.voice);
+    setTtsPiperVoice(tts.piperVoice);
     setTtsRate(tts.rate);
+
+    let cancelled = false;
+    fetchTtsEngineStatus().then((status) => {
+      if (!cancelled) setEngineStatus(status);
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [open]);
 
   const handleSave = () => {
@@ -101,6 +115,7 @@ const SettingsDialog = ({ open, onOpenChange }) => {
       autoSpeak: ttsAutoSpeak,
       engine: ttsEngine,
       voice: ttsVoice,
+      piperVoice: ttsPiperVoice,
       rate: ttsRate,
     });
     onOpenChange(false);
@@ -113,15 +128,22 @@ const SettingsDialog = ({ open, onOpenChange }) => {
       return;
     }
     setTestingVoice(true);
-    const sample = ttsVoice.startsWith("en-")
-      ? "Hello! After Nf3 and O-O, White controls the center with a strong initiative."
-      : "Привет! После хода Nf3 и O-O белые контролируют центр и избегают зевка на e5.";
+    const sampleLang = getTtsVoiceLang({
+      engine: ttsEngine,
+      voice: ttsVoice,
+      piperVoice: ttsPiperVoice,
+    });
+    const sample =
+      sampleLang === "en"
+        ? "Hello! After Nf3 and O-O, White controls the center with a strong initiative."
+        : "Привет! После хода Nf3 и O-O белые контролируют центр и избегают зевка на e5.";
     await speakText(sample, {
       id: "settings-voice-test",
       overrideSettings: {
         enabled: true,
         engine: ttsEngine,
         voice: ttsVoice,
+        piperVoice: ttsPiperVoice,
         rate: ttsRate,
       },
     });
@@ -152,11 +174,12 @@ const SettingsDialog = ({ open, onOpenChange }) => {
                 onChange={(e) => {
                   const nextLang = e.target.value;
                   setLanguage(nextLang);
-                  if (nextLang === "ru" && ttsVoice.startsWith("en-")) {
-                    setTtsVoice("ru-RU-DmitryNeural");
-                  } else if (nextLang === "en" && ttsVoice.startsWith("ru-")) {
-                    setTtsVoice("en-US-AndrewNeural");
-                  }
+                  const aligned = alignTtsVoicesToLanguage(
+                    { voice: ttsVoice, piperVoice: ttsPiperVoice },
+                    nextLang,
+                  );
+                  setTtsVoice(aligned.voice);
+                  setTtsPiperVoice(aligned.piperVoice);
                 }}
                 className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
               >
@@ -389,6 +412,7 @@ const SettingsDialog = ({ open, onOpenChange }) => {
                   onChange={(e) => setTtsEngine(e.target.value)}
                   className="flex h-8 w-full rounded-md border border-input bg-background px-2 text-xs"
                 >
+                  <option value="piper">{t("settings.ttsEnginePiper")}</option>
                   <option value="edge">{t("settings.ttsEngineEdge")}</option>
                   <option value="browser">
                     {t("settings.ttsEngineBrowser")}
@@ -400,20 +424,53 @@ const SettingsDialog = ({ open, onOpenChange }) => {
                 <label className="text-[11px] text-muted-foreground">
                   {t("settings.ttsVoice")}
                 </label>
-                <select
-                  value={ttsVoice}
-                  disabled={!ttsEnabled || ttsEngine !== "edge"}
-                  onChange={(e) => setTtsVoice(e.target.value)}
-                  className="flex h-8 w-full rounded-md border border-input bg-background px-2 text-xs"
-                >
-                  {EDGE_VOICES.map((v) => (
-                    <option key={v.id} value={v.id}>
-                      {v.label}
-                    </option>
-                  ))}
-                </select>
+                {ttsEngine === "piper" ? (
+                  <select
+                    value={ttsPiperVoice}
+                    disabled={!ttsEnabled}
+                    onChange={(e) => setTtsPiperVoice(e.target.value)}
+                    className="flex h-8 w-full rounded-md border border-input bg-background px-2 text-xs"
+                  >
+                    {PIPER_VOICES.map((v) => (
+                      <option key={v.id} value={v.id}>
+                        {v.label}
+                        {engineStatus?.piper &&
+                        !engineStatus.piper.voices?.includes(v.id)
+                          ? " — не скачан"
+                          : ""}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <select
+                    value={ttsVoice}
+                    disabled={!ttsEnabled || ttsEngine !== "edge"}
+                    onChange={(e) => setTtsVoice(e.target.value)}
+                    className="flex h-8 w-full rounded-md border border-input bg-background px-2 text-xs"
+                  >
+                    {EDGE_VOICES.map((v) => (
+                      <option key={v.id} value={v.id}>
+                        {v.label}
+                      </option>
+                    ))}
+                  </select>
+                )}
               </div>
             </div>
+
+            {ttsEnabled &&
+              ttsEngine === "piper" &&
+              engineStatus?.piper &&
+              !engineStatus.piper.voices?.includes(ttsPiperVoice) && (
+                <p className="text-[11px] text-amber-300">
+                  {t("settings.ttsPiperMissing")}
+                </p>
+              )}
+            {ttsEnabled && ttsEngine !== "browser" && (
+              <p className="text-[11px] text-muted-foreground">
+                {t("settings.ttsFallbackHint")}
+              </p>
+            )}
 
             <div className="space-y-1">
               <div className="flex items-center justify-between text-[11px] text-muted-foreground">

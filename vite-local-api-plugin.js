@@ -1,22 +1,7 @@
-import { MsEdgeTTS, OUTPUT_FORMAT } from "msedge-tts";
-
-const ALLOWED_VOICES = new Set([
-  "ru-RU-DmitryNeural",
-  "ru-RU-SvetlanaNeural",
-  "en-US-AndrewNeural",
-  "en-US-AvaNeural",
-]);
-
-const escapeXml = (value) =>
-  String(value || "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&apos;");
+import { createTtsService } from "./server/tts/service.js";
 
 // ── Request hardening ───────────────────────────────────────────────────────
-// TTS text is capped at 3000 chars; chat payloads are compacted to ~6k tokens.
+// TTS text is capped at 5000 chars; chat payloads are compacted to ~6k tokens.
 export const TTS_MAX_BODY_BYTES = 32 * 1024;
 export const CLAUDE_MAX_BODY_BYTES = 1024 * 1024;
 const CLAUDE_UPSTREAM_TIMEOUT_MS = 120_000;
@@ -163,92 +148,6 @@ const abortOnClientClose = (response) => {
   return controller;
 };
 
-const formatRatePercent = (rate) => {
-  const numeric = Math.max(0.75, Math.min(1.5, Number(rate) || 1.0));
-  const delta = Math.round((numeric - 1) * 100);
-  return `${delta >= 0 ? "+" : ""}${delta}%`;
-};
-
-const splitIntoChunks = (text, maxChunkLength = 800) => {
-  const clean = String(text || "").trim();
-  if (clean.length <= maxChunkLength) return clean ? [clean] : [];
-  const sentences = clean.match(/[^.!?]+[.!?]*\s*/g) || [clean];
-  const chunks = [];
-  let current = "";
-  for (const sentence of sentences) {
-    if ((current + sentence).length > maxChunkLength && current.trim()) {
-      chunks.push(current.trim());
-      current = sentence;
-    } else {
-      current += sentence;
-    }
-  }
-  if (current.trim()) chunks.push(current.trim());
-  return chunks;
-};
-
-const synthesizeChunk = async ({ text, voice, rate }) => {
-  const tts = new MsEdgeTTS({
-    connectionTimeoutMs: 10_000,
-    synthesisTimeoutMs: 25_000,
-  });
-
-  try {
-    await tts.setMetadata(voice, OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3);
-    const ssml = `<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xml:lang='en-US'><voice name='${voice}'><prosody pitch='+0Hz' rate='${formatRatePercent(rate)}' volume='+0%'>${escapeXml(text)}</prosody></voice></speak>`;
-    const { audioStream } = tts.rawToStream(ssml);
-
-    const audioChunks = [];
-    await new Promise((resolve, reject) => {
-      audioStream.on("data", (chunk) => audioChunks.push(chunk));
-      audioStream.on("end", resolve);
-      audioStream.on("error", reject);
-    });
-
-    const buffer = Buffer.concat(audioChunks);
-    if (buffer.length === 0) {
-      throw new Error("Received empty audio stream from Edge TTS.");
-    }
-    return buffer;
-  } finally {
-    try {
-      tts.close();
-    } catch {
-      // ignore close errors
-    }
-  }
-};
-
-export const synthesizeEdgeTts = async ({ text, voice, rate, signal }) => {
-  const safeVoice = ALLOWED_VOICES.has(voice) ? voice : "ru-RU-DmitryNeural";
-  const chunks = splitIntoChunks(String(text || "").slice(0, 3000));
-  if (chunks.length === 0) {
-    throw new Error("Empty text for TTS.");
-  }
-
-  const buffers = [];
-  for (const chunk of chunks) {
-    let lastError = null;
-    for (let attempt = 0; attempt < 3; attempt += 1) {
-      // Client went away (speech stopped / new text): stop synthesizing.
-      if (signal?.aborted) throw new Error("TTS request aborted by client.");
-      try {
-        buffers.push(
-          await synthesizeChunk({ text: chunk, voice: safeVoice, rate }),
-        );
-        lastError = null;
-        break;
-      } catch (error) {
-        lastError = error;
-        await new Promise((resolve) => setTimeout(resolve, 350 * (attempt + 1)));
-      }
-    }
-    if (lastError) throw lastError;
-  }
-
-  return Buffer.concat(buffers);
-};
-
 /** Reject non-local / cross-origin callers before touching the body. */
 const guardLocalRequest = (request, response) => {
   const accessError = getLocalApiAccessError(request);
@@ -258,39 +157,118 @@ const guardLocalRequest = (request, response) => {
   return false;
 };
 
-export const createTtsHandler =
-  ({ synthesize = synthesizeEdgeTts } = {}) =>
-  async (request, response, next) => {
-    if (request.method !== "POST") {
+const sendJson = (response, status, payload) => {
+  response.statusCode = status;
+  response.setHeader("Content-Type", "application/json");
+  response.setHeader("Cache-Control", "no-store");
+  response.end(JSON.stringify(payload));
+};
+
+/**
+ * /api/tts — local Piper (default) or Edge, streamed to an `<audio>` element.
+ *   POST /api/tts                  {text, engine, voice, rate} → {url, engine, …}
+ *   GET  /api/tts/stream/<token>   audio (audio/wav for Piper, audio/mpeg for Edge)
+ *   GET  /api/tts/engines[?warmup=piper&voice=…]  which engines/voices can run;
+ *                                  optionally preloads a Piper model
+ * An engine that cannot run answers 503 {error:{code:"engine_unavailable"}} so
+ * the client can fall back to the next engine.
+ */
+export const createTtsHandler = ({ service } = {}) => {
+  let ttsService = service;
+  const getService = () => {
+    ttsService ??= createTtsService();
+    return ttsService;
+  };
+
+  return async (request, response, next) => {
+    const url = new URL(request.url || "/", "http://local");
+    const pathname = url.pathname.replace(/\/+$/, "") || "/";
+
+    if (request.method === "GET" && pathname === "/engines") {
+      if (!guardLocalRequest(request, response)) return;
+      const warmup = url.searchParams.get("warmup");
+      if (warmup) {
+        getService().warmup(warmup, url.searchParams.get("voice") || undefined);
+      }
+      sendJson(response, 200, getService().status());
+      return;
+    }
+
+    const streamMatch = /^\/stream\/([a-f0-9]{32})$/.exec(pathname);
+    if (request.method === "GET" && streamMatch) {
+      if (!guardLocalRequest(request, response)) return;
+      const clientAbort = abortOnClientClose(response);
+      try {
+        await getService().streamJob(streamMatch[1], {
+          signal: clientAbort.signal,
+          start: (contentType) => {
+            response.statusCode = 200;
+            response.setHeader("Content-Type", contentType);
+            response.setHeader("Cache-Control", "no-store");
+          },
+          write: (chunk) => {
+            if (!response.writableEnded) response.write(chunk);
+          },
+        });
+        if (!response.writableEnded) response.end();
+      } catch (error) {
+        if (clientAbort.signal.aborted) return;
+        if (response.headersSent) {
+          // Audio already started: cut the stream so the player reports it.
+          console.warn(`[tts] stream failed: ${error?.message || error}`);
+          response.destroy(error);
+          return;
+        }
+        sendJsonError(
+          response,
+          error?.status || 502,
+          error instanceof Error ? error.message : "TTS synthesis failed",
+        );
+      }
+      return;
+    }
+
+    if (request.method !== "POST" || pathname !== "/") {
       next();
       return;
     }
     if (!guardLocalRequest(request, response)) return;
 
-    const clientAbort = abortOnClientClose(response);
     try {
       const body = await readJsonBody(request, TTS_MAX_BODY_BYTES);
-      const audioBuffer = await synthesize({
+      const job = getService().prepare({
         text: body.text,
+        engine: body.engine,
         voice: body.voice,
         rate: body.rate,
-        signal: clientAbort.signal,
       });
-      if (clientAbort.signal.aborted) return;
-
-      response.statusCode = 200;
-      response.setHeader("Content-Type", "audio/mpeg");
-      response.setHeader("Cache-Control", "no-store");
-      response.end(audioBuffer);
+      sendJson(response, 200, {
+        url: `/api/tts/stream/${job.token}`,
+        engine: job.engine,
+        voice: job.voice,
+        contentType: job.contentType,
+        cached: job.cached,
+      });
     } catch (error) {
-      if (clientAbort.signal.aborted) return;
+      if (response.writableEnded) return;
+      if (error?.code === "engine_unavailable") {
+        response.statusCode = 503;
+        response.setHeader("Content-Type", "application/json");
+        response.end(
+          JSON.stringify({
+            error: { code: error.code, message: error.message },
+          }),
+        );
+        return;
+      }
       sendJsonError(
         response,
-        error instanceof HttpError ? error.status : 500,
-        error instanceof Error ? error.message : "TTS synthesis failed",
+        error?.status || 500,
+        error instanceof Error ? error.message : "TTS request failed",
       );
     }
   };
+};
 
 export const createClaudeProxyHandler =
   ({ fetchImpl = fetch, timeoutMs = CLAUDE_UPSTREAM_TIMEOUT_MS } = {}) =>
@@ -350,7 +328,7 @@ export const createClaudeProxyHandler =
   };
 
 const attachApiMiddleware = (middlewares) => {
-  // ── Edge Neural TTS endpoint ──────────────────────────────────────────────
+  // ── Local TTS endpoint (Piper via sherpa-onnx, Edge as fallback) ─────────
   middlewares.use("/api/tts", createTtsHandler());
 
   // ── Anthropic Claude proxy endpoint (avoids browser CORS issues) ──────────

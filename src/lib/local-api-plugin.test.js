@@ -70,7 +70,9 @@ describe("readJsonBody", () => {
   });
 
   it("rejects bodies over the limit", async () => {
-    const request = makeRequest({ body: JSON.stringify({ t: "x".repeat(64) }) });
+    const request = makeRequest({
+      body: JSON.stringify({ t: "x".repeat(64) }),
+    });
     await expect(readJsonBody(request, 16)).rejects.toMatchObject({
       status: 413,
     });
@@ -198,26 +200,135 @@ describe("createClaudeProxyHandler", () => {
 });
 
 describe("createTtsHandler", () => {
-  it("returns synthesized audio", async () => {
-    const synthesize = vi.fn(async () => Buffer.from("mp3"));
+  const makeService = (overrides = {}) => ({
+    prepare: vi.fn(() => ({
+      token: "a".repeat(32),
+      engine: "piper",
+      voice: "ru_RU-denis-medium",
+      contentType: "audio/wav",
+      cached: false,
+    })),
+    streamJob: vi.fn(async (_token, { start, write }) => {
+      start("audio/wav");
+      write(Buffer.from("RIFF"));
+      return { source: "synth", aborted: false };
+    }),
+    status: vi.fn(() => ({
+      piper: { available: true },
+      edge: { available: true },
+    })),
+    warmup: vi.fn(),
+    ...overrides,
+  });
+
+  const makeStreamingResponse = () => {
+    const response = makeResponse();
+    response.chunks = [];
+    response.write = (chunk) => {
+      response.chunks.push(chunk);
+      response.headersSent = true;
+      return true;
+    };
+    response.destroy = vi.fn();
+    return response;
+  };
+
+  it("POST registers a job and returns a stream URL", async () => {
+    const service = makeService();
     const response = makeResponse();
 
-    await createTtsHandler({ synthesize })(
-      makeRequest({ body: '{"text":"Привет","voice":"ru-RU-DmitryNeural"}' }),
+    await createTtsHandler({ service })(
+      makeRequest({
+        body: '{"text":"Привет","engine":"piper","voice":"ru_RU-denis-medium","rate":1.05}',
+      }),
       response,
       vi.fn(),
     );
 
     expect(response.statusCode).toBe(200);
-    expect(response.headers["content-type"]).toBe("audio/mpeg");
-    expect(synthesize.mock.calls[0][0]).toMatchObject({ text: "Привет" });
-    expect(synthesize.mock.calls[0][0].signal).toBeInstanceOf(AbortSignal);
+    expect(jsonOf(response)).toMatchObject({
+      url: `/api/tts/stream/${"a".repeat(32)}`,
+      engine: "piper",
+    });
+    expect(service.prepare).toHaveBeenCalledWith({
+      text: "Привет",
+      engine: "piper",
+      voice: "ru_RU-denis-medium",
+      rate: 1.05,
+    });
+  });
+
+  it("answers 503 engine_unavailable so the client can fall back", async () => {
+    const service = makeService({
+      prepare: vi.fn(() => {
+        throw Object.assign(new Error("Piper voice is missing"), {
+          status: 503,
+          code: "engine_unavailable",
+        });
+      }),
+    });
+    const response = makeResponse();
+
+    await createTtsHandler({ service })(
+      makeRequest({ body: '{"text":"x","engine":"piper"}' }),
+      response,
+      vi.fn(),
+    );
+
+    expect(response.statusCode).toBe(503);
+    expect(jsonOf(response).error.code).toBe("engine_unavailable");
+  });
+
+  it("GET /stream/<token> streams audio and passes an abort signal", async () => {
+    const service = makeService();
+    const response = makeStreamingResponse();
+    const request = makeRequest({ method: "GET" });
+    request.url = `/stream/${"a".repeat(32)}`;
+
+    await createTtsHandler({ service })(request, response, vi.fn());
+
+    expect(response.headers["content-type"]).toBe("audio/wav");
+    expect(Buffer.concat(response.chunks).toString()).toBe("RIFF");
+    expect(response.writableEnded).toBe(true);
+    expect(service.streamJob.mock.calls[0][1].signal).toBeInstanceOf(
+      AbortSignal,
+    );
+  });
+
+  it("GET /stream returns JSON 404 for unknown tokens before any audio", async () => {
+    const service = makeService({
+      streamJob: vi.fn(async () => {
+        throw Object.assign(new Error("Unknown or expired TTS stream."), {
+          status: 404,
+        });
+      }),
+    });
+    const response = makeStreamingResponse();
+    const request = makeRequest({ method: "GET" });
+    request.url = `/stream/${"b".repeat(32)}`;
+
+    await createTtsHandler({ service })(request, response, vi.fn());
+
+    expect(response.statusCode).toBe(404);
+    expect(jsonOf(response).error.message).toMatch(/expired/);
+  });
+
+  it("GET /engines reports status and can warm up Piper", async () => {
+    const service = makeService();
+    const response = makeResponse();
+    const request = makeRequest({ method: "GET" });
+    request.url = "/engines?warmup=piper&voice=ru_RU-dmitri-medium";
+
+    await createTtsHandler({ service })(request, response, vi.fn());
+
+    expect(jsonOf(response).piper.available).toBe(true);
+    expect(service.warmup).toHaveBeenCalledWith("piper", "ru_RU-dmitri-medium");
   });
 
   it("rejects text/plain bodies (no-cors CSRF) and oversized bodies", async () => {
-    const synthesize = vi.fn();
+    const service = makeService();
     const plain = makeResponse();
-    await createTtsHandler({ synthesize })(
+    await createTtsHandler({ service })(
       makeRequest({
         body: '{"text":"x"}',
         headers: { "content-type": "text/plain" },
@@ -228,7 +339,7 @@ describe("createTtsHandler", () => {
     expect(plain.statusCode).toBe(415);
 
     const big = makeResponse();
-    await createTtsHandler({ synthesize })(
+    await createTtsHandler({ service })(
       makeRequest({
         body: JSON.stringify({ text: "x".repeat(TTS_MAX_BODY_BYTES) }),
       }),
@@ -236,7 +347,22 @@ describe("createTtsHandler", () => {
       vi.fn(),
     );
     expect(big.statusCode).toBe(413);
-    expect(synthesize).not.toHaveBeenCalled();
+    expect(service.prepare).not.toHaveBeenCalled();
     expect(jsonOf(big).error.message).toMatch(/too large/);
+  });
+
+  it("refuses non-local clients on the stream endpoint too", async () => {
+    const service = makeService();
+    const response = makeResponse();
+    const request = makeRequest({
+      method: "GET",
+      remoteAddress: "192.168.1.5",
+    });
+    request.url = `/stream/${"a".repeat(32)}`;
+
+    await createTtsHandler({ service })(request, response, vi.fn());
+
+    expect(response.statusCode).toBe(403);
+    expect(service.streamJob).not.toHaveBeenCalled();
   });
 });

@@ -54,7 +54,7 @@ const BlunderReviewMode = ({ blunders = [], onClose }) => {
   const [aiExplanation, setAiExplanation] = useState("");
   const [aiError, setAiError] = useState("");
   const [aiLoading, setAiLoading] = useState(false);
-  const { speakingId, speak, stop } = useTts();
+  const { speakingId, loadingId, speak, stop } = useTts();
   // Bumped whenever the shown blunder changes (or the overlay unmounts) so a
   // late AI reply for a previous blunder is dropped instead of shown/spoken.
   const aiRequestIdReference = useRef(0);
@@ -445,7 +445,9 @@ const BlunderReviewMode = ({ blunders = [], onClose }) => {
                       }
                       title={t("common.speakStop")}
                     >
-                      {speakingId === `blunder-review-${index}` ? (
+                      {loadingId === `blunder-review-${index}` ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin text-cyan-400" />
+                      ) : speakingId === `blunder-review-${index}` ? (
                         <Square className="w-3.5 h-3.5 text-amber-400" />
                       ) : (
                         <Volume2 className="w-3.5 h-3.5 text-cyan-400" />

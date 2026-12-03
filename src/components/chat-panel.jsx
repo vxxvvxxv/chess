@@ -1232,6 +1232,7 @@ const MessageBubble = ({
   onLearnWithAI,
   onExplainMove,
   speakingId,
+  loadingId,
   onSpeak,
   activeVariation,
   onPreviewVariation,
@@ -1356,7 +1357,12 @@ const MessageBubble = ({
                   className="inline-flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground transition-colors"
                   title="Озвучить / остановить"
                 >
-                  {speakingId === (msg.id || msgKey) ? (
+                  {loadingId === (msg.id || msgKey) ? (
+                    <>
+                      <Loader2 className="h-3 w-3 animate-spin text-cyan-400" />
+                      <span>Готовлю…</span>
+                    </>
+                  ) : speakingId === (msg.id || msgKey) ? (
                     <>
                       <Square className="h-3 w-3 text-amber-400" />
                       <span>Стоп</span>
@@ -1411,8 +1417,15 @@ const ChatPanel = ({
   const messagesEndReference = useRef(null);
   const [glossaryOpen, setGlossaryOpen] = useState(false);
   const { t } = useI18n();
-  const { isSpeaking, speakingId, ttsSettings, toggleAutoSpeak, speak, stop } =
-    useTts();
+  const {
+    isSpeaking,
+    speakingId,
+    loadingId,
+    ttsSettings,
+    toggleAutoSpeak,
+    speak,
+    stop,
+  } = useTts();
 
   const activeTab = coachMode === "ai" ? "ai" : "engine";
 
@@ -1608,6 +1621,7 @@ const ChatPanel = ({
             onLearnWithAI={onLearnWithAI}
             onExplainMove={onExplainMove}
             speakingId={speakingId}
+            loadingId={loadingId}
             onSpeak={speak}
             activeVariation={activeVariation}
             onPreviewVariation={onPreviewVariation}

@@ -1,4 +1,5 @@
 import {
+  alignTtsVoicesToLanguage,
   getCoachLanguage,
   getTtsSettings,
   saveTtsSettings,
@@ -369,8 +370,25 @@ export const TRANSLATIONS = {
     "settings.ttsEnable": "Включить озвучку",
     "settings.ttsAuto": "Автоозвучка ответов ИИ",
     "settings.ttsEngine": "Движок озвучки",
-    "settings.ttsEngineEdge": "Edge Neural (лучший русский)",
-    "settings.ttsEngineBrowser": "Браузерный (оффлайн)",
+    "settings.ttsEnginePiper": "Piper (локально, быстро)",
+    "settings.ttsEngineEdge": "Edge Neural (онлайн)",
+    "settings.ttsEngineBrowser": "Браузерный (системный голос)",
+    "settings.ttsPiperMissing":
+      "Модель Piper не установлена — выполните npm run tts:model. Пока используется Edge, затем голос браузера.",
+    "settings.ttsFallbackHint":
+      "Если движок недоступен: Piper → Edge → голос браузера.",
+    "tts.loading": "Готовлю озвучку…",
+    "tts.piperUnavailable":
+      "Локальный Piper недоступен ({reason}). Озвучиваю через Edge.",
+    "tts.edgeFailed":
+      "Edge TTS не ответил ({reason}). Пробую системный голос браузера.",
+    "tts.noBrowserVoice":
+      "Озвучка не удалась: в системе нет голоса для языка «{lang}». Установите speech-dispatcher и голос (например, rhvoice) или скачайте Piper: npm run tts:model.",
+    "tts.noSpeechSynthesis":
+      "Озвучка не удалась: браузер не поддерживает синтез речи, а Piper и Edge недоступны.",
+    "tts.autoplayBlocked":
+      "Браузер заблокировал автозвук. Нажмите «Озвучить» у сообщения.",
+    "tts.streamFailed": "Озвучка прервалась: {reason}",
     "settings.ttsVoice": "Голос",
     "settings.ttsRate": "Скорость речи",
   },
@@ -719,8 +737,25 @@ export const TRANSLATIONS = {
     "settings.ttsEnable": "Enable voiceover",
     "settings.ttsAuto": "Auto-speak AI replies",
     "settings.ttsEngine": "TTS Engine",
-    "settings.ttsEngineEdge": "Edge Neural (best quality)",
-    "settings.ttsEngineBrowser": "Browser (offline)",
+    "settings.ttsEnginePiper": "Piper (local, fast)",
+    "settings.ttsEngineEdge": "Edge Neural (online)",
+    "settings.ttsEngineBrowser": "Browser (system voice)",
+    "settings.ttsPiperMissing":
+      "Piper model is not installed — run npm run tts:model. Edge and then the browser voice are used meanwhile.",
+    "settings.ttsFallbackHint":
+      "If an engine is unavailable: Piper → Edge → browser voice.",
+    "tts.loading": "Preparing voice…",
+    "tts.piperUnavailable":
+      "Local Piper is unavailable ({reason}). Speaking via Edge.",
+    "tts.edgeFailed":
+      "Edge TTS did not respond ({reason}). Trying the browser's system voice.",
+    "tts.noBrowserVoice":
+      'Voiceover failed: the system has no voice for "{lang}". Install speech-dispatcher and a voice (e.g. rhvoice) or download Piper: npm run tts:model.',
+    "tts.noSpeechSynthesis":
+      "Voiceover failed: this browser has no speech synthesis and Piper and Edge are unavailable.",
+    "tts.autoplayBlocked":
+      "The browser blocked autoplay. Click “Speak” on the message.",
+    "tts.streamFailed": "Voiceover stopped: {reason}",
     "settings.ttsVoice": "Voice",
     "settings.ttsRate": "Speech rate",
   },
@@ -734,10 +769,9 @@ export const setLanguage = (nextLang) => {
 
   // Keep TTS voice aligned when switching language
   const tts = getTtsSettings();
-  if (normalized === "ru" && tts.voice?.startsWith("en-")) {
-    saveTtsSettings({ voice: "ru-RU-DmitryNeural" });
-  } else if (normalized === "en" && tts.voice?.startsWith("ru-")) {
-    saveTtsSettings({ voice: "en-US-AndrewNeural" });
+  const aligned = alignTtsVoicesToLanguage(tts, normalized);
+  if (aligned.voice !== tts.voice || aligned.piperVoice !== tts.piperVoice) {
+    saveTtsSettings(aligned);
   }
 
   window.dispatchEvent(

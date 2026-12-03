@@ -1813,7 +1813,7 @@ const TrainingAIChat = ({
   const { t } = useI18n();
   const [input, setInput] = useState("");
   const messagesEndReference = useRef(null);
-  const { speakingId, speak } = useTts();
+  const { speakingId, loadingId, speak } = useTts();
 
   useEffect(() => {
     messagesEndReference.current?.scrollIntoView({ behavior: "smooth" });
@@ -1889,7 +1889,13 @@ const TrainingAIChat = ({
                       }
                       className="inline-flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground transition-colors"
                     >
-                      {speakingId === (message.id || `train-msg-${index}`) ? (
+                      {loadingId === (message.id || `train-msg-${index}`) ? (
+                        <>
+                          <Loader2 className="h-3 w-3 animate-spin text-cyan-400" />
+                          <span>Готовлю…</span>
+                        </>
+                      ) : speakingId ===
+                        (message.id || `train-msg-${index}`) ? (
                         <>
                           <Square className="h-3 w-3 text-amber-400" />
                           <span>Стоп</span>

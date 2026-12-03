@@ -1,10 +1,36 @@
+// v2: local Piper became the default engine (Edge is the online fallback).
+const TTS_SETTINGS_SCHEMA = 2;
+
 export const DEFAULT_TTS_SETTINGS = {
   enabled: true,
   autoSpeak: true,
-  engine: "edge", // "edge" | "browser"
-  voice: "ru-RU-DmitryNeural",
+  engine: "piper", // "piper" (local) | "edge" (online) | "browser"
+  voice: "ru-RU-DmitryNeural", // Edge voice
+  piperVoice: "ru_RU-denis-medium",
   rate: 1.05,
+  schema: TTS_SETTINGS_SCHEMA,
 };
+
+export const TTS_ENGINES = ["piper", "edge", "browser"];
+
+/** Local Piper voices (download with `npm run tts:model`). */
+export const PIPER_VOICES = [
+  {
+    id: "ru_RU-denis-medium",
+    label: "Денис (Piper, русский, мужской)",
+    lang: "ru",
+  },
+  {
+    id: "ru_RU-dmitri-medium",
+    label: "Дмитрий (Piper, русский, мужской)",
+    lang: "ru",
+  },
+  {
+    id: "en_US-lessac-medium",
+    label: "Lessac (Piper, English, female)",
+    lang: "en",
+  },
+];
 
 export const EDGE_VOICES = [
   {
@@ -86,14 +112,45 @@ export const getTtsSettings = () => {
     const raw = localStorage.getItem("chess-tts-settings");
     if (!raw) return { ...DEFAULT_TTS_SETTINGS };
     const parsed = JSON.parse(raw);
-    return {
+    const settings = {
       ...DEFAULT_TTS_SETTINGS,
       ...parsed,
       rate: Math.max(0.75, Math.min(1.5, Number(parsed.rate) || 1.05)),
     };
+    // Settings saved before Piper existed always contain engine "edge" (the
+    // old default): move them to the local engine once.
+    if ((parsed.schema || 1) < TTS_SETTINGS_SCHEMA) {
+      if (settings.engine === "edge") settings.engine = "piper";
+      settings.schema = TTS_SETTINGS_SCHEMA;
+    }
+    if (!TTS_ENGINES.includes(settings.engine)) settings.engine = "piper";
+    if (!PIPER_VOICES.some((voice) => voice.id === settings.piperVoice)) {
+      settings.piperVoice = DEFAULT_TTS_SETTINGS.piperVoice;
+    }
+    return settings;
   } catch {
     return { ...DEFAULT_TTS_SETTINGS };
   }
+};
+
+const voiceLang = (voices, id) => voices.find((voice) => voice.id === id)?.lang;
+
+/** Language ("ru" | "en") of the voice the given engine speaks with. */
+export const getTtsVoiceLang = (settings) =>
+  settings.engine === "piper"
+    ? voiceLang(PIPER_VOICES, settings.piperVoice)
+    : voiceLang(EDGE_VOICES, settings.voice);
+
+/** Edge and Piper voices for `lang`, keeping the current ones when they match. */
+export const alignTtsVoicesToLanguage = (settings, lang) => {
+  const pick = (voices, current) =>
+    voiceLang(voices, current) === lang
+      ? current
+      : voices.find((voice) => voice.lang === lang)?.id || current;
+  return {
+    voice: pick(EDGE_VOICES, settings.voice),
+    piperVoice: pick(PIPER_VOICES, settings.piperVoice),
+  };
 };
 
 export const saveTtsSettings = (partial) => {
