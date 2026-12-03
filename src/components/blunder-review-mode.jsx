@@ -23,6 +23,7 @@ import { askActiveCoachOnce } from "@/lib/quick-ai";
 import { getCoachLanguage, getElo, getTtsSettings } from "@/lib/settings";
 import { getStockfishEngine } from "@/lib/stockfish";
 import { stripBoardMarkers } from "@/lib/board-annotations";
+import { prefixForMove } from "@/lib/move-notation";
 import { speakText, stopSpeaking } from "@/lib/tts";
 
 // ── helpers ───────────────────────────────────────────────────────────────────
@@ -272,6 +273,7 @@ const BlunderReviewMode = ({ blunders = [], onClose }) => {
               ) : (
                 <span className="text-red-400 font-semibold">
                   {t("blunder.blunderLabel")} {blunder.qualityEmoji}{" "}
+                  {prefixForMove(blunder.moveNum, blunder.side)}
                   {blunder.san}
                 </span>
               )}
@@ -337,7 +339,9 @@ const BlunderReviewMode = ({ blunders = [], onClose }) => {
             </p>
             <div className="flex items-baseline gap-2">
               <span className="text-red-400 font-bold text-lg">
-                {blunder.qualityEmoji} {blunder.san}
+                {blunder.qualityEmoji}{" "}
+                {prefixForMove(blunder.moveNum, blunder.side)}
+                {blunder.san}
               </span>
               <span className="text-[11px] text-muted-foreground">
                 {translateQuality(blunder.quality, lang)}
@@ -409,6 +413,7 @@ const BlunderReviewMode = ({ blunders = [], onClose }) => {
                   {t("blunder.bestMove")}
                 </p>
                 <p className="text-2xl font-bold text-green-300 tracking-wide">
+                  {prefixForMove(blunder.moveNum, blunder.side)}
                   {blunder.bestSan}
                 </p>
                 <p className="text-xs text-muted-foreground mt-1.5">

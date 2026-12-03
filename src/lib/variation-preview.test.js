@@ -398,3 +398,22 @@ describe("exploring other moves from an old position", () => {
     expect(playBoardMove("garbage", { from: "a7", to: "a8" })).toBeNull();
   });
 });
+
+describe("numbered move label in the preview bar", () => {
+  it("shows the real move number, with … for Black", async () => {
+    const { getVariationMoveLabel } = await import("./variation-preview");
+    const preview = createVariationPreview({
+      cardKey: "k",
+      kind: "best",
+      startFen: START,
+      moves: ["e4", "e5", "Nf3"],
+      step: 2,
+      base: {},
+    });
+    expect(getVariationMoveLabel(preview)).toBe("1... e5");
+    expect(getVariationMoveLabel(stepVariationPreview(preview, 1))).toBe(
+      "2. Nf3",
+    );
+    expect(getVariationMoveLabel(stepVariationPreview(preview, -2))).toBeNull();
+  });
+});

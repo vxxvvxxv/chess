@@ -1,5 +1,7 @@
 import { Chess } from "chess.js";
 
+import { formatLine } from "@/lib/move-notation";
+
 /**
  * Find chess moves (SAN) inside free text — e.g. an AI coach reply — and
  * resolve them into playable lines, so each move can become a link that
@@ -286,30 +288,12 @@ export const resolveMoveTokens = (tokens, candidateFens) => {
 };
 
 /**
- * Write a SAN line with move numbers from its start position, e.g.
- * "11...Qxd5 12.Bf3 Qxd1" (Black starts) or "11.Bxf6 Qxf6 12.Nxd5".
+ * Write a SAN line with move numbers from its start position, lichess style:
+ * "11... Qxd5 12. Bf3 Qxd1" (Black starts) or "11. Bxf6 Qxf6 12. Nxd5".
  * Used in AI prompts so the model can quote moves unambiguously.
  */
-export const formatNumberedLine = (startFen, sans) => {
-  if (!Array.isArray(sans) || sans.length === 0) return "";
-  let side = "w";
-  let number = 1;
-  try {
-    const fen = new Chess(startFen).fen();
-    side = sideToMove(fen);
-    number = fullMoveNumber(fen);
-  } catch {
-    /* default to 1. White */
-  }
-  const parts = [];
-  for (const [index, san] of sans.entries()) {
-    if (side === "w") parts.push(`${number}.${san}`);
-    else parts.push(index === 0 ? `${number}...${san}` : san);
-    if (side === "b") number += 1;
-    side = side === "w" ? "b" : "w";
-  }
-  return parts.join(" ");
-};
+export const formatNumberedLine = (startFen, sans) =>
+  formatLine(startFen, sans);
 
 /**
  * Convenience: find and resolve moves in a single string.

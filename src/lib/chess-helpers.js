@@ -1,6 +1,7 @@
 import { Chess } from "chess.js";
 
 import { getLanguage } from "@/lib/i18n";
+import { formatLine } from "@/lib/move-notation";
 
 // ── PV: UCI moves → SAN list ──────────────────────────────────────────────────
 export const pvToSan = (fen, pvUci) => {
@@ -228,6 +229,7 @@ export const buildBestMoveCard = (result, fen, messageSeed = 0) => {
 
   return {
     type: "best-move-card",
+    fen, // position the card is about (move numbers, clickable line)
     moveSan: san[0] || bestMove,
     evalStr: evalString,
     wScore,
@@ -303,8 +305,8 @@ export const buildLiveAnalysisMessage = (result, fen, lastMoveSan) => {
     : `⚙ After ${lastMoveSan}\n\nEvaluation: ${scoreString}`;
   if (pvSan.length > 0) {
     out += isRu
-      ? `\nЛучшее продолжение: ${pvSan.join(" ")}`
-      : `\nBest continuation: ${pvSan.join(" ")}`;
+      ? `\nЛучшее продолжение: ${formatLine(fen, pvSan)}`
+      : `\nBest continuation: ${formatLine(fen, pvSan)}`;
   }
   return out;
 };

@@ -1,5 +1,7 @@
 import { Chess } from "chess.js";
 
+import { formatMoveWithNumber } from "@/lib/move-notation";
+
 /**
  * Variation preview helpers.
  *
@@ -263,6 +265,20 @@ export const getVariationFrame = (preview) => {
     total,
     san: position.san,
   };
+};
+
+/**
+ * The shown move with its real number, lichess style ("6... cxd5",
+ * "7. Bd3"), or null at the line's starting position.
+ */
+export const getVariationMoveLabel = (preview) => {
+  const frame = getVariationFrame(preview);
+  if (!frame?.san) return null;
+  const fenBefore =
+    frame.step === 1
+      ? preview.startFen
+      : preview.positions[frame.step - 2]?.fen;
+  return formatMoveWithNumber(fenBefore, frame.san);
 };
 
 /**

@@ -297,10 +297,10 @@ describe("side-to-move ambiguity (user report: Qxd5 shown as White's move)", () 
 
   it("formats numbered lines for prompts", () => {
     expect(formatNumberedLine(POST11, ["Qxd5", "Bf3", "Qxd1", "Raxd1"])).toBe(
-      "11...Qxd5 12.Bf3 Qxd1 13.Raxd1",
+      "11... Qxd5 12. Bf3 Qxd1 13. Raxd1",
     );
     expect(formatNumberedLine(PRE11, ["Bxf6", "Qxf6", "Nxd5"])).toBe(
-      "11.Bxf6 Qxf6 12.Nxd5",
+      "11. Bxf6 Qxf6 12. Nxd5",
     );
     expect(formatNumberedLine(PRE11, [])).toBe("");
   });

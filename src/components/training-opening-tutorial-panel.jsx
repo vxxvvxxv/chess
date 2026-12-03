@@ -27,6 +27,7 @@ import {
   loadTutorialCatalog,
   normalizeSan,
 } from "@/lib/opening-tutorials";
+import { prefixForMove } from "@/lib/move-notation";
 import { findTutorialsForOpening, openingFamily } from "@/lib/study-link";
 import { TYPE_TUTORIAL } from "@/lib/progress";
 import useProgressStore from "@/store/use-progress-store";
@@ -663,7 +664,12 @@ const TrainingOpeningTutorialPanel = ({
               {t("opening.lastMoveExplained")}
             </p>
             <p className="text-[11px] text-foreground/90 leading-relaxed">
-              {previousStep.title} · {previousStep.san}
+              {previousStep.title} ·{" "}
+              {prefixForMove(
+                Math.floor((currentStepIndex - 1) / 2) + 1,
+                (currentStepIndex - 1) % 2 === 0 ? "w" : "b",
+              )}
+              {previousStep.san}
             </p>
             <p className="text-[11px] text-muted-foreground leading-relaxed">
               {previousStep.coaching || previousStep.instruction}

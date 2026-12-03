@@ -45,6 +45,7 @@ import { stripBoardMarkers } from "@/lib/board-annotations";
 import { translateQuality } from "@/lib/i18n";
 import { scrollContainerToEnd } from "@/lib/scroll";
 import { buildMoveCues, setMovePreviewHandler } from "@/lib/tts-move-cues";
+import { moveNumberPrefix, numberMoves } from "@/lib/move-notation";
 import { buildOpeningStudyUrl } from "@/lib/study-link";
 import {
   linkMovesByLine,
@@ -373,7 +374,13 @@ const evalIcon = (wScore) => {
 /**
  *
  */
-const MoveChip = ({ move, idx, onClick, isActive = false, ariaLabel }) => {
+const MoveChip = ({
+  move,
+  prefix = "",
+  onClick,
+  isActive = false,
+  ariaLabel,
+}) => {
   // Detect special SAN features for mini colouring
   const isCapture = move.includes("x");
   const isCheck = move.includes("+");
@@ -394,9 +401,10 @@ const MoveChip = ({ move, idx, onClick, isActive = false, ariaLabel }) => {
 
   const content = (
     <>
-      {idx !== undefined && (
+      {/* Real move number, lichess style: "11." for White, "11..." for Black */}
+      {prefix && (
         <span className="text-[9px] text-muted-foreground/60 mr-0.5">
-          {idx}.
+          {prefix.trim()}
         </span>
       )}
       {move}
@@ -427,9 +435,12 @@ const MoveChip = ({ move, idx, onClick, isActive = false, ariaLabel }) => {
 /**
  *
  */
+// `prefixes[i]` is the real move number of moves[i] ("12. ", "11... " or
+// "" — see lib/move-notation); `stepOffset` = steps before this chip row.
 const MoveLine = ({
   moves,
-  startMoveNum: startMoveNumber = 1,
+  prefixes = [],
+  stepOffset = 0,
   onSelect,
   activeIndex = -1,
   getAriaLabel,
@@ -441,10 +452,10 @@ const MoveLine = ({
         <MoveChip
           key={index}
           move={m}
-          idx={startMoveNumber + index}
+          prefix={prefixes[index] || ""}
           onClick={onSelect ? () => onSelect(index) : undefined}
           isActive={index === activeIndex}
-          ariaLabel={getAriaLabel?.(m, startMoveNumber + index)}
+          ariaLabel={getAriaLabel?.(m, stepOffset + index + 1)}
         />
       ))}
     </div>
@@ -498,6 +509,12 @@ const MyMoveCard = ({
       ? activeVariation.step
       : 0;
   const chipLabel = (move, n) => t("preview.showMove", { move, n });
+  // Real move numbers: the punishment line starts after the player's move,
+  // the better line from the position before it.
+  const punishmentPrefixes = numberMoves(card.postFen, punishmentMoves).map(
+    (m) => m.prefix,
+  );
+  const bestPrefixes = numberMoves(card.preFen, bestMoves).map((m) => m.prefix);
   const selectPunishment = previewLine(
     "punishment",
     card.postFen,
@@ -519,7 +536,10 @@ const MyMoveCard = ({
           >
             {translateQuality(card.quality, lang)}
           </span>
-          <MoveChip move={card.moveSan} />
+          <MoveChip
+            move={card.moveSan}
+            prefix={moveNumberPrefix(card.preFen)}
+          />
         </div>
         {card.evalAfter && (
           <span
@@ -550,7 +570,7 @@ const MyMoveCard = ({
           </span>
           <MoveLine
             moves={punishmentMoves}
-            startMoveNum={1}
+            prefixes={punishmentPrefixes}
             onSelect={selectPunishment}
             activeIndex={activeStep("punishment") - 1}
             getAriaLabel={selectPunishment ? chipLabel : undefined}
@@ -568,6 +588,7 @@ const MyMoveCard = ({
             </span>
             <MoveChip
               move={card.suggestion.bestMove}
+              prefix={bestPrefixes[0]}
               onClick={selectBest ? () => selectBest(0) : undefined}
               isActive={bestActiveStep === 1}
               ariaLabel={
@@ -579,7 +600,8 @@ const MyMoveCard = ({
             <div className="pl-5">
               <MoveLine
                 moves={bestMoves.slice(1)}
-                startMoveNum={2}
+                prefixes={bestPrefixes.slice(1)}
+                stepOffset={1}
                 onSelect={
                   selectBest ? (index) => selectBest(index + 1) : undefined
                 }
@@ -615,8 +637,19 @@ const MyMoveCard = ({
 };
 
 // ── Best Move Card ────────────────────────────────────────────────────────
-const BestMoveCard = ({ card }) => {
+const BestMoveCard = ({
+  card,
+  linkKey,
+  activeVariation,
+  onPreviewVariation,
+}) => {
   const { t } = useI18n();
+  const lineMoves = card.line.slice(0, 5);
+  const linePrefixes = numberMoves(card.fen, lineMoves).map((m) => m.prefix);
+  // Cards built before `fen` was stored stay plain text.
+  const canPreview =
+    typeof onPreviewVariation === "function" && Boolean(card.fen);
+  const cardKey = `${linkKey}#best-move`;
   const eColor = evalColor(card.wScore);
 
   return (
@@ -633,6 +666,11 @@ const BestMoveCard = ({ card }) => {
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <span className="text-lg font-bold font-mono text-foreground">
+            {card.fen && (
+              <span className="text-sm font-medium text-muted-foreground mr-1">
+                {moveNumberPrefix(card.fen).trim()}
+              </span>
+            )}
             {card.moveSan}
           </span>
           {card.tacticalTag && (
@@ -657,7 +695,32 @@ const BestMoveCard = ({ card }) => {
           <p className="text-[10px] text-muted-foreground uppercase tracking-wide">
             {t("card.bestContinuation")}
           </p>
-          <MoveLine moves={card.line.slice(0, 5)} startMoveNum={1} />
+          <MoveLine
+            moves={lineMoves}
+            prefixes={linePrefixes}
+            onSelect={
+              canPreview
+                ? (index) =>
+                    onPreviewVariation({
+                      cardKey,
+                      kind: "engine",
+                      startFen: card.fen,
+                      moves: lineMoves,
+                      step: index + 1,
+                    })
+                : undefined
+            }
+            activeIndex={
+              activeVariation?.cardKey === cardKey
+                ? activeVariation.step - 1
+                : -1
+            }
+            getAriaLabel={
+              canPreview
+                ? (move, n) => t("preview.showMove", { move, n })
+                : undefined
+            }
+          />
         </div>
       )}
     </div>
@@ -861,6 +924,7 @@ const ThreatCard = ({
         <div className="ml-auto">
           <MoveChip
             move={card.opponentMoveSan}
+            prefix={card.preFen ? moveNumberPrefix(card.preFen) : ""}
             onClick={canShow ? () => showThreat(primary) : undefined}
             isActive={canShow && isShown(primary)}
             ariaLabel={canShow ? showLabel : undefined}
@@ -1585,7 +1649,12 @@ const MessageBubble = ({
           <Cpu className="h-3.5 w-3.5 text-cyan-400" />
         </div>
         <div className="flex-1 min-w-0">
-          <BestMoveCard card={msg.content} />
+          <BestMoveCard
+            card={msg.content}
+            linkKey={msg.id || msgKey}
+            activeVariation={activeVariation}
+            onPreviewVariation={onPreviewVariation}
+          />
         </div>
       </div>
     );
