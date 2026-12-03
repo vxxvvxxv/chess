@@ -175,6 +175,7 @@ export const TRANSLATIONS = {
     "training.tabTraining": "Обучение",
     "training.title": "Режим обучения",
     "training.badge": "Обучение вкл.",
+    "training.solvedMark": "Решено",
     "training.intro":
       "Выберите модуль обучения — позиции загрузятся прямо на доску с пошаговыми подсказками и объяснениями.",
     "training.footerHint":
@@ -561,6 +562,7 @@ export const TRANSLATIONS = {
     "training.tabTraining": "Training",
     "training.title": "Training Mode",
     "training.badge": "Learning On",
+    "training.solvedMark": "Solved",
     "training.intro":
       "Select a training module to load positions on the board with step-by-step explanations.",
     "training.footerHint":
