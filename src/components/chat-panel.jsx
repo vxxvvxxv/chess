@@ -23,6 +23,7 @@ import {
   VolumeX,
   Square,
   Trash2,
+  ExternalLink,
   Eye,
 } from "lucide-react";
 import {
@@ -42,6 +43,7 @@ import useI18n from "@/hooks/use-i18n";
 import useTts from "@/hooks/use-tts";
 import { translateQuality } from "@/lib/i18n";
 import { buildMoveCues, setMovePreviewHandler } from "@/lib/tts-move-cues";
+import { buildOpeningStudyUrl } from "@/lib/study-link";
 import {
   linkMovesByLine,
   parseMoveLinkHref,
@@ -733,23 +735,66 @@ const HintCard = ({ card }) => {
 // ── Threat Card ───────────────────────────────────────────────────────────
 // Squares in a threat description ("пешка на d4") become buttons that show
 // the threat on the board.
+// Squares ("d4") and piece words ("ладья", "queen") in a threat text become
+// buttons that show the threat on the board; the clicked piece's square is
+// outlined. `mentions` ({ word, square }[]) come from buildThreatCard.
 const SQUARE_IN_TEXT = /(?<![\p{L}\p{N}])([a-h][1-8])(?![\p{L}\p{N}])/gu;
-const SquareLinkedText = ({ text, onShow, label }) => {
+const escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const BOARD_LINK_CLASS =
+  "inline rounded px-0.5 -mx-0.5 font-semibold text-cyan-300 underline decoration-dotted decoration-cyan-400/70 underline-offset-2 cursor-pointer transition-colors hover:bg-cyan-500/15 hover:text-cyan-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70";
+
+// A piece word matches its inflected forms too: "король" → "королём",
+// "ладья" → "ладьёй", "пешка" → "пешку", "queen" → "queens".
+const pieceWordStem = (word) =>
+  /[а-яё]/i.test(word) && /[аяьйоеёуюиы]$/i.test(word)
+    ? word.slice(0, -1)
+    : word;
+
+const BoardLinkedText = ({ text, mentions = [], onShow, label }) => {
   if (!onShow || typeof text !== "string") return text;
+  const stems = [
+    ...new Set(
+      (mentions || [])
+        .map((m) => pieceWordStem(String(m?.word || "").toLowerCase()))
+        .filter(Boolean),
+    ),
+  ];
+  const pattern = new RegExp(
+    `(?<![\\p{L}\\p{N}])(?:([a-h][1-8])${
+      stems.length
+        ? `|((?:${stems.map(escapeRegExp).join("|")})\\p{L}{0,3})`
+        : ""
+    })(?![\\p{L}\\p{N}])`,
+    "giu",
+  );
+  // The n-th occurrence of a piece maps to the n-th mention of that piece.
+  const used = new Map();
+  const squareOfWord = (found) => {
+    const stem = stems.find((candidate) =>
+      found.toLowerCase().startsWith(candidate),
+    );
+    const list = mentions.filter(
+      (m) => pieceWordStem(String(m?.word || "").toLowerCase()) === stem,
+    );
+    const index = used.get(stem) ?? 0;
+    used.set(stem, index + 1);
+    return (list[index] ?? list.at(-1))?.square ?? null;
+  };
   const pieces = [];
   let cursor = 0;
-  for (const match of text.matchAll(SQUARE_IN_TEXT)) {
+  for (const match of text.matchAll(pattern)) {
     if (match.index > cursor) pieces.push(text.slice(cursor, match.index));
+    const focus = match[1] ?? squareOfWord(match[2]);
     pieces.push(
       <button
         key={match.index}
         type="button"
-        onClick={onShow}
-        aria-label={label}
-        title={label}
-        className="inline rounded px-0.5 -mx-0.5 font-mono font-semibold text-cyan-300 underline decoration-dotted decoration-cyan-400/70 underline-offset-2 cursor-pointer transition-colors hover:bg-cyan-500/15 hover:text-cyan-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70"
+        onClick={() => onShow(focus)}
+        aria-label={`${label}: ${match[0]}${match[1] ? "" : ` (${focus})`}`}
+        title={`${label}: ${match[0]}${match[1] ? "" : ` (${focus})`}`}
+        className={`${BOARD_LINK_CLASS} ${match[1] ? "font-mono" : ""}`}
       >
-        {match[1]}
+        {match[0]}
       </button>,
     );
     cursor = match.index + match[0].length;
@@ -778,26 +823,16 @@ const ThreatCard = ({
     typeof onPreviewVariation === "function" &&
     Boolean(card.preFen || card.fen);
   const threatKey = (threat) => `${linkKey}#${threat.id}`;
-  const showThreat = (threat) =>
-    onPreviewVariation(
-      card.preFen
-        ? {
-            cardKey: threatKey(threat),
-            kind: "threat",
-            startFen: card.preFen,
-            moves: [card.opponentMoveSan],
-            step: 1,
-            overlayArrows: threat.arrows || [],
-          }
-        : {
-            cardKey: threatKey(threat),
-            kind: "threat",
-            startFen: card.fen,
-            moves: [],
-            step: 0,
-            overlayArrows: threat.arrows || [],
-          },
-    );
+  const showThreat = (threat, focusSquare = null) =>
+    onPreviewVariation({
+      cardKey: threatKey(threat),
+      kind: "threat",
+      ...(card.preFen
+        ? { startFen: card.preFen, moves: [card.opponentMoveSan], step: 1 }
+        : { startFen: card.fen, moves: [], step: 0 }),
+      overlayArrows: threat.arrows || [],
+      overlaySquares: focusSquare ? [focusSquare] : [],
+    });
   const isShown = (threat) => activeVariation?.cardKey === threatKey(threat);
   const showLabel = t("card.showThreat");
 
@@ -813,7 +848,12 @@ const ThreatCard = ({
           <AlertTriangle className={`h-4 w-4 shrink-0 ${ss.icon}`} />
         )}
         <span className="text-xs font-semibold text-foreground/90">
-          {primary.name}
+          <BoardLinkedText
+            text={primary.name}
+            mentions={primary.mentions}
+            onShow={canShow ? (square) => showThreat(primary, square) : null}
+            label={showLabel}
+          />
         </span>
         <div className="ml-auto">
           <MoveChip
@@ -827,9 +867,10 @@ const ThreatCard = ({
 
       {/* Description */}
       <p className="text-xs text-foreground/80 leading-relaxed">
-        <SquareLinkedText
+        <BoardLinkedText
           text={primary.description}
-          onShow={canShow ? () => showThreat(primary) : null}
+          mentions={primary.mentions}
+          onShow={canShow ? (square) => showThreat(primary, square) : null}
           label={showLabel}
         />
       </p>
@@ -851,6 +892,22 @@ const ThreatCard = ({
         </div>
       )}
 
+      {/* Study the opening in a new tab (tutorials, own autosave-free tab) */}
+      {card.knownPattern?.type === "opening" && (
+        <a
+          href={buildOpeningStudyUrl({
+            name: card.knownPattern.name,
+            eco: card.knownPattern.eco,
+          })}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex items-center gap-1.5 text-[11px] text-teal-300 hover:text-teal-200 underline-offset-2 hover:underline transition-colors pl-0.5"
+        >
+          <ExternalLink className="h-3 w-3 shrink-0" />
+          {t("card.studyOpeningNewTab", { name: card.knownPattern.name })}
+        </a>
+      )}
+
       {/* Opening idea one-liner */}
       {card.knownPattern?.idea && !isOpeningOnly && (
         <p className="text-[11px] text-muted-foreground/70 italic pl-1">
@@ -866,9 +923,12 @@ const ThreatCard = ({
               <span className="text-xs">{threat.icon}</span>
               <p className="text-[11px] text-muted-foreground">
                 {threat.name}:{" "}
-                <SquareLinkedText
+                <BoardLinkedText
                   text={threat.description}
-                  onShow={canShow ? () => showThreat(threat) : null}
+                  mentions={threat.mentions}
+                  onShow={
+                    canShow ? (square) => showThreat(threat, square) : null
+                  }
                   label={showLabel}
                 />
               </p>

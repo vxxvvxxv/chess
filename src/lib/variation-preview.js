@@ -91,6 +91,7 @@ export const createVariationPreview = ({
   step,
   base,
   overlayArrows = null,
+  overlaySquares = null,
 }) => {
   const built = buildVariationPositions(startFen, moves);
   if (!built.startFen || built.positions.length === 0) return null;
@@ -108,6 +109,11 @@ export const createVariationPreview = ({
       Array.isArray(overlayArrows) && built.failedAt === null
         ? overlayArrows
         : null,
+    // Squares to outline on that position (e.g. the piece a link points to).
+    overlaySquares:
+      Array.isArray(overlaySquares) && built.failedAt === null
+        ? overlaySquares
+        : null,
   };
 };
 
@@ -121,6 +127,7 @@ export const createPositionPreview = ({
   base,
   cardKey = null,
   overlayArrows = null,
+  overlaySquares = null,
 }) => {
   const built = buildVariationPositions(startFen, []);
   if (!built.startFen) return null;
@@ -133,6 +140,7 @@ export const createPositionPreview = ({
     step: 0,
     base,
     overlayArrows: Array.isArray(overlayArrows) ? overlayArrows : null,
+    overlaySquares: Array.isArray(overlaySquares) ? overlaySquares : null,
   };
 };
 
@@ -223,6 +231,7 @@ export const explorePreviewMove = (
     failedAt: null,
     step: frame.step + 1,
     overlayArrows: null, // the explained position no longer matches
+    overlaySquares: null,
   };
 };
 
@@ -308,6 +317,20 @@ export const selectProgrammaticArrows = ({
     return [...(arrow ? [arrow] : []), ...overlay];
   }
   return bestMoveArrows || [];
+};
+
+/**
+ * Squares to outline on the board for a preview: only on the line's last
+ * position, where its overlay belongs.
+ */
+export const selectOverlaySquares = (variationPreview) => {
+  if (!variationPreview || !Array.isArray(variationPreview.overlaySquares)) {
+    return [];
+  }
+  const total = variationPreview.positions.length;
+  return clampStep(variationPreview.step, total) === total
+    ? variationPreview.overlaySquares
+    : [];
 };
 
 /**

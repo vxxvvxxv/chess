@@ -2022,8 +2022,12 @@ export default function TrainingPanel({
   onExplainOpening,
   tokenStats,
   setMessages,
+  initialStudy = null,
 }) {
-  const [activeModule, setActiveModule] = useState(null); // null | "puzzle" | "opening"
+  // A "study this opening" tab starts directly in the opening tutorials.
+  const [activeModule, setActiveModule] = useState(
+    initialStudy?.type === "opening" ? "opening" : null,
+  ); // null | "puzzle" | "opening"
   const [rightTab, setRightTab] = useState("training"); // "training" | "ai"
   const { t } = useI18n();
   const { isSpeaking, ttsSettings, toggleAutoSpeak, stop } = useTts();
@@ -2315,7 +2319,10 @@ export default function TrainingPanel({
             <TrainingPuzzleQuizPanel {...sharedProperties} />
           )}
           {activeModule === "opening" && (
-            <TrainingOpeningTutorialPanel {...sharedProperties} />
+            <TrainingOpeningTutorialPanel
+              {...sharedProperties}
+              initialStudy={initialStudy}
+            />
           )}
         </>
       )}

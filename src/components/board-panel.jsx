@@ -230,6 +230,7 @@ const BoardPanel = ({
   premove = null,
   onCancelPremove = null,
   onExploreMove = null,
+  highlightSquares = [],
 }) => {
   const { t } = useI18n();
   // While reviewing history or previewing a variation the real game is not
@@ -517,6 +518,14 @@ const BoardPanel = ({
     // Right-click highlights
     Object.assign(styles, rightClickedSquares);
 
+    // Squares a card link points to (e.g. "ладья" → a1): outlined
+    for (const square of highlightSquares || []) {
+      styles[square] = {
+        ...styles[square],
+        boxShadow: "inset 0 0 0 4px rgba(34, 211, 238, 0.95)",
+      };
+    }
+
     // Premove highlight — cyan/teal
     if (premove) {
       styles[premove.from] = { backgroundColor: "rgba(20, 184, 166, 0.45)" };
@@ -531,6 +540,7 @@ const BoardPanel = ({
     rightClickedSquares,
     invalidSquare,
     premove,
+    highlightSquares,
   ]);
 
   return (

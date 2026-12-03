@@ -27,6 +27,7 @@ import {
   loadTutorialCatalog,
   normalizeSan,
 } from "@/lib/opening-tutorials";
+import { findTutorialsForOpening, openingFamily } from "@/lib/study-link";
 import { TYPE_TUTORIAL } from "@/lib/progress";
 import useProgressStore from "@/store/use-progress-store";
 
@@ -68,6 +69,7 @@ const TrainingOpeningTutorialPanel = ({
   onRegisterMoveHandler,
   onBack,
   onExplainOpening,
+  initialStudy = null,
 }) => {
   const { lang, t } = useI18n();
   const [phase, setPhase] = useState("list");
@@ -181,6 +183,19 @@ const TrainingOpeningTutorialPanel = ({
     },
     [resetTutorial],
   );
+
+  // Opened from a "study this opening" link (new tab): open the matching
+  // tutorial, or filter the list to the opening family — once.
+  const appliedStudyReference = useRef(false);
+  useEffect(() => {
+    if (!initialStudy || appliedStudyReference.current) return;
+    if (catalogState !== "ready") return;
+    appliedStudyReference.current = true;
+    const matches = findTutorialsForOpening(catalog, initialStudy);
+    if (matches.length === 1) openTutorial(matches[0]);
+    else if (matches.length > 1)
+      setSearchQuery(openingFamily(initialStudy.name));
+  }, [initialStudy, catalogState, catalog, openTutorial]);
 
   const currentStep = selectedTutorial?.steps[currentStepIndex] ?? null;
   const previousStep =

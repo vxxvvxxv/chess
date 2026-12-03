@@ -776,12 +776,27 @@ export const buildThreatCard = (
     fen: game.fen(),
     preFen: lastMove?.san === opponentMoveSan ? lastMove.before : null,
   };
+  const isRuText = () => getLanguage() === "ru";
+  const RU_PIECE_WORDS = {
+    p: "пешка",
+    n: "конь",
+    b: "слон",
+    r: "ладья",
+    q: "ферзь",
+    k: "король",
+  };
   const ATTACK = "#ef4444";
   const BEHIND = "#f97316";
   const arrow = (startSquare, endSquare, color = ATTACK) => ({
     startSquare,
     endSquare,
     color,
+  });
+  // Piece words in the text ("ферзь", "ладья") → their squares, so the card
+  // can turn them into links that highlight the piece on the board.
+  const mention = (type, square) => ({
+    word: isRuText() ? RU_PIECE_WORDS[type] : PIECE_NAMES[type]?.toLowerCase(),
+    square,
   });
   const attackersOf = (square) => {
     try {
@@ -867,6 +882,10 @@ export const buildThreatCard = (
         ? `${pickThreatMessage("fork", messageSeed)} Фигура (${pName(fork.forkingPiece)}) на ${fork.forkingSquare} атакует: ${targetNames}.`
         : `${pickThreatMessage("fork", messageSeed)} The ${PIECE_NAMES[fork.forkingPiece].toLowerCase()} on ${fork.forkingSquare} attacks your ${targetNames}.`,
       severity: "high",
+      mentions: [
+        mention(fork.forkingPiece, fork.forkingSquare),
+        ...fork.targets.map((target) => mention(target.piece, target.square)),
+      ],
       arrows: fork.targets.map((target) =>
         arrow(fork.forkingSquare, target.square),
       ),
@@ -887,6 +906,7 @@ export const buildThreatCard = (
         ? `${pickThreatMessage("hanging", (messageSeed + 1) % 6)} Ваша фигура (${pName(main.piece)}) на ${main.square} под боем без защиты.`
         : `${pickThreatMessage("hanging", (messageSeed + 1) % 6)} Your ${PIECE_NAMES[main.piece].toLowerCase()} on ${main.square} is undefended and under attack.`,
       severity: hanging[0].value >= 5 ? "high" : "medium",
+      mentions: [mention(main.piece, main.square)],
       arrows: attackersOf(main.square).map((from) => arrow(from, main.square)),
     });
   }
@@ -903,10 +923,15 @@ export const buildThreatCard = (
         : `${PIECE_NAMES[p.attackerPiece]} Pin`,
       icon: "📌",
       description: isRu
-        ? `${pickThreatMessage("pin", messageSeed)} Ваша фигура (${pName(p.pinnedPiece)}) на ${p.pinnedSquare} связана ${isAbsolute ? "с королём" : `с фигурой (${pName(p.pinnedAgainst)})`}.`
-        : `${pickThreatMessage("pin", messageSeed)} Your ${PIECE_NAMES[p.pinnedPiece].toLowerCase()} on ${p.pinnedSquare} is pinned${isAbsolute ? " to your king" : ` against your ${PIECE_NAMES[p.pinnedAgainst].toLowerCase()}`} by the ${PIECE_NAMES[p.attackerPiece].toLowerCase()} on ${p.attackerSquare}.`,
+        ? `${pickThreatMessage("pin", messageSeed)} Ваша фигура (${pName(p.pinnedPiece)}) на ${p.pinnedSquare} связана ${isAbsolute ? `с королём на ${p.pinnedAgainstSquare}` : `с фигурой (${pName(p.pinnedAgainst)} на ${p.pinnedAgainstSquare})`}: её держит ${pName(p.attackerPiece)} на ${p.attackerSquare}.`
+        : `${pickThreatMessage("pin", messageSeed)} Your ${PIECE_NAMES[p.pinnedPiece].toLowerCase()} on ${p.pinnedSquare} is pinned${isAbsolute ? ` to your king on ${p.pinnedAgainstSquare}` : ` against your ${PIECE_NAMES[p.pinnedAgainst].toLowerCase()} on ${p.pinnedAgainstSquare}`} by the ${PIECE_NAMES[p.attackerPiece].toLowerCase()} on ${p.attackerSquare}.`,
       severity: isAbsolute ? "high" : "medium",
       highlightSquares: [p.pinnedSquare, p.attackerSquare],
+      mentions: [
+        mention(p.attackerPiece, p.attackerSquare),
+        mention(p.pinnedPiece, p.pinnedSquare),
+        mention(p.pinnedAgainst, p.pinnedAgainstSquare),
+      ],
       arrows: [
         arrow(p.attackerSquare, p.pinnedSquare),
         arrow(p.pinnedSquare, p.pinnedAgainstSquare, BEHIND),
@@ -928,6 +953,11 @@ export const buildThreatCard = (
         : `${pickThreatMessage("skewer", messageSeed)} Your ${PIECE_NAMES[s.skeweredPiece].toLowerCase()} on ${s.skeweredSquare} is being skewered — if it moves, your ${PIECE_NAMES[s.collateralPiece].toLowerCase()} on ${s.collateralSquare} could be taken.`,
       severity: "high",
       highlightSquares: [s.skeweredSquare, s.attackerSquare],
+      mentions: [
+        mention(s.attackerPiece, s.attackerSquare),
+        mention(s.skeweredPiece, s.skeweredSquare),
+        mention(s.collateralPiece, s.collateralSquare),
+      ],
       arrows: [
         arrow(s.attackerSquare, s.skeweredSquare),
         arrow(s.skeweredSquare, s.collateralSquare, BEHIND),

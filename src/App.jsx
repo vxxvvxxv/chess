@@ -38,9 +38,19 @@ import {
   explorePreviewMove,
   getVariationFrame,
   isVariationPreviewCurrent,
+  selectOverlaySquares,
   selectProgrammaticArrows,
   stepVariationPreview,
 } from "@/lib/variation-preview";
+import { parseStudyRequest } from "@/lib/study-link";
+
+// A tab opened from "study this opening" (?study=opening&…): it starts in the
+// opening tutorials and never loads, writes or clears the autosaved game, so
+// the main tab's game stays intact.
+const STUDY_REQUEST =
+  typeof window === "undefined"
+    ? null
+    : parseStudyRequest(window.location.search);
 
 // ─────────────────────────────────────────────────────────────────────────────
 const App = () => {
@@ -337,6 +347,7 @@ const App = () => {
 
   // ── Auto-load last auto-save on mount ────────────────────────────────────
   useEffect(() => {
+    if (STUDY_REQUEST) return; // study tab: leave the autosave alone
     loadAutoSave()
       .then((saved) => {
         const hasMoves = Boolean(saved?.moveHistory?.length);
@@ -719,7 +730,15 @@ const App = () => {
 
   // ── Variation preview controls ───────────────────────────────────────────
   const handlePreviewVariation = useCallback(
-    ({ cardKey, kind, startFen, moves, step, overlayArrows = null }) => {
+    ({
+      cardKey,
+      kind,
+      startFen,
+      moves,
+      step,
+      overlayArrows = null,
+      overlaySquares = null,
+    }) => {
       const base = { fen, moveHistory, viewIndex, isLiveMode };
       // No moves → just show the position (e.g. one the AI coach set up).
       const preview =
@@ -732,6 +751,7 @@ const App = () => {
               step,
               base,
               overlayArrows,
+              overlaySquares,
             })
           : createPositionPreview({
               cardKey,
@@ -739,6 +759,7 @@ const App = () => {
               startFen,
               base,
               overlayArrows,
+              overlaySquares,
             });
       if (preview) setVariationPreviewState(preview);
     },
@@ -1042,7 +1063,7 @@ const App = () => {
     clearTimeout(aiTimeoutReference.current);
     clearTimeout(autoSaveTimerReference.current);
     bumpGameEpoch();
-    clearAutoSave().catch(console.error);
+    if (!STUDY_REQUEST) clearAutoSave().catch(console.error);
     destroyStockfishEngine();
     gameReference.current = new Chess();
     setFen(gameReference.current.fen());
@@ -1239,6 +1260,11 @@ const App = () => {
                 : null
             }
             arrows={displayBoardArrows}
+            highlightSquares={
+              trainingBoard.isTrainingActive
+                ? []
+                : selectOverlaySquares(variationPreview)
+            }
             premove={variationFrame ? null : premove}
             playerColor={playerColor}
             onPlayerColorChange={handlePlayerColorChange}
@@ -1256,6 +1282,7 @@ const App = () => {
         <div className="min-w-0 min-h-0">
           {!isLiveMode ? (
             <TrainingPanel
+              initialStudy={STUDY_REQUEST}
               onBoardUpdate={handleTrainingBoardUpdate}
               onRegisterMoveHandler={handleRegisterMoveHandler}
               messages={messages}
@@ -1299,7 +1326,7 @@ const App = () => {
                 setVariationPreviewState(null);
                 bumpGameEpoch();
                 setMessages([]);
-                if (moveHistory.length === 0) {
+                if (moveHistory.length === 0 && !STUDY_REQUEST) {
                   clearAutoSave().catch(console.error);
                 }
               }}
