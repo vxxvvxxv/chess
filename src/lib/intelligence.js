@@ -762,6 +762,35 @@ export const buildThreatCard = (
   const playerColor = opponentColor === "w" ? "b" : "w";
   const threats = [];
 
+  // ── Board data so the card can show the threat on the board ─────────────
+  // `preFen` = position before the opponent's move (from the real game's
+  // history), `fen` = position after it; each threat gets `arrows`.
+  const lastMove = (() => {
+    try {
+      return game.history({ verbose: true }).at(-1) ?? null;
+    } catch {
+      return null;
+    }
+  })();
+  const boardData = {
+    fen: game.fen(),
+    preFen: lastMove?.san === opponentMoveSan ? lastMove.before : null,
+  };
+  const ATTACK = "#ef4444";
+  const BEHIND = "#f97316";
+  const arrow = (startSquare, endSquare, color = ATTACK) => ({
+    startSquare,
+    endSquare,
+    color,
+  });
+  const attackersOf = (square) => {
+    try {
+      return game.attackers(square, opponentColor);
+    } catch {
+      return [];
+    }
+  };
+
   // ── Opening detection ────────────────────────────────────────────────────
   // Identify if we're still in known opening theory so we can offer learning.
   const opening = detectOpening(moveHistory);
@@ -794,9 +823,21 @@ export const buildThreatCard = (
       icon: "⚡",
       description: pickThreatMessage("check", messageSeed),
       severity: "critical",
+      arrows: (() => {
+        const kingSquare = game
+          .board()
+          .flat()
+          .find(
+            (cell) => cell?.type === "k" && cell.color === playerColor,
+          )?.square;
+        return kingSquare
+          ? attackersOf(kingSquare).map((from) => arrow(from, kingSquare))
+          : [];
+      })(),
     };
     return {
       type: "threat-card",
+      ...boardData,
       opponentMoveSan,
       primaryThreat: threat,
       allThreats: [threat],
@@ -826,6 +867,9 @@ export const buildThreatCard = (
         ? `${pickThreatMessage("fork", messageSeed)} Фигура (${pName(fork.forkingPiece)}) на ${fork.forkingSquare} атакует: ${targetNames}.`
         : `${pickThreatMessage("fork", messageSeed)} The ${PIECE_NAMES[fork.forkingPiece].toLowerCase()} on ${fork.forkingSquare} attacks your ${targetNames}.`,
       severity: "high",
+      arrows: fork.targets.map((target) =>
+        arrow(fork.forkingSquare, target.square),
+      ),
     });
   }
 
@@ -843,6 +887,7 @@ export const buildThreatCard = (
         ? `${pickThreatMessage("hanging", (messageSeed + 1) % 6)} Ваша фигура (${pName(main.piece)}) на ${main.square} под боем без защиты.`
         : `${pickThreatMessage("hanging", (messageSeed + 1) % 6)} Your ${PIECE_NAMES[main.piece].toLowerCase()} on ${main.square} is undefended and under attack.`,
       severity: hanging[0].value >= 5 ? "high" : "medium",
+      arrows: attackersOf(main.square).map((from) => arrow(from, main.square)),
     });
   }
 
@@ -862,6 +907,10 @@ export const buildThreatCard = (
         : `${pickThreatMessage("pin", messageSeed)} Your ${PIECE_NAMES[p.pinnedPiece].toLowerCase()} on ${p.pinnedSquare} is pinned${isAbsolute ? " to your king" : ` against your ${PIECE_NAMES[p.pinnedAgainst].toLowerCase()}`} by the ${PIECE_NAMES[p.attackerPiece].toLowerCase()} on ${p.attackerSquare}.`,
       severity: isAbsolute ? "high" : "medium",
       highlightSquares: [p.pinnedSquare, p.attackerSquare],
+      arrows: [
+        arrow(p.attackerSquare, p.pinnedSquare),
+        arrow(p.pinnedSquare, p.pinnedAgainstSquare, BEHIND),
+      ],
     });
   }
 
@@ -879,6 +928,10 @@ export const buildThreatCard = (
         : `${pickThreatMessage("skewer", messageSeed)} Your ${PIECE_NAMES[s.skeweredPiece].toLowerCase()} on ${s.skeweredSquare} is being skewered — if it moves, your ${PIECE_NAMES[s.collateralPiece].toLowerCase()} on ${s.collateralSquare} could be taken.`,
       severity: "high",
       highlightSquares: [s.skeweredSquare, s.attackerSquare],
+      arrows: [
+        arrow(s.attackerSquare, s.skeweredSquare),
+        arrow(s.skeweredSquare, s.collateralSquare, BEHIND),
+      ],
     });
   }
 
@@ -918,6 +971,7 @@ export const buildThreatCard = (
 
   return {
     type: "threat-card",
+    ...boardData,
     opponentMoveSan,
     primaryThreat: threats[0],
     allThreats: threats,

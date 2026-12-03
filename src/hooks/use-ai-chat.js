@@ -10,6 +10,7 @@ import {
   summarizeGoogleConversation,
 } from "@/lib/google-ai";
 import { getLanguage, t, translateQuality } from "@/lib/i18n";
+import { formatNumberedLine } from "@/lib/move-links";
 import { askActiveCoachOnce } from "@/lib/quick-ai";
 import {
   getApiKey,
@@ -235,7 +236,10 @@ const useAiChat = ({
   // Replies that arrive after New Game / Load / Clear chat (epoch bump) are
   // dropped. Concurrent requests share one spinner via a counter.
   const activeRequestsReference = useRef(0);
-  const getEpoch = useCallback(() => gameEpochRef?.current ?? 0, [gameEpochRef]);
+  const getEpoch = useCallback(
+    () => gameEpochRef?.current ?? 0,
+    [gameEpochRef],
+  );
   const beginRequest = useCallback(() => {
     activeRequestsReference.current += 1;
     setIsLoading(true);
@@ -389,6 +393,10 @@ const useAiChat = ({
         role: "assistant",
         content: actionToMessage(action),
         isAction: true,
+        // Lets the chat reopen the demonstrated position on the board.
+        ...(action.type === "SET_POSITION" && action.fen
+          ? { boardFen: action.fen }
+          : {}),
       });
     },
     [boardActions],
@@ -399,7 +407,7 @@ const useAiChat = ({
     async (
       userMessageContent,
       promptOverride,
-      { fenOverride = null, messageFields = {} } = {},
+      { fenOverride = null, messageFields = {}, contextFens = [] } = {},
     ) => {
       const epoch = getEpoch();
       const isStale = () => getEpoch() !== epoch;
@@ -520,6 +528,14 @@ const useAiChat = ({
         });
 
         const messageId = `ai-${Date.now()}`;
+        // Positions the reply talks about, so moves in its text can be
+        // linked to the board: positions the AI set up, then the request's
+        // position, then extra context (e.g. before/after the explained move).
+        const boardFens = [
+          ...pendingActionMessages.map((m) => m.boardFen).filter(Boolean),
+          activeFen,
+          ...contextFens,
+        ].filter((fen, index, all) => fen && all.indexOf(fen) === index);
         setMessages((previous) => [
           ...previous,
           ...pendingActionMessages,
@@ -530,6 +546,7 @@ const useAiChat = ({
                   id: messageId,
                   role: "assistant",
                   content: replyText,
+                  boardFens,
                 },
               ]
             : []),
@@ -625,13 +642,23 @@ const useAiChat = ({
         : card.quality;
       const unknown = isRu ? "не определена" : "n/a";
 
+      // Lines are given with real move numbers ("11...Qxd5 12.Bf3"): the
+      // model quotes them as is, and the chat turns every numbered move into
+      // a link to the exact position (number + side) — see lib/move-links.
+      const numbered = (fen, sans) =>
+        fen ? formatNumberedLine(fen, sans) : sans.join(" ");
+      const playedMove = card.preFen
+        ? formatNumberedLine(card.preFen, [card.moveSan])
+        : card.moveSan;
       const punishment = card.punishmentLine?.length
-        ? card.punishmentLine.join(" ")
+        ? numbered(card.postFen, card.punishmentLine)
         : unknown;
       const bestLine = card.bestLine?.length
-        ? card.bestLine.join(" ")
+        ? numbered(card.preFen, card.bestLine)
         : card.suggestion?.bestMove || unknown;
-      const bestMove = card.suggestion?.bestMove || card.bestLine?.[0] || "—";
+      const bestMove = card.bestLine?.length
+        ? numbered(card.preFen, card.bestLine.slice(0, 1))
+        : card.suggestion?.bestMove || "—";
 
       const userLabel = isRu
         ? `🔍 Разобрать ход ${card.moveSan} (${qualityLabel})`
@@ -640,10 +667,10 @@ const useAiChat = ({
       const prompt =
         language === "ru"
           ? [
-              `Ученик (~${elo} ELO) сыграл ход ${card.moveSan}. Stockfish оценил этот ход как "${qualityLabel}" (потеря ${card.cpLost ?? "?"} сантипешек, оценка после хода: ${card.evalAfter || "?"}).`,
+              `Ученик (~${elo} ELO) сыграл ход ${playedMove}. Stockfish оценил этот ход как "${qualityLabel}" (потеря ${card.cpLost ?? "?"} сантипешек, оценка после хода: ${card.evalAfter || "?"}).`,
               `Позиция ДО хода (FEN): ${card.preFen || gameRef.current.fen()}`,
               `Позиция ПОСЛЕ хода (FEN): ${card.postFen || gameRef.current.fen()}`,
-              `Линия наказания соперника по Stockfish после ${card.moveSan}: ${punishment}`,
+              `Линия наказания соперника по Stockfish после ${playedMove}: ${punishment}`,
               `Лучший альтернативный ход по Stockfish: ${bestMove}`,
               `Полная лучшая линия Stockfish вместо ошибки: ${bestLine}`,
               "",
@@ -652,15 +679,17 @@ const useAiChat = ({
               "2. **Что последует за ним:** разбери на словах линию наказания соперника.",
               "3. **Какой ход был лучше и какая тактика дальше:** объясни идею лучшего хода и дальнейший план/тактику.",
               "Пиши живо и понятно для озвучки голосом (без лишних технических терминов вроде FEN и сантипешек).",
+              "Ходы пиши только английской шахматной нотацией (SAN) и всегда с номером хода, как в линиях выше: ход белых — «12.Bf3», ход чёрных — «11...Qxd5». Не пиши ходы словами («конь бьёт на d5») и русскими буквами (Кf3).",
             ].join("\n")
           : [
-              `Student (~${elo} ELO) played ${card.moveSan}, rated as ${card.quality} (loss: ${card.cpLost ?? "?"} cp, eval after: ${card.evalAfter || "?"}).`,
+              `Student (~${elo} ELO) played ${playedMove}, rated as ${card.quality} (loss: ${card.cpLost ?? "?"} cp, eval after: ${card.evalAfter || "?"}).`,
               `FEN before move: ${card.preFen || gameRef.current.fen()}`,
               `FEN after move: ${card.postFen || gameRef.current.fen()}`,
-              `Stockfish punishment line after ${card.moveSan}: ${punishment}`,
+              `Stockfish punishment line after ${playedMove}: ${punishment}`,
               `Stockfish best alternative: ${bestMove} (line: ${bestLine})`,
               "",
               "Explain clearly in 3 concise sections: 1) Why the move is bad, 2) What the opponent can do next, 3) What move was better and what tactic/plan follows.",
+              'Write moves only in English SAN, always with the move number as in the lines above: a White move as "12.Bf3", a Black move as "11...Qxd5". Never describe a move in words instead of notation.',
             ].join("\n");
 
       setMessages((previous) => [
@@ -671,6 +700,7 @@ const useAiChat = ({
       await dispatchToProvider(userLabel, prompt, {
         fenOverride: card.preFen || gameRef.current.fen(),
         messageFields,
+        contextFens: [card.preFen, card.postFen],
       });
     },
     [dispatchToProvider, gameRef, setCoachMode, setMessages],

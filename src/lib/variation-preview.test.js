@@ -6,6 +6,8 @@ import {
   PREVIEW_ARROW_COLORS,
   appendMoveToPreview,
   createPositionPreview,
+  explorePreviewMove,
+  playBoardMove,
   USER_ARROW_BOARD_OPTIONS,
   buildVariationPositions,
   clampStep,
@@ -342,5 +344,57 @@ describe("AI coach demonstrations stay in the preview", () => {
     });
     expect(isVariationPreviewCurrent(preview, training)).toBe(true);
     expect(isVariationPreviewCurrent(preview, base)).toBe(false);
+  });
+});
+
+describe("exploring other moves from an old position", () => {
+  const base = { fen: "real", moveHistory: [], viewIndex: 1, isLiveMode: true };
+  const AFTER_E4_E5 = fenAfter(START, ["e4", "e5"]);
+
+  it("starts an own line from the reviewed position without touching it", () => {
+    const preview = explorePreviewMove(
+      null,
+      { from: "g1", to: "f3" },
+      { displayFen: AFTER_E4_E5, base },
+    );
+    expect(preview).toMatchObject({ kind: "explore", step: 1, base });
+    expect(preview.startFen).toBe(AFTER_E4_E5);
+    expect(getVariationFrame(preview)).toMatchObject({
+      san: "Nf3",
+      lastMove: { from: "g1", to: "f3" },
+    });
+    expect(
+      explorePreviewMove(null, { from: "g1", to: "g3" }, { displayFen: START }),
+    ).toBeNull();
+  });
+
+  it("continues, follows and branches a previewed line", () => {
+    const line = createVariationPreview({
+      cardKey: "card",
+      kind: "best",
+      startFen: START,
+      moves: ["e4", "e5", "Nf3", "Nc6"],
+      step: 1,
+      base,
+    });
+    // Same as the line's next move → just step forward, line kept.
+    const followed = explorePreviewMove(line, { from: "e7", to: "e5" });
+    expect(followed).toMatchObject({ kind: "best", cardKey: "card", step: 2 });
+    expect(followed.positions).toHaveLength(4);
+    // Different move → branch: keep e4, drop the rest, append c5.
+    const branched = explorePreviewMove(line, { from: "c7", to: "c5" });
+    expect(branched).toMatchObject({ kind: "explore", cardKey: null, step: 2 });
+    expect(branched.positions.map((p) => p.san)).toEqual(["e4", "c5"]);
+    expect(branched.base).toBe(base);
+    // Illegal move → null, nothing changes.
+    expect(explorePreviewMove(line, { from: "e4", to: "e6" })).toBeNull();
+  });
+
+  it("auto-promotes a pawn reaching the last rank to a queen", () => {
+    const fen = "8/P7/8/8/8/8/8/k6K w - - 0 1";
+    expect(playBoardMove(fen, { from: "a7", to: "a8" })).toMatchObject({
+      san: "a8=Q+",
+    });
+    expect(playBoardMove("garbage", { from: "a7", to: "a8" })).toBeNull();
   });
 });

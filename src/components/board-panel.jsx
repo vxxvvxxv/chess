@@ -138,7 +138,13 @@ const VariationPreviewBar = ({ preview, maxWidth }) => {
       ? t("preview.linePunishment")
       : preview.kind === "ai"
         ? t("preview.lineAi")
-        : t("preview.lineBest");
+        : preview.kind === "explore"
+          ? t("preview.lineExplore")
+          : preview.kind === "engine"
+            ? t("preview.lineEngine")
+            : preview.kind === "threat"
+              ? t("preview.lineThreat")
+              : t("preview.lineBest");
   const title =
     preview.total === 0
       ? t("preview.titlePosition", { line: lineName })
@@ -152,7 +158,9 @@ const VariationPreviewBar = ({ preview, maxWidth }) => {
   const accent =
     preview.kind === "punishment"
       ? "border-red-500/50 bg-red-500/10"
-      : "border-emerald-500/50 bg-emerald-500/10";
+      : preview.kind === "explore"
+        ? "border-amber-500/50 bg-amber-500/10"
+        : "border-emerald-500/50 bg-emerald-500/10";
   const iconButton =
     "inline-flex h-7 w-7 items-center justify-center rounded-md border border-border bg-background/60 hover:bg-accent disabled:opacity-40 disabled:pointer-events-none transition-colors";
   return (
@@ -221,11 +229,20 @@ const BoardPanel = ({
   variationPreview = null,
   premove = null,
   onCancelPremove = null,
+  onExploreMove = null,
 }) => {
   const { t } = useI18n();
-  // Moves are blocked while reviewing history or previewing a variation.
+  // While reviewing history or previewing a variation the real game is not
+  // played: moves go to `onExploreMove` (an own analysis line) when given,
+  // otherwise the board is locked.
   const isPreviewMode = Boolean(variationPreview);
-  const isLocked = isReviewMode || isPreviewMode;
+  const isExploring = isReviewMode || isPreviewMode;
+  const canExplore = isExploring && typeof onExploreMove === "function";
+  const isLocked = isExploring && !canExplore;
+  // The opponent thinking only blocks moves in the real game.
+  const isBusy = isAIThinking && !canExplore;
+  const commitMove = (from, to, piece) =>
+    canExplore ? onExploreMove(from, to, piece) : onMove(from, to, piece);
   const containerReference = useRef(null);
   const [boardWidth, setBoardWidth] = useState(400);
   const [selectedSquare, setSelectedSquare] = useState(null);
@@ -370,7 +387,7 @@ const BoardPanel = ({
       const isValidTarget = Boolean(optionSquares[square]);
 
       if (isValidTarget) {
-        const result = onMove(selectedSquare, square);
+        const result = commitMove(selectedSquare, square);
         if (result) {
           setSelectedSquare(null);
           setOptionSquares({});
@@ -429,7 +446,7 @@ const BoardPanel = ({
     setOptionSquares({});
     setRightClickedSquares({});
 
-    const result = onMove(sourceSquare, targetSquare, piece);
+    const result = commitMove(sourceSquare, targetSquare, piece);
     return Boolean(result);
   };
 
@@ -613,7 +630,9 @@ const BoardPanel = ({
           <div className="absolute top-2 left-1/2 -translate-x-1/2 z-20 pointer-events-none">
             <div className="bg-amber-500/90 text-black text-[11px] font-bold px-2.5 py-1 rounded-full flex items-center gap-1.5 shadow-md">
               <Eye className="h-3 w-3" />
-              {t("board.reviewMode")}
+              {canExplore
+                ? t("board.reviewModeExplore")
+                : t("board.reviewMode")}
             </div>
           </div>
         )}
@@ -636,14 +655,14 @@ const BoardPanel = ({
             position: fen,
             onPieceDrop: ({ sourceSquare, targetSquare, piece }) =>
               onDrop(sourceSquare, targetSquare, piece),
-            onSquareClick: isAIThinking || isLocked ? () => {} : onSquareClick,
+            onSquareClick: isBusy || isLocked ? () => {} : onSquareClick,
             onSquareMouseDown,
             onSquareRightClick,
             onPieceDrag,
             boardOrientation,
             animationDurationInMs: 200,
-            allowDragging: !isGameOver && !isAIThinking && !isLocked,
-            canDragPiece: () => !isGameOver && !isAIThinking && !isLocked,
+            allowDragging: !isGameOver && !isBusy && !isLocked,
+            canDragPiece: () => !isGameOver && !isBusy && !isLocked,
             boardStyle: { borderRadius: "0px" },
             darkSquareStyle: { backgroundColor: "#779952" },
             lightSquareStyle: { backgroundColor: "#edeed1" },

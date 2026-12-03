@@ -14,6 +14,9 @@ export const PREVIEW_ARROW_COLORS = {
   best: "#22c55e",
   punishment: "#ef4444",
   ai: "#3b82f6",
+  explore: "#f59e0b",
+  threat: "#eab308",
+  engine: "#06b6d4",
 };
 
 /**
@@ -87,6 +90,7 @@ export const createVariationPreview = ({
   moves,
   step,
   base,
+  overlayArrows = null,
 }) => {
   const built = buildVariationPositions(startFen, moves);
   if (!built.startFen || built.positions.length === 0) return null;
@@ -98,6 +102,12 @@ export const createVariationPreview = ({
     failedAt: built.failedAt,
     step: clampStep(step, built.positions.length),
     base,
+    // Extra arrows (e.g. a pin's geometry) drawn on the line's last position;
+    // dropped if some move of the line could not be applied.
+    overlayArrows:
+      Array.isArray(overlayArrows) && built.failedAt === null
+        ? overlayArrows
+        : null,
   };
 };
 
@@ -110,6 +120,7 @@ export const createPositionPreview = ({
   startFen,
   base,
   cardKey = null,
+  overlayArrows = null,
 }) => {
   const built = buildVariationPositions(startFen, []);
   if (!built.startFen) return null;
@@ -121,6 +132,7 @@ export const createPositionPreview = ({
     failedAt: null,
     step: 0,
     base,
+    overlayArrows: Array.isArray(overlayArrows) ? overlayArrows : null,
   };
 };
 
@@ -137,6 +149,80 @@ export const appendMoveToPreview = (preview, san) => {
     ...preview,
     positions: built.positions,
     step: built.positions.length,
+  };
+};
+
+/**
+ * Play a board move ({ from, to }) on a FEN. A pawn reaching the last rank
+ * promotes to a queen. Returns { san, fen } or null when illegal.
+ */
+export const playBoardMove = (fen, { from, to, promotion } = {}) => {
+  try {
+    const game = new Chess(fen);
+    const piece = game.get(from);
+    const lastRank = piece?.color === "w" ? "8" : "1";
+    const autoPromotion =
+      piece?.type === "p" && to?.[1] === lastRank ? "q" : undefined;
+    const move = game.move({ from, to, promotion: promotion || autoPromotion });
+    return move
+      ? { san: move.san, fen: game.fen(), from: move.from, to: move.to }
+      : null;
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * Exploration: the user moves a piece while looking at an old position (move
+ * history review) or at a previewed line. The real game is never touched —
+ * the move goes into a preview line ("own line"), like analysis on lichess:
+ *  - no preview yet → start a new line from the displayed position;
+ *  - the move equals the next move of the previewed line → just step forward;
+ *  - otherwise → branch: keep the line up to the current step, drop the rest,
+ *    append the move.
+ * @param {object|null} preview      Active preview (or null)
+ * @param {{from:string,to:string,promotion?:string}} move
+ * @param {object} options
+ * @param {string} options.displayFen  Position on the board when no preview is active
+ * @param {object} options.base        Snapshot of the real game for a new preview
+ * @returns {object|null} New preview state, or null when the move is illegal
+ */
+export const explorePreviewMove = (
+  preview,
+  move,
+  { displayFen, base } = {},
+) => {
+  if (!preview) {
+    const played = playBoardMove(displayFen, move);
+    if (!played) return null;
+    return {
+      cardKey: null,
+      kind: "explore",
+      startFen: displayFen,
+      positions: [played],
+      failedAt: null,
+      step: 1,
+      base,
+    };
+  }
+
+  const frame = getVariationFrame(preview);
+  const played = playBoardMove(frame.fen, move);
+  if (!played) return null;
+
+  const next = preview.positions[frame.step];
+  if (next && next.fen === played.fen) {
+    return { ...preview, step: frame.step + 1 };
+  }
+
+  return {
+    ...preview,
+    cardKey: null,
+    kind: "explore",
+    positions: [...preview.positions.slice(0, frame.step), played],
+    failedAt: null,
+    step: frame.step + 1,
+    overlayArrows: null, // the explained position no longer matches
   };
 };
 
@@ -212,7 +298,14 @@ export const selectProgrammaticArrows = ({
   if (trainingBoard?.isTrainingActive) return trainingBoard.arrows || [];
   if (variationPreview) {
     const arrow = getVariationArrow(variationPreview);
-    return arrow ? [arrow] : [];
+    const atLastStep =
+      clampStep(variationPreview.step, variationPreview.positions.length) ===
+      variationPreview.positions.length;
+    const overlay =
+      atLastStep && Array.isArray(variationPreview.overlayArrows)
+        ? variationPreview.overlayArrows
+        : [];
+    return [...(arrow ? [arrow] : []), ...overlay];
   }
   return bestMoveArrows || [];
 };

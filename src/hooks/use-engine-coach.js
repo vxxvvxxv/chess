@@ -83,7 +83,10 @@ const buildGMMarkdownFromAI = (gmData, fen) => {
   if (gmData.step4) {
     const immediate = gmData.step4.immediate || [];
     const longTerm = gmData.step4.longTerm || [];
-    sections.push("", `## ${gmData.step4.title || localized("План", "The Plan")}`);
+    sections.push(
+      "",
+      `## ${gmData.step4.title || localized("План", "The Plan")}`,
+    );
 
     if (immediate.length) {
       sections.push(
@@ -161,7 +164,10 @@ const buildGMMarkdownFromEngine = (fen, moveHistorySan, result) => {
       : localized("ходов ещё не было", "No moves yet");
   const bestLineText = bestLine
     ? bestLine.moves.join(" ")
-    : localized("главная линия недоступна.", "No principal variation available.");
+    : localized(
+        "главная линия недоступна.",
+        "No principal variation available.",
+      );
   const runnerUp = lines[1];
   const comparison = runnerUp
     ? localized(
@@ -240,7 +246,10 @@ const useEngineCoach = ({
 
   // Async engine work started for one game must not touch the next one
   // (New Game / Load bumps the epoch in App).
-  const getEpoch = useCallback(() => gameEpochRef?.current ?? 0, [gameEpochRef]);
+  const getEpoch = useCallback(
+    () => gameEpochRef?.current ?? 0,
+    [gameEpochRef],
+  );
 
   // ── Apply White-perspective eval score ──────────────────────────────────
   const applyEvalScore = useCallback(
@@ -407,7 +416,7 @@ const useEngineCoach = ({
       const content = buildAnalysisMessage(result, fen);
       setMessages((previous) => [
         ...previous,
-        { role: "assistant", content, type: "engine" },
+        { role: "assistant", content, type: "engine", boardFens: [fen] },
       ]);
     } catch (error) {
       if (getEpoch() === epoch) pushEngineError(error);
@@ -567,7 +576,7 @@ const useEngineCoach = ({
           const content = buildLiveAnalysisMessage(result, fen, lastMoveSan);
           setMessages((previous) => [
             ...previous,
-            { role: "assistant", content, type: "engine" },
+            { role: "assistant", content, type: "engine", boardFens: [fen] },
           ]);
         })
         .catch(() => {

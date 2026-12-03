@@ -35,6 +35,7 @@ import {
   appendMoveToPreview,
   createPositionPreview,
   createVariationPreview,
+  explorePreviewMove,
   getVariationFrame,
   isVariationPreviewCurrent,
   selectProgrammaticArrows,
@@ -718,15 +719,27 @@ const App = () => {
 
   // ── Variation preview controls ───────────────────────────────────────────
   const handlePreviewVariation = useCallback(
-    ({ cardKey, kind, startFen, moves, step }) => {
-      const preview = createVariationPreview({
-        cardKey,
-        kind,
-        startFen,
-        moves,
-        step,
-        base: { fen, moveHistory, viewIndex, isLiveMode },
-      });
+    ({ cardKey, kind, startFen, moves, step, overlayArrows = null }) => {
+      const base = { fen, moveHistory, viewIndex, isLiveMode };
+      // No moves → just show the position (e.g. one the AI coach set up).
+      const preview =
+        Array.isArray(moves) && moves.length > 0
+          ? createVariationPreview({
+              cardKey,
+              kind,
+              startFen,
+              moves,
+              step,
+              base,
+              overlayArrows,
+            })
+          : createPositionPreview({
+              cardKey,
+              kind,
+              startFen,
+              base,
+              overlayArrows,
+            });
       if (preview) setVariationPreviewState(preview);
     },
     [fen, moveHistory, viewIndex, isLiveMode],
@@ -739,6 +752,29 @@ const App = () => {
   const handleExitVariationPreview = useCallback(() => {
     setVariationPreviewState(null);
   }, []);
+
+  // A move made while reviewing history or previewing a line: explore it as
+  // an own line from the displayed position. The real game is not touched.
+  const handleExploreMove = useCallback(
+    (from, to) => {
+      const next = explorePreviewMove(
+        variationPreview,
+        { from, to },
+        {
+          displayFen: displayGame.fen(),
+          base: { fen, moveHistory, viewIndex, isLiveMode },
+        },
+      );
+      if (!next) return false;
+      setVariationPreviewState(next);
+      const san = getVariationFrame(next)?.san || "";
+      playSound(
+        san.includes("+") ? "check" : san.includes("x") ? "capture" : "move",
+      );
+      return true;
+    },
+    [variationPreview, displayGame, fen, moveHistory, viewIndex, isLiveMode],
+  );
 
   // ── Keyboard navigation ──────────────────────────────────────────────────
   useEffect(() => {
@@ -1211,6 +1247,9 @@ const App = () => {
               setPremove(null);
               premoveReference.current = null;
             }}
+            onExploreMove={
+              trainingBoard.isTrainingActive ? null : handleExploreMove
+            }
           />
         </div>
 

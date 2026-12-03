@@ -23,8 +23,17 @@ import {
   VolumeX,
   Square,
   Trash2,
+  Eye,
 } from "lucide-react";
-import { useState, useRef, useEffect, createElement } from "react";
+import {
+  useState,
+  useRef,
+  useEffect,
+  useMemo,
+  useContext,
+  createContext,
+  createElement,
+} from "react";
 import ReactMarkdown from "react-markdown";
 
 import { Button } from "@/components/ui/button";
@@ -32,6 +41,11 @@ import { Input } from "@/components/ui/input";
 import useI18n from "@/hooks/use-i18n";
 import useTts from "@/hooks/use-tts";
 import { translateQuality } from "@/lib/i18n";
+import {
+  linkMovesByLine,
+  parseMoveLinkHref,
+  remarkMoveLinks,
+} from "@/lib/move-links";
 
 // ── Quality colour map ────────────────────────────────────────────────────
 const QUALITY_STYLES = {
@@ -106,8 +120,10 @@ const AI_MARKDOWN_COMPONENTS = {
       {children}
     </li>
   ),
-  code: ({ inline, className, children, ...properties }) =>
-    inline ? (
+  // react-markdown v10 no longer passes `inline`: fenced blocks carry a
+  // language class or end with a newline, inline code does neither.
+  code: ({ className, children, node: _node, ...properties }) =>
+    !className && !String(children ?? "").includes("\n") ? (
       <code
         className="rounded bg-black/15 px-1 py-0.5 font-mono text-[0.92em]"
         {...properties}
@@ -137,6 +153,156 @@ const AI_MARKDOWN_COMPONENTS = {
       {children}
     </a>
   ),
+};
+
+// ── AI reply markdown with clickable moves ────────────────────────────────
+// Legal moves in the text become buttons that preview the line on the board
+// (see lib/move-links.js). `fens` are the positions the reply talks about.
+// The link component is module-level (stable) and reads per-message data from
+// context, so buttons are not remounted (and keep focus) when the active move
+// changes.
+const MoveLinkContext = createContext(null);
+
+// One clickable move: previews `line` up to `step` on the board.
+const MoveLinkButton = ({
+  line,
+  step,
+  cardKey,
+  kind,
+  activeVariation,
+  onPreviewVariation,
+  children,
+}) => {
+  const { t } = useI18n();
+  const isActive =
+    activeVariation?.cardKey === cardKey && activeVariation?.step === step;
+  const label = t("preview.showAiMove", { move: line.moves[step - 1] });
+  return (
+    <button
+      type="button"
+      onClick={() =>
+        onPreviewVariation({
+          cardKey,
+          kind,
+          startFen: line.startFen,
+          moves: line.moves,
+          step,
+        })
+      }
+      aria-pressed={isActive}
+      aria-label={label}
+      title={label}
+      className={`inline rounded px-0.5 -mx-0.5 font-mono font-semibold text-cyan-300 underline decoration-dotted decoration-cyan-400/70 underline-offset-2 cursor-pointer transition-colors hover:bg-cyan-500/15 hover:text-cyan-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70 ${
+        isActive ? "bg-cyan-500/25 text-cyan-100 ring-1 ring-cyan-400" : ""
+      }`}
+    >
+      {children}
+    </button>
+  );
+};
+
+const MoveLinkOrAnchor = ({ href, children, node: _node, ...rest }) => {
+  const context = useContext(MoveLinkContext);
+  const target = parseMoveLinkHref(href);
+  if (!target) return AI_MARKDOWN_COMPONENTS.a({ href, children, ...rest });
+  const line = context?.registry.lines[target.lineId];
+  if (!line) return children;
+  return (
+    <MoveLinkButton
+      line={line}
+      step={target.step}
+      cardKey={`${context.linkKey}#${target.lineId}`}
+      kind="ai"
+      activeVariation={context.activeVariation}
+      onPreviewVariation={context.onPreviewVariation}
+    >
+      {children}
+    </MoveLinkButton>
+  );
+};
+
+// ── Engine text (e.g. "Анализ позиции") with clickable moves ──────────────
+// Every text line is its own variation from the analysed position.
+const EngineText = ({
+  content,
+  fens,
+  linkKey,
+  activeVariation,
+  onPreviewVariation,
+}) => {
+  const rows = useMemo(() => linkMovesByLine(content, fens), [content, fens]);
+  return rows.map((row, rowIndex) => {
+    const pieces = [];
+    let cursor = 0;
+    for (const [tokenIndex, token] of row.tokens.entries()) {
+      if (!token.link) continue;
+      if (token.start > cursor)
+        pieces.push(row.text.slice(cursor, token.start));
+      pieces.push(
+        <MoveLinkButton
+          key={`${rowIndex}-${tokenIndex}`}
+          line={row.lines[token.link.lineId]}
+          step={token.link.step}
+          cardKey={`${linkKey}#${rowIndex}-${token.link.lineId}`}
+          kind="engine"
+          activeVariation={activeVariation}
+          onPreviewVariation={onPreviewVariation}
+        >
+          {token.text}
+        </MoveLinkButton>,
+      );
+      cursor = token.end;
+    }
+    if (cursor < row.text.length) pieces.push(row.text.slice(cursor));
+    return (
+      <span key={rowIndex}>
+        {pieces}
+        {rowIndex < rows.length - 1 ? "\n" : null}
+      </span>
+    );
+  });
+};
+
+const AI_MARKDOWN_WITH_MOVE_LINKS = {
+  ...AI_MARKDOWN_COMPONENTS,
+  a: MoveLinkOrAnchor,
+};
+
+const AiMarkdown = ({
+  content,
+  fens,
+  linkKey,
+  activeVariation,
+  onPreviewVariation,
+}) => {
+  const canLink =
+    typeof onPreviewVariation === "function" &&
+    Array.isArray(fens) &&
+    fens.length > 0;
+  // Filled by the remark plugin on each parse, read by the link buttons.
+  const registry = useMemo(() => ({ lines: [] }), []);
+  const plugins = useMemo(
+    () => (canLink ? [remarkMoveLinks({ fens, registry })] : []),
+    [canLink, fens, registry],
+  );
+  const contextValue = useMemo(
+    () => ({ registry, linkKey, activeVariation, onPreviewVariation }),
+    [registry, linkKey, activeVariation, onPreviewVariation],
+  );
+
+  return (
+    <MoveLinkContext.Provider value={contextValue}>
+      <ReactMarkdown
+        components={
+          canLink ? AI_MARKDOWN_WITH_MOVE_LINKS : AI_MARKDOWN_COMPONENTS
+        }
+        remarkPlugins={plugins}
+        skipHtml
+      >
+        {content}
+      </ReactMarkdown>
+    </MoveLinkContext.Provider>
+  );
 };
 
 const SEVERITY_STYLES = {
@@ -564,11 +730,75 @@ const HintCard = ({ card }) => {
 };
 
 // ── Threat Card ───────────────────────────────────────────────────────────
-const ThreatCard = ({ card, onAskAI, onLearnWithAI }) => {
+// Squares in a threat description ("пешка на d4") become buttons that show
+// the threat on the board.
+const SQUARE_IN_TEXT = /(?<![\p{L}\p{N}])([a-h][1-8])(?![\p{L}\p{N}])/gu;
+const SquareLinkedText = ({ text, onShow, label }) => {
+  if (!onShow || typeof text !== "string") return text;
+  const pieces = [];
+  let cursor = 0;
+  for (const match of text.matchAll(SQUARE_IN_TEXT)) {
+    if (match.index > cursor) pieces.push(text.slice(cursor, match.index));
+    pieces.push(
+      <button
+        key={match.index}
+        type="button"
+        onClick={onShow}
+        aria-label={label}
+        title={label}
+        className="inline rounded px-0.5 -mx-0.5 font-mono font-semibold text-cyan-300 underline decoration-dotted decoration-cyan-400/70 underline-offset-2 cursor-pointer transition-colors hover:bg-cyan-500/15 hover:text-cyan-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70"
+      >
+        {match[1]}
+      </button>,
+    );
+    cursor = match.index + match[0].length;
+  }
+  if (cursor < text.length) pieces.push(text.slice(cursor));
+  return pieces;
+};
+
+const ThreatCard = ({
+  card,
+  onAskAI,
+  onLearnWithAI,
+  linkKey,
+  activeVariation,
+  onPreviewVariation,
+}) => {
   const { t } = useI18n();
   const primary = card.primaryThreat;
   const ss = SEVERITY_STYLES[primary.severity] || SEVERITY_STYLES.medium;
   const isOpeningOnly = primary.id === "opening";
+
+  // Show a threat on the board: the opponent's move (from the position
+  // before it) plus the threat's arrows. Older cards without positions stay
+  // plain text.
+  const canShow =
+    typeof onPreviewVariation === "function" &&
+    Boolean(card.preFen || card.fen);
+  const threatKey = (threat) => `${linkKey}#${threat.id}`;
+  const showThreat = (threat) =>
+    onPreviewVariation(
+      card.preFen
+        ? {
+            cardKey: threatKey(threat),
+            kind: "threat",
+            startFen: card.preFen,
+            moves: [card.opponentMoveSan],
+            step: 1,
+            overlayArrows: threat.arrows || [],
+          }
+        : {
+            cardKey: threatKey(threat),
+            kind: "threat",
+            startFen: card.fen,
+            moves: [],
+            step: 0,
+            overlayArrows: threat.arrows || [],
+          },
+    );
+  const isShown = (threat) => activeVariation?.cardKey === threatKey(threat);
+  const showLabel = t("card.showThreat");
 
   return (
     <div
@@ -585,13 +815,22 @@ const ThreatCard = ({ card, onAskAI, onLearnWithAI }) => {
           {primary.name}
         </span>
         <div className="ml-auto">
-          <MoveChip move={card.opponentMoveSan} />
+          <MoveChip
+            move={card.opponentMoveSan}
+            onClick={canShow ? () => showThreat(primary) : undefined}
+            isActive={canShow && isShown(primary)}
+            ariaLabel={canShow ? showLabel : undefined}
+          />
         </div>
       </div>
 
       {/* Description */}
       <p className="text-xs text-foreground/80 leading-relaxed">
-        {primary.description}
+        <SquareLinkedText
+          text={primary.description}
+          onShow={canShow ? () => showThreat(primary) : null}
+          label={showLabel}
+        />
       </p>
 
       {/* Known opening / tactical pattern badge */}
@@ -625,7 +864,12 @@ const ThreatCard = ({ card, onAskAI, onLearnWithAI }) => {
             <div key={index} className="flex items-start gap-1.5">
               <span className="text-xs">{threat.icon}</span>
               <p className="text-[11px] text-muted-foreground">
-                {threat.name}: {threat.description}
+                {threat.name}:{" "}
+                <SquareLinkedText
+                  text={threat.description}
+                  onShow={canShow ? () => showThreat(threat) : null}
+                  label={showLabel}
+                />
               </p>
             </div>
           ))}
@@ -654,6 +898,18 @@ const ThreatCard = ({ card, onAskAI, onLearnWithAI }) => {
                 </span>
               </div>
               <ChevronRight className="h-3 w-3 text-teal-400/60 ml-auto shrink-0 group-hover:text-teal-300" />
+            </button>
+          )}
+
+          {canShow && !isOpeningOnly && (
+            <button
+              type="button"
+              onClick={() => showThreat(primary)}
+              aria-pressed={isShown(primary)}
+              className="flex items-center gap-1.5 text-[11px] text-cyan-400 hover:text-cyan-300 transition-colors pl-0.5"
+            >
+              <Eye className="h-3 w-3" />
+              {showLabel}
             </button>
           )}
 
@@ -1236,7 +1492,9 @@ const MessageBubble = ({
   onSpeak,
   activeVariation,
   onPreviewVariation,
+  boardFens,
 }) => {
+  const { t } = useI18n();
   // Special structured cards
   if (msg.type === "my-move-analysis" && typeof msg.content === "object") {
     return (
@@ -1293,6 +1551,9 @@ const MessageBubble = ({
             card={msg.content}
             onAskAI={onAskAI}
             onLearnWithAI={onLearnWithAI}
+            linkKey={msg.id || msgKey}
+            activeVariation={activeVariation}
+            onPreviewVariation={onPreviewVariation}
           />
         </div>
       </div>
@@ -1345,10 +1606,32 @@ const MessageBubble = ({
         {isMarkdownAssistantMessage ? (
           <div className="space-y-1.5">
             <div className="prose prose-invert max-w-none prose-p:my-0 prose-headings:my-0 prose-li:my-0 text-sm">
-              <ReactMarkdown components={AI_MARKDOWN_COMPONENTS} skipHtml>
-                {msg.content}
-              </ReactMarkdown>
+              <AiMarkdown
+                content={msg.content}
+                fens={boardFens}
+                linkKey={msg.id || msgKey}
+                activeVariation={activeVariation}
+                onPreviewVariation={onPreviewVariation}
+              />
             </div>
+            {msg.boardFen && onPreviewVariation && (
+              <button
+                type="button"
+                onClick={() =>
+                  onPreviewVariation({
+                    cardKey: `${msg.id || msgKey}#position`,
+                    kind: "ai",
+                    startFen: msg.boardFen,
+                    moves: [],
+                    step: 0,
+                  })
+                }
+                className="inline-flex items-center gap-1 text-[11px] font-semibold text-cyan-300 hover:text-cyan-200 transition-colors"
+              >
+                <Eye className="h-3 w-3" />
+                {t("preview.showPosition")}
+              </button>
+            )}
             {onSpeak && (
               <div className="flex justify-end pt-1 border-t border-white/10">
                 <button
@@ -1377,6 +1660,14 @@ const MessageBubble = ({
               </div>
             )}
           </div>
+        ) : msg.type === "engine" && boardFens && onPreviewVariation ? (
+          <EngineText
+            content={msg.content}
+            fens={boardFens}
+            linkKey={msg.id || msgKey}
+            activeVariation={activeVariation}
+            onPreviewVariation={onPreviewVariation}
+          />
         ) : (
           msg.content
         )}
@@ -1459,6 +1750,29 @@ const ChatPanel = ({
       handleSend();
     }
   };
+
+  // Positions each AI reply refers to, for clickable moves. New replies carry
+  // their own `boardFens`; older ones fall back to the nearest preceding
+  // move-analysis card (the move being discussed), if any.
+  const messageBoardFens = useMemo(() => {
+    const map = new WeakMap();
+    let lastCardFens = null;
+    for (const m of messages) {
+      if (m?.type === "my-move-analysis" && typeof m.content === "object") {
+        lastCardFens = [m.content.preFen, m.content.postFen].filter(Boolean);
+      } else if (m?.type === "engine") {
+        // Engine text is only linked from the position it analysed.
+        if (m.boardFens?.length) map.set(m, m.boardFens);
+      } else if (m?.role === "assistant" && typeof m.content === "string") {
+        const own = Array.isArray(m.boardFens) ? m.boardFens : null;
+        const fens = own?.length
+          ? own
+          : [m.boardFen, ...(lastCardFens || [])].filter(Boolean);
+        if (fens.length > 0) map.set(m, fens);
+      }
+    }
+    return map;
+  }, [messages]);
 
   const visibleMessages = messages.filter((m) => {
     if (activeTab === "engine") {
@@ -1625,6 +1939,7 @@ const ChatPanel = ({
             onSpeak={speak}
             activeVariation={activeVariation}
             onPreviewVariation={onPreviewVariation}
+            boardFens={messageBoardFens.get(message)}
           />
         ))}
 
