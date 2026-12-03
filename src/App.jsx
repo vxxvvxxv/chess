@@ -46,6 +46,7 @@ import {
   selectProgrammaticArrows,
   stepVariationPreview,
 } from "@/lib/variation-preview";
+import { setMovePreviewHandler } from "@/lib/tts-move-cues";
 import { parseStudyRequest } from "@/lib/study-link";
 
 // A tab opened from "study this opening" (?study=opening&…): it starts in the
@@ -163,7 +164,17 @@ const App = () => {
     previewBaseReference.current = { fen, moveHistory, viewIndex, isLiveMode };
   }, [variationPreview, fen, moveHistory, viewIndex, isLiveMode]);
 
+  // A variation preview (a clicked move, or a move/marker the voice is
+  // reading) is shown over the lesson board too; leaving it returns to it.
+  const isLessonBoardShown = trainingBoard.isTrainingActive && !variationFrame;
   const displayBoardGame = useMemo(() => {
+    if (variationFrame?.fen) {
+      try {
+        return new Chess(variationFrame.fen);
+      } catch {
+        /* fall back to the lesson / real game */
+      }
+    }
     if (trainingBoard.isTrainingActive && trainingBoard.fen) {
       const g = new Chess();
       try {
@@ -172,13 +183,6 @@ const App = () => {
         /* ignore */
       }
       return g;
-    }
-    if (variationFrame?.fen) {
-      try {
-        return new Chess(variationFrame.fen);
-      } catch {
-        /* fall back to the real game */
-      }
     }
     return displayGame;
   }, [
@@ -194,15 +198,15 @@ const App = () => {
 
   // Programmatic arrows only — user right-click arrows live inside the board.
   const displayBoardArrows = selectProgrammaticArrows({
-    trainingBoard,
+    trainingBoard: variationFrame ? null : trainingBoard,
     variationPreview,
     bestMoveArrows,
   });
 
-  const displayBoardLastMove = trainingBoard.isTrainingActive
-    ? null
-    : variationFrame
-      ? variationFrame.lastMove
+  const displayBoardLastMove = variationFrame
+    ? variationFrame.lastMove
+    : trainingBoard.isTrainingActive
+      ? null
       : displayLastMoveSquares;
 
   const aiTimeoutReference = useRef(null);
@@ -805,6 +809,18 @@ const App = () => {
     setVariationPreviewState(null);
   }, []);
 
+  // A new lesson position replaces whatever preview was shown over it.
+  useEffect(() => {
+    setVariationPreviewState(null);
+  }, [trainingBoard.fen, trainingBoard.isTrainingActive]);
+
+  // Speech (auto-speak and the speak buttons) shows moves and the coach's
+  // board markers through the same preview as clicking a move.
+  useEffect(
+    () => setMovePreviewHandler(handlePreviewVariation),
+    [handlePreviewVariation],
+  );
+
   // A move made while reviewing history or previewing a line: explore it as
   // an own line from the displayed position. The real game is not touched.
   const handleExploreMove = useCallback(
@@ -1286,7 +1302,7 @@ const App = () => {
             showEvalBar={!trainingBoard.isTrainingActive}
             isReviewMode={viewIndex !== null && !trainingBoard.isTrainingActive}
             variationPreview={
-              variationFrame && !trainingBoard.isTrainingActive
+              variationFrame
                 ? {
                     kind: variationPreview.kind,
                     step: variationFrame.step,
@@ -1300,9 +1316,7 @@ const App = () => {
             }
             arrows={displayBoardArrows}
             highlightSquares={
-              trainingBoard.isTrainingActive
-                ? []
-                : selectOverlaySquares(variationPreview)
+              isLessonBoardShown ? [] : selectOverlaySquares(variationPreview)
             }
             premove={variationFrame ? null : premove}
             playerColor={playerColor}
@@ -1339,6 +1353,16 @@ const App = () => {
               onAskAI={handleAskAI}
               onLearnWithAI={handleLearnWithAI}
               onExplainOpening={handleExplainOpening}
+              onPreviewVariation={handlePreviewVariation}
+              activeVariation={
+                variationPreview
+                  ? {
+                      cardKey: variationPreview.cardKey,
+                      kind: variationPreview.kind,
+                      step: variationPreview.step,
+                    }
+                  : null
+              }
               tokenStats={tokenStats}
               setMessages={setMessages}
             />

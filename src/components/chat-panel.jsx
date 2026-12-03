@@ -44,7 +44,7 @@ import useTts from "@/hooks/use-tts";
 import { stripBoardMarkers } from "@/lib/board-annotations";
 import { translateQuality } from "@/lib/i18n";
 import { scrollContainerToEnd } from "@/lib/scroll";
-import { buildMoveCues, setMovePreviewHandler } from "@/lib/tts-move-cues";
+import { buildMoveCues } from "@/lib/tts-move-cues";
 import { moveNumberPrefix, numberMoves } from "@/lib/move-notation";
 import { buildOpeningStudyUrl } from "@/lib/study-link";
 import {
@@ -274,7 +274,7 @@ const AI_MARKDOWN_WITH_MOVE_LINKS = {
   a: MoveLinkOrAnchor,
 };
 
-const AiMarkdown = ({
+export const AiMarkdown = ({
   content,
   fens,
   linkKey,
@@ -1875,12 +1875,6 @@ const ChatPanel = ({
   useEffect(() => {
     scrollContainerToEnd(messagesEndReference.current);
   }, [messages, activeTab]);
-
-  // Lets auto-speak (use-ai-chat) show moves on the board while speaking.
-  useEffect(
-    () => setMovePreviewHandler(onPreviewVariation),
-    [onPreviewVariation],
-  );
 
   /**
    *

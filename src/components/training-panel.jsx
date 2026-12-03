@@ -1,7 +1,7 @@
 /* eslint-disable max-lines-per-function */
 /* eslint-disable no-unused-vars */
 /* eslint-disable complexity */
-import { Chess } from "chess.js";
+import { Chess, DEFAULT_POSITION } from "chess.js";
 import {
   Puzzle,
   BookOpen,
@@ -33,8 +33,8 @@ import {
   Square,
 } from "lucide-react";
 import { useState, useCallback, useEffect, useRef, useMemo } from "react";
-import ReactMarkdown from "react-markdown";
 
+import { AiMarkdown } from "@/components/chat-panel";
 import TrainingOpeningTutorialPanel from "@/components/training-opening-tutorial-panel";
 import TrainingPuzzleQuizPanel from "@/components/training-puzzle-quiz-panel";
 import { Button } from "@/components/ui/button";
@@ -45,6 +45,7 @@ import useI18n from "@/hooks/use-i18n";
 import useTts from "@/hooks/use-tts";
 import { OPENINGS } from "@/lib/openings";
 import { scrollContainerToEnd } from "@/lib/scroll";
+import { buildMoveCues } from "@/lib/tts-move-cues";
 import { TYPE_PUZZLE, TYPE_OPENING } from "@/lib/progress";
 import useProgressStore from "@/store/use-progress-store";
 
@@ -116,79 +117,6 @@ const Badge = ({ label, className }) => (
     {label}
   </span>
 );
-
-// ── AI markdown components ─────────────────────────────────────────────────
-const AI_MARKDOWN_COMPONENTS = {
-  h1: ({ children, ...properties }) => (
-    <h1 className="text-base font-semibold" {...properties}>
-      {children}
-    </h1>
-  ),
-  h2: ({ children, ...properties }) => (
-    <h2 className="mt-3 text-sm font-semibold" {...properties}>
-      {children}
-    </h2>
-  ),
-  h3: ({ children, ...properties }) => (
-    <h3
-      className="mt-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground"
-      {...properties}
-    >
-      {children}
-    </h3>
-  ),
-  p: ({ children, ...properties }) => (
-    <p className="mb-2 last:mb-0" {...properties}>
-      {children}
-    </p>
-  ),
-  ul: ({ children, ...properties }) => (
-    <ul className="mb-2 list-disc pl-5 space-y-1 last:mb-0" {...properties}>
-      {children}
-    </ul>
-  ),
-  ol: ({ children, ...properties }) => (
-    <ol className="mb-2 list-decimal pl-5 space-y-1 last:mb-0" {...properties}>
-      {children}
-    </ol>
-  ),
-  li: ({ children, ...properties }) => (
-    <li className="leading-relaxed" {...properties}>
-      {children}
-    </li>
-  ),
-  code: ({ inline, className, children, ...properties }) =>
-    inline ? (
-      <code
-        className="rounded bg-black/15 px-1 py-0.5 font-mono text-[0.92em]"
-        {...properties}
-      >
-        {children}
-      </code>
-    ) : (
-      <code
-        className={`block overflow-x-auto rounded-md bg-black/20 p-3 font-mono text-xs ${className || ""}`}
-        {...properties}
-      >
-        {children}
-      </code>
-    ),
-  strong: ({ children, ...properties }) => (
-    <strong className="font-semibold" {...properties}>
-      {children}
-    </strong>
-  ),
-  a: ({ children, ...properties }) => (
-    <a
-      className="text-cyan-300 underline underline-offset-2"
-      rel="noreferrer"
-      target="_blank"
-      {...properties}
-    >
-      {children}
-    </a>
-  ),
-};
 
 // ── Step progress dots ─────────────────────────────────────────────────────
 const StepDots = ({ total, current }) => (
@@ -1804,12 +1732,27 @@ const formatCompactTokens = (value) => {
   return `${value}`;
 };
 
+// Positions an AI reply talks about (for clickable moves and speech cues);
+// opening lessons write lines from move 1, so the initial position is a
+// fallback.
+const trainingMessageFens = (message) => [
+  ...new Set(
+    [
+      ...(Array.isArray(message.boardFens) ? message.boardFens : []),
+      message.boardFen,
+      DEFAULT_POSITION,
+    ].filter(Boolean),
+  ),
+];
+
 const TrainingAIChat = ({
   messages,
   onSendMessage,
   isLoading,
   tokenStats,
   onClearChat,
+  onPreviewVariation,
+  activeVariation,
 }) => {
   const { t } = useI18n();
   const [input, setInput] = useState("");
@@ -1875,9 +1818,15 @@ const TrainingAIChat = ({
               typeof message.content === "string" ? (
                 <div className="space-y-1.5">
                   <div className="prose prose-invert max-w-none prose-p:my-0 prose-headings:my-0 prose-li:my-0 text-sm">
-                    <ReactMarkdown components={AI_MARKDOWN_COMPONENTS} skipHtml>
-                      {message.content}
-                    </ReactMarkdown>
+                    {/* Same rendering as the main chat: clickable moves,
+                        hidden board markers removed. */}
+                    <AiMarkdown
+                      content={message.content}
+                      fens={trainingMessageFens(message)}
+                      linkKey={message.id || `train-msg-${index}`}
+                      activeVariation={activeVariation}
+                      onPreviewVariation={onPreviewVariation}
+                    />
                   </div>
                   <div className="flex justify-end pt-1 border-t border-white/10">
                     <button
@@ -1886,6 +1835,13 @@ const TrainingAIChat = ({
                         speak(
                           message.content,
                           message.id || `train-msg-${index}`,
+                          // Show each move / marker on the board as it is read.
+                          buildMoveCues({
+                            text: message.content,
+                            fens: trainingMessageFens(message),
+                            linkKey: message.id || `train-msg-${index}`,
+                            onPreviewVariation,
+                          }),
                         )
                       }
                       className="inline-flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground transition-colors"
@@ -2021,6 +1977,8 @@ export default function TrainingPanel({
   onAskAI,
   onLearnWithAI,
   onExplainOpening,
+  onPreviewVariation,
+  activeVariation,
   tokenStats,
   setMessages,
   initialStudy = null,
@@ -2176,6 +2134,8 @@ export default function TrainingPanel({
             <div className="flex-1 overflow-hidden">
               <TrainingAIChat
                 messages={messages}
+                onPreviewVariation={onPreviewVariation}
+                activeVariation={activeVariation}
                 onSendMessage={onSendMessage}
                 isLoading={isLoading}
                 tokenStats={tokenStats}
@@ -2307,6 +2267,8 @@ export default function TrainingPanel({
           <div className="flex-1 overflow-hidden">
             <TrainingAIChat
               messages={messages}
+              onPreviewVariation={onPreviewVariation}
+              activeVariation={activeVariation}
               onSendMessage={onSendMessage}
               isLoading={isLoading}
               tokenStats={tokenStats}

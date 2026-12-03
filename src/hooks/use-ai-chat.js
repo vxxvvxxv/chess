@@ -1,3 +1,4 @@
+import { DEFAULT_POSITION } from "chess.js";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { sendChatMessage, summarizeConversation } from "@/lib/ai";
@@ -769,6 +770,9 @@ const useAiChat = ({
 
       return dispatchToProvider(userLabel, prompt, {
         fenOverride: fen || null,
+        // The AI writes the opening line from move 1 ("1.e4 c6 2.d4 d5"), so
+        // moves can be linked from the initial position too.
+        contextFens: [DEFAULT_POSITION],
       });
     },
     [dispatchToProvider, setMessages],
