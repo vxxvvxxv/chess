@@ -9,7 +9,7 @@
   "difficulty": "club",
   "summary": "Master the aggressive Najdorf, where Black creates a powerful kingside attack at the cost of pawn structure weaknesses.",
   "description": "The Najdorf is one of Black's most dangerous weapons against 1.e4. You'll learn why the move ...a5 (the English Attack) is so feared, and how to navigate the complex positions that arise. This tutorial covers multiple patterns: the English Attack, the Polugayevsky Variation, and typical endgame structures.",
-  "line": "1.e4 c5 2.Nf3 d6 3.d4 cxd4 4.Nxd4 Nf6 5.Nc3 a6 6.Bg5",
+  "line": "1.e4 c5 2.Nf3 d6 3.d4 cxd4 4.Nxd4 Nf6 5.Nc3 a6 6.Bg5 e6 7.f4 Be7 8.Nf3 O-O 9.Be2 b5 10.e5 dxe5 11.fxe5 Nfd7",
   "variations": {
     "englishAttack": "6.Bg5 e6 7.f4 - White pushes kingside pawns for attack",
     "polugayevsky": "6.Bg5 e6 7.f4 h5 - Black counters with kingside pawn storm",
@@ -192,37 +192,34 @@
     },
     {
       "actor": "player",
-      "san": "a4",
-      "title": "Challenge Black's expansion",
-      "instruction": "Play a4 to challenge b5 and gain space on the queenside.",
-      "coaching": "White meets the queenside play with a4, contesting Black's expansion.",
-      "hint": "Push the a-pawn to challenge b5.",
-      "arrows": [{ "from": "a2", "to": "a4", "color": "#38bdf8" }],
-      "focusSquares": ["a4", "b5"]
+      "san": "e5",
+      "title": "Strike in the centre",
+      "instruction": "Play e5! The pawn attacks the knight on f6 and the d6 pawn.",
+      "hint": "Push the e-pawn to e5.",
+      "arrows": [{ "from": "e4", "to": "e5", "color": "#22c55e" }],
+      "focusSquares": ["e5", "f6", "d6"]
     },
     {
       "actor": "opponent",
-      "san": "b4",
-      "title": "Black advances on the queenside",
-      "instruction": "Black pushes b4, gaining queenside space.",
-      "coaching": "Black continues queenside expansion. The position is complex."
+      "san": "dxe5",
+      "title": "Black takes",
+      "instruction": "Black captures on e5."
     },
     {
       "actor": "player",
-      "san": "axb5",
-      "title": "Exchange on b4",
-      "instruction": "Capture on b4 with the a-pawn.",
-      "coaching": "White exchanges, gaining the b-file and removing Black's queenside pawn.",
-      "hint": "Capture on b4.",
-      "arrows": [{ "from": "a4", "to": "b5", "color": "#38bdf8" }],
-      "focusSquares": ["b5", "a5"]
+      "san": "fxe5",
+      "title": "Recapture with the f-pawn",
+      "instruction": "Take back with the f-pawn: the knight on f6 is attacked again.",
+      "hint": "Capture on e5 with the f-pawn.",
+      "arrows": [{ "from": "f4", "to": "e5", "color": "#38bdf8" }],
+      "focusSquares": ["e5", "f6"]
     },
     {
       "actor": "opponent",
-      "san": "axb5",
-      "title": "Black recaptures",
-      "instruction": "Black recaptures with the a-pawn.",
-      "coaching": "Black gets an isolated pawn on a5 but keeps queenside pressure."
+      "san": "Nfd7",
+      "title": "The knight retreats",
+      "instruction": "The knight retreats to d7.",
+      "coaching": "The e5 pawn cramps Black but can also become a target. A complex fight with chances for both sides."
     }
   ]
 }

@@ -9,7 +9,7 @@
   "difficulty": "advanced",
   "summary": "Give up material to deliver checkmate - the GM specialty.",
   "description": "Sacrificial mates are spectacular combination endings where you give up material (often the queen) to deliver checkmate. Recognizing these patterns and calculating the forced mate is a hallmark of GM-level chess.",
-  "line": "1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.c3 Nf6 5.d4",
+  "line": "1.e4 e5 2.Nf3 d6 3.Bc4 Bg4 4.Nc3 g6 5.Nxe5 Bxd1 6.Bxf7+ Ke7 7.Nd5#",
   "objectives": [
     "Recognize when a sacrificial mate is possible",
     "Learn to calculate forced mates",
@@ -33,8 +33,9 @@
     {
       "actor": "player",
       "san": "e4",
-      "title": "Control the center",
+      "title": "Open the game",
       "instruction": "Play e4.",
+      "coaching": "This lesson shows Légal's mate – the oldest known queen sacrifice leading to checkmate.",
       "hint": "Push the king pawn two squares.",
       "arrows": [{ "from": "e2", "to": "e4", "color": "#38bdf8" }],
       "focusSquares": ["e4"]
@@ -49,130 +50,87 @@
       "actor": "player",
       "san": "Nf3",
       "title": "Develop the knight",
-      "instruction": "Move Nf3.",
+      "instruction": "Develop the knight to f3, attacking e5.",
       "hint": "Knight to f3.",
       "arrows": [{ "from": "g1", "to": "f3", "color": "#38bdf8" }],
       "focusSquares": ["f3"]
     },
     {
       "actor": "opponent",
-      "san": "Nc6",
-      "title": "Black develops",
-      "instruction": "Black develops the knight."
+      "san": "d6",
+      "title": "Philidor Defence",
+      "instruction": "Black protects e5 with d6."
     },
     {
       "actor": "player",
       "san": "Bc4",
-      "title": "Bishop to c4",
-      "instruction": "Move Bc4.",
-      "hint": "Bishop to c4.",
+      "title": "Aim at f7",
+      "instruction": "Develop the bishop to c4, aiming at f7.",
+      "hint": "Move the bishop to c4.",
       "arrows": [{ "from": "f1", "to": "c4", "color": "#38bdf8" }],
-      "focusSquares": ["c4"]
+      "focusSquares": ["c4", "f7"]
     },
     {
       "actor": "opponent",
-      "san": "Bc5",
-      "title": "Black develops",
-      "instruction": "Black develops the bishop."
+      "san": "Bg4",
+      "title": "The pin",
+      "instruction": "Black pins the knight to the queen."
     },
     {
       "actor": "player",
-      "san": "c3",
-      "title": "Prepare d4",
-      "instruction": "Play c3.",
-      "hint": "Push the c-pawn one square.",
-      "arrows": [{ "from": "c2", "to": "c3", "color": "#38bdf8" }],
-      "focusSquares": ["c3"]
+      "san": "Nc3",
+      "title": "Develop",
+      "instruction": "Develop the knight to c3.",
+      "hint": "Develop the knight to c3.",
+      "arrows": [{ "from": "b1", "to": "c3", "color": "#38bdf8" }],
+      "focusSquares": ["c3", "d5"]
     },
     {
       "actor": "opponent",
-      "san": "Nf6",
-      "title": "Black develops",
-      "instruction": "Black develops the knight."
+      "san": "g6",
+      "title": "A slow move",
+      "instruction": "Black plays g6, ignoring the danger.",
+      "coaching": "The e5 pawn is now defended only once, and the f7 square is weak."
     },
     {
       "actor": "player",
-      "san": "d4",
-      "title": "Open the center",
-      "instruction": "Play d4!",
-      "hint": "Push the d-pawn two squares.",
-      "arrows": [{ "from": "d2", "to": "d4", "color": "#38bdf8" }],
-      "focusSquares": ["d4"]
+      "san": "Nxe5",
+      "title": "Ignore the pin!",
+      "instruction": "Play Nxe5! The knight leaves, offering the queen.",
+      "coaching": "If Black declines with ...dxe5, then Qxg4 simply wins a pawn.",
+      "hint": "Capture on e5 with the knight.",
+      "arrows": [{ "from": "f3", "to": "e5", "color": "#22c55e" }],
+      "focusSquares": ["e5", "d1", "f7"]
     },
     {
       "actor": "opponent",
-      "san": "exd4",
-      "title": "Black captures",
-      "instruction": "Black captures on d4."
+      "san": "Bxd1",
+      "title": "Black takes the queen",
+      "instruction": "Black grabs the queen."
     },
     {
       "actor": "player",
-      "san": "cxd4",
-      "title": "Recapture",
-      "instruction": "Recapture with the pawn.",
-      "hint": "Capture on d4 with the c-pawn.",
-      "arrows": [{ "from": "c3", "to": "d4", "color": "#38bdf8" }],
-      "focusSquares": ["d4"]
+      "san": "Bxf7+",
+      "title": "Check!",
+      "instruction": "Play Bxf7+! The king has only one square.",
+      "hint": "Capture on f7 with the bishop.",
+      "arrows": [{ "from": "c4", "to": "f7", "color": "#22c55e" }],
+      "focusSquares": ["f7", "e8", "e7"]
     },
     {
       "actor": "opponent",
-      "san": "Bb6",
-      "title": "Black develops",
-      "instruction": "Black moves the bishop to b6."
+      "san": "Ke7",
+      "title": "The only move",
+      "instruction": "The king must go to e7."
     },
     {
       "actor": "player",
-      "san": "Bg5",
-      "title": "Pin the knight",
-      "instruction": "Play Bg5, pinning the knight.",
-      "hint": "Move the bishop to g5.",
-      "arrows": [{ "from": "c4", "to": "g5", "color": "#38bdf8" }],
-      "focusSquares": ["g5"]
-    },
-    {
-      "actor": "opponent",
-      "san": "h6",
-      "title": "Black defends",
-      "instruction": "Black plays h6."
-    },
-    {
-      "actor": "player",
-      "san": "Bxf6",
-      "title": "Capture on f6",
-      "instruction": "Capture on f6!",
-      "hint": "Capture the knight on f6.",
-      "arrows": [{ "from": "g5", "to": "f6", "color": "#38bdf8" }],
-      "focusSquares": ["f6"]
-    },
-    {
-      "actor": "opponent",
-      "san": "Qxf6",
-      "title": "Queen captures",
-      "instruction": "Black's queen captures."
-    },
-    {
-      "actor": "player",
-      "san": "e5",
-      "title": "Push e5",
-      "instruction": "Play e5! This attacks the queen.",
-      "hint": "Push the e-pawn to e5.",
-      "arrows": [{ "from": "e4", "to": "e5", "color": "#38bdf8" }],
-      "focusSquares": ["e5", "f6"]
-    },
-    {
-      "actor": "opponent",
-      "san": "Qe7",
-      "title": "Queen moves",
-      "instruction": "Black moves the queen."
-    },
-    {
-      "actor": "player",
-      "san": "Qxd8",
-      "title": "Win the queen",
-      "instruction": "Capture on d8! We've won the queen!",
-      "hint": "Capture the queen on d8!",
-      "arrows": [{ "from": "d1", "to": "d8", "color": "#22c55e" }],
-      "focusSquares": ["d8"]
+      "san": "Nd5#",
+      "title": "Légal's mate!",
+      "instruction": "Play Nd5#! Two knights and a bishop mate – the queen sacrifice paid off.",
+      "hint": "Move the knight from c3 to d5 – mate!",
+      "arrows": [{ "from": "c3", "to": "d5", "color": "#22c55e" }],
+      "focusSquares": ["d5", "e7"]
     }
   ]
 }

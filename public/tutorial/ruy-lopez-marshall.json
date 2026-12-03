@@ -9,7 +9,7 @@
   "difficulty": "club",
   "summary": "Learn the Marshall Attack, a dangerous theoretical weapon where Black sacrifices a pawn for devastating counterplay.",
   "description": "The Marshall Attack is one of the most famous opening surprises. After the normal Ruy Lopez moves, Black sacrifices a pawn for a powerful initiative. You'll learn the main line, the counterattacking ideas, and when to avoid the Marshall versus when to accept it.",
-  "line": "1.e4 e5 2.Nf3 Nc6 3.Bb5 a6 4.Ba4 Nf6 5.O-O Be7 6.Re1 b5 7.Bb3 d6 8.c3 O-O 9.h3 Na5 10.Bc2 c5 11.d4 Qc7",
+  "line": "1.e4 e5 2.Nf3 Nc6 3.Bb5 a6 4.Ba4 Nf6 5.O-O Be7 6.Re1 b5 7.Bb3 d6 8.c3 O-O 9.h3 Na5 10.Bc2 c5 11.d4 cxd4 12.cxd4 Qc7",
   "variations": {
     "mainLine": "11...c5 - The Marshall Attack continues with 12.Nbd2 cxd4 13.cxd4",
     "antiMarshall": "8.a4 - Avoiding the Marshall by preventing ...b5",
@@ -129,7 +129,7 @@
       "instruction": "Move the rook to e1, supporting e4.",
       "coaching": "This move prepares for the Marshall - but also defends against it.",
       "hint": "Move the rook to e1.",
-      "arrows": [{ "from": "a1", "to": "e1", "color": "#38bdf8" }],
+      "arrows": [{ "from": "f1", "to": "e1", "color": "#38bdf8" }],
       "focusSquares": ["e1", "e4"]
     },
     {

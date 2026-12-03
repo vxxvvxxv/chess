@@ -127,7 +127,7 @@
       "instruction": "Play Bg5! This attacks the knight on f6 through the queen on d8!",
       "coaching": "This is an X-Ray attack! The bishop attacks f6 through the queen on d8. When the bishop moves, it might reveal an attack on the queen!",
       "hint": "Move the bishop to g5 - an X-Ray attack!",
-      "arrows": [{ "from": "c4", "to": "g5", "color": "#22c55e" }],
+      "arrows": [{ "from": "c1", "to": "g5", "color": "#22c55e" }],
       "focusSquares": ["g5", "f6", "d8"]
     },
     {

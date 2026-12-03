@@ -9,7 +9,7 @@
   "difficulty": "intermediate",
   "summary": "Play the aggressive Four Pawns Attack against the King's Indian, building a large center for a direct assault.",
   "description": "The Four Pawns Attack is White's most aggressive try against the King's Indian Defense. By pushing e4, e5, and then building a pawn center, White challenges Black's position directly. This tutorial covers the main line and typical tactics.",
-  "line": "1.d4 Nf6 2.c4 g6 3.Nc3 Bg7 4.e4 d6 5.f4 O-O 6.Nf3 c5 7.d5 e6",
+  "line": "1.d4 Nf6 2.c4 g6 3.Nc3 Bg7 4.e4 d6 5.f4 O-O 6.Nf3 c5 7.d5 e6 8.Be2 exd5 9.cxd5 Re8 10.e5 dxe5 11.fxe5 Ng4 12.e6",
   "variations": {
     "mainLine": "7...e6 - The classical Four Pawns with pawns on e4, e5, f4",
     "modernLine": "7...Na6 - The Modern Four Pawns with early queenside expansion",
@@ -158,20 +158,77 @@
     },
     {
       "actor": "player",
-      "san": "e5",
-      "title": "The key advance",
-      "instruction": "Play e5 to attack Black's king.",
-      "coaching": "This is the key move! White attacks with the pawn center.",
-      "hint": "Push the e-pawn to e5.",
-      "arrows": [{ "from": "e4", "to": "e5", "color": "#38bdf8" }],
-      "focusSquares": ["e5", "g5"]
+      "san": "Be2",
+      "title": "Prepare to castle",
+      "instruction": "Develop the bishop to e2.",
+      "coaching": "White finishes kingside development before deciding on the centre.",
+      "hint": "Move the bishop from f1 to e2.",
+      "arrows": [{ "from": "f1", "to": "e2", "color": "#38bdf8" }],
+      "focusSquares": ["e2"]
     },
     {
       "actor": "opponent",
-      "san": "f5",
-      "title": "Black breaks the center",
-      "instruction": "Play f5 to challenge the center.",
-      "coaching": "This is Black's typical break against the Four Pawns."
+      "san": "exd5",
+      "title": "Black opens the e-file",
+      "instruction": "Black exchanges on d5.",
+      "coaching": "Black opens the e-file to put pressure on e4."
+    },
+    {
+      "actor": "player",
+      "san": "cxd5",
+      "title": "Recapture with the c-pawn",
+      "instruction": "Take back with the c-pawn.",
+      "coaching": "The typical Benoni structure: White's central majority against Black's queenside majority.",
+      "hint": "Capture on d5 with the c-pawn.",
+      "arrows": [{ "from": "c4", "to": "d5", "color": "#38bdf8" }],
+      "focusSquares": ["d5"]
+    },
+    {
+      "actor": "opponent",
+      "san": "Re8",
+      "title": "Pressure on e4",
+      "instruction": "The rook goes to e8 and attacks the e4 pawn."
+    },
+    {
+      "actor": "player",
+      "san": "e5",
+      "title": "The key advance",
+      "instruction": "Play e5! The central pawns roll forward and attack the knight on f6.",
+      "coaching": "This is the sharpest line of the Four Pawns Attack: White uses the big centre at once.",
+      "hint": "Push the e-pawn to e5.",
+      "arrows": [{ "from": "e4", "to": "e5", "color": "#22c55e" }],
+      "focusSquares": ["e5", "f6", "d6"]
+    },
+    {
+      "actor": "opponent",
+      "san": "dxe5",
+      "title": "Black takes",
+      "instruction": "Black captures on e5."
+    },
+    {
+      "actor": "player",
+      "san": "fxe5",
+      "title": "Recapture with the f-pawn",
+      "instruction": "Take back with the f-pawn: e5 and d5 now form a powerful pawn duo.",
+      "hint": "Capture on e5 with the f-pawn.",
+      "arrows": [{ "from": "f4", "to": "e5", "color": "#38bdf8" }],
+      "focusSquares": ["e5", "d5"]
+    },
+    {
+      "actor": "opponent",
+      "san": "Ng4",
+      "title": "Black counterattacks",
+      "instruction": "The knight jumps to g4 and attacks the e5 pawn."
+    },
+    {
+      "actor": "player",
+      "san": "e6",
+      "title": "Break through!",
+      "instruction": "Push e6! If Black takes with ...fxe6, then d6 gives White a dangerous passed pawn.",
+      "coaching": "The pawn also cuts Black's position in two and opens lines toward the king. A complex fight with chances for White.",
+      "hint": "Push the e-pawn to e6.",
+      "arrows": [{ "from": "e5", "to": "e6", "color": "#22c55e" }],
+      "focusSquares": ["e6", "f7", "d6"]
     }
   ]
 }

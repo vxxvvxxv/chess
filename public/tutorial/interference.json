@@ -9,7 +9,7 @@
   "difficulty": "advanced",
   "summary": "Break the connection between enemy pieces with interference.",
   "description": "Interference is a tactical theme where you interpose a piece between two enemy pieces, breaking their connection or line of communication. This often disrupts defensive coordination and can lead to checkmate or winning material.",
-  "line": "1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.c3 Nf6 5.d4",
+  "line": "1.e4 e5 2.Nf3 Nc6 3.d4 exd4 4.Nxd4 Bc5 5.Be3 Qf6 6.c3 Nge7 7.Bc4 O-O 8.O-O d6 9.Bb3 Ne5 10.Qd2 Qh4 11.Bg5 Qg4 12.Bxe7",
   "objectives": [
     "Recognize when two enemy pieces are connected",
     "Learn to interpose a piece between them",
@@ -33,7 +33,7 @@
     {
       "actor": "player",
       "san": "e4",
-      "title": "Control the center",
+      "title": "Open the game",
       "instruction": "Play e4.",
       "hint": "Push the king pawn two squares.",
       "arrows": [{ "from": "e2", "to": "e4", "color": "#38bdf8" }],
@@ -48,8 +48,8 @@
     {
       "actor": "player",
       "san": "Nf3",
-      "title": "Develop the knight",
-      "instruction": "Move Nf3.",
+      "title": "Attack e5",
+      "instruction": "Develop the knight, attacking e5.",
       "hint": "Knight to f3.",
       "arrows": [{ "from": "g1", "to": "f3", "color": "#38bdf8" }],
       "focusSquares": ["f3"]
@@ -57,44 +57,14 @@
     {
       "actor": "opponent",
       "san": "Nc6",
-      "title": "Black develops",
-      "instruction": "Black develops the knight."
-    },
-    {
-      "actor": "player",
-      "san": "Bc4",
-      "title": "Bishop to c4",
-      "instruction": "Move Bc4.",
-      "hint": "Bishop to c4.",
-      "arrows": [{ "from": "f1", "to": "c4", "color": "#38bdf8" }],
-      "focusSquares": ["c4"]
-    },
-    {
-      "actor": "opponent",
-      "san": "Bc5",
-      "title": "Black develops",
-      "instruction": "Black develops the bishop."
-    },
-    {
-      "actor": "player",
-      "san": "c3",
-      "title": "Prepare d4",
-      "instruction": "Play c3.",
-      "hint": "Push the c-pawn one square.",
-      "arrows": [{ "from": "c2", "to": "c3", "color": "#38bdf8" }],
-      "focusSquares": ["c3"]
-    },
-    {
-      "actor": "opponent",
-      "san": "Nf6",
-      "title": "Black develops",
-      "instruction": "Black develops the knight."
+      "title": "Black defends",
+      "instruction": "Black defends e5 with the knight."
     },
     {
       "actor": "player",
       "san": "d4",
-      "title": "Open the center",
-      "instruction": "Play d4!",
+      "title": "The Scotch Game",
+      "instruction": "Play d4 and open the centre at once.",
       "hint": "Push the d-pawn two squares.",
       "arrows": [{ "from": "d2", "to": "d4", "color": "#38bdf8" }],
       "focusSquares": ["d4"]
@@ -102,71 +72,140 @@
     {
       "actor": "opponent",
       "san": "exd4",
-      "title": "Black captures",
+      "title": "Black takes",
       "instruction": "Black captures on d4."
     },
     {
       "actor": "player",
-      "san": "cxd4",
+      "san": "Nxd4",
       "title": "Recapture",
-      "instruction": "Recapture with the pawn.",
-      "hint": "Capture on d4 with the c-pawn.",
-      "arrows": [{ "from": "c3", "to": "d4", "color": "#38bdf8" }],
+      "instruction": "Take back with the knight.",
+      "hint": "Capture on d4 with the knight.",
+      "arrows": [{ "from": "f3", "to": "d4", "color": "#38bdf8" }],
       "focusSquares": ["d4"]
     },
     {
       "actor": "opponent",
-      "san": "Bb6",
-      "title": "Black develops",
-      "instruction": "Black moves the bishop to b6."
+      "san": "Bc5",
+      "title": "Black attacks the knight",
+      "instruction": "The bishop develops with an attack on d4."
     },
     {
       "actor": "player",
-      "san": "e5",
-      "title": "Push e5",
-      "instruction": "Play e5!",
-      "hint": "Push the e-pawn to e5.",
-      "arrows": [{ "from": "e4", "to": "e5", "color": "#38bdf8" }],
-      "focusSquares": ["e5"]
+      "san": "Be3",
+      "title": "Defend the knight",
+      "instruction": "Play Be3, protecting the knight on d4.",
+      "hint": "Move the bishop to e3.",
+      "arrows": [{ "from": "c1", "to": "e3", "color": "#38bdf8" }],
+      "focusSquares": ["e3"]
     },
     {
       "actor": "opponent",
-      "san": "d5",
-      "title": "Black defends",
-      "instruction": "Black pushes d5."
+      "san": "Qf6",
+      "title": "More pressure on d4",
+      "instruction": "The queen joins the attack on d4."
     },
     {
       "actor": "player",
-      "san": "Nc3",
-      "title": "Develop and attack",
-      "instruction": "Move Nc3, attacking d5.",
-      "hint": "Move the knight to c3.",
-      "arrows": [{ "from": "b1", "to": "c3", "color": "#38bdf8" }],
-      "focusSquares": ["c3", "d5"]
+      "san": "c3",
+      "title": "Support d4",
+      "instruction": "Play c3, giving the knight extra support.",
+      "hint": "Push the c-pawn one square.",
+      "arrows": [{ "from": "c2", "to": "c3", "color": "#38bdf8" }],
+      "focusSquares": ["c3"]
+    },
+    {
+      "actor": "opponent",
+      "san": "Nge7",
+      "title": "Black develops",
+      "instruction": "The knight develops to e7."
+    },
+    {
+      "actor": "player",
+      "san": "Bc4",
+      "title": "Develop the bishop",
+      "instruction": "Develop the bishop to c4.",
+      "hint": "Move the bishop to c4.",
+      "arrows": [{ "from": "f1", "to": "c4", "color": "#38bdf8" }],
+      "focusSquares": ["c4"]
     },
     {
       "actor": "opponent",
       "san": "O-O",
       "title": "Black castles",
-      "instruction": "Black castles kingside.",
-      "coaching": "Now Black's king is on g8. Look at the rook on h8 and queen on d8..."
+      "instruction": "Black castles kingside."
     },
     {
       "actor": "player",
-      "san": "Ne7",
-      "title": "The interference!",
-      "instruction": "Move Ne7! This interferes with the queen's defense of the rook!",
-      "coaching": "The knight on e7 blocks the queen from defending h8! This is interference!",
-      "hint": "Move the knight to e7 - interference!",
-      "arrows": [{ "from": "f3", "to": "e7", "color": "#22c55e" }],
-      "focusSquares": ["e7", "h8", "d8"]
+      "san": "O-O",
+      "title": "Castle",
+      "instruction": "Castle kingside.",
+      "hint": "Castle kingside.",
+      "arrows": [{ "from": "e1", "to": "g1", "color": "#38bdf8" }],
+      "focusSquares": ["g1"]
     },
     {
       "actor": "opponent",
-      "san": "Qe8",
-      "title": "Queen moves",
-      "instruction": "The queen must move.",
-      "coaching": "The queen must move, giving up control of the kingside."
+      "san": "d6",
+      "title": "Black opens the bishop",
+      "instruction": "Black plays d6."
+    },
+    {
+      "actor": "player",
+      "san": "Bb3",
+      "title": "Bishop to safety",
+      "instruction": "Retreat the bishop to b3, away from ...d5 or ...Ne5 hits.",
+      "hint": "Move the bishop to b3.",
+      "arrows": [{ "from": "c4", "to": "b3", "color": "#38bdf8" }],
+      "focusSquares": ["b3"]
+    },
+    {
+      "actor": "opponent",
+      "san": "Ne5",
+      "title": "Knight to the centre",
+      "instruction": "The knight jumps to e5.",
+      "coaching": "The knight on e5 now blocks the e-file between the queen and the e7 knight."
+    },
+    {
+      "actor": "player",
+      "san": "Qd2",
+      "title": "Connect the pieces",
+      "instruction": "Play Qd2: the queen lines up behind the e3 bishop on the diagonal toward g5.",
+      "hint": "Move the queen to d2.",
+      "arrows": [{ "from": "d1", "to": "d2", "color": "#38bdf8" }],
+      "focusSquares": ["d2", "g5"]
+    },
+    {
+      "actor": "opponent",
+      "san": "Qh4",
+      "title": "The queen goes to h4 – a mistake",
+      "instruction": "Black's queen jumps to h4, eyeing e4 and the kingside.",
+      "coaching": "Look at the e7 knight: it is now defended only by the queen, along the diagonal h4–g5–f6–e7."
+    },
+    {
+      "actor": "player",
+      "san": "Bg5",
+      "title": "Interference!",
+      "instruction": "Play Bg5! The bishop lands on the diagonal between the queen and the e7 knight, cutting the defence and attacking the queen.",
+      "coaching": "Qxg5 loses the queen to Qxg5, and with the e5 knight blocking the e-file no queen move can defend e7 again.",
+      "hint": "Move the bishop from e3 to g5.",
+      "arrows": [{ "from": "e3", "to": "g5", "color": "#22c55e" }],
+      "focusSquares": ["g5", "h4", "e7"]
+    },
+    {
+      "actor": "opponent",
+      "san": "Qg4",
+      "title": "The queen escapes",
+      "instruction": "The queen steps away to g4."
+    },
+    {
+      "actor": "player",
+      "san": "Bxe7",
+      "title": "Win the knight",
+      "instruction": "Play Bxe7 and collect the knight that lost its defender.",
+      "hint": "Capture the knight on e7 with the bishop.",
+      "arrows": [{ "from": "g5", "to": "e7", "color": "#22c55e" }],
+      "focusSquares": ["e7"]
     }
   ]
 }

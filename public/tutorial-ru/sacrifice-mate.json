@@ -9,7 +9,7 @@
   "difficulty": "advanced",
   "summary": "Отдайте материал ради мата — фирменный приём гроссмейстеров.",
   "description": "Матовые жертвы — это эффектные комбинационные финалы, в которых вы жертвуете материал (зачастую ферзя), чтобы объявить мат. Умение видеть такие мотивы и рассчитывать форсированный мат — признак гроссмейстерского уровня игры.",
-  "line": "1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.c3 Nf6 5.d4",
+  "line": "1.e4 e5 2.Nf3 d6 3.Bc4 Bg4 4.Nc3 g6 5.Nxe5 Bxd1 6.Bxf7+ Ke7 7.Nd5#",
   "objectives": [
     "Распознавать позиции, где возможна матовая жертва",
     "Научиться рассчитывать форсированные матовые варианты",
@@ -33,8 +33,9 @@
     {
       "actor": "player",
       "san": "e4",
-      "title": "Контроль центра",
+      "title": "Начало партии",
       "instruction": "Сыграйте e4.",
+      "coaching": "Урок показывает мат Легаля — самую старую известную жертву ферзя с матом.",
       "hint": "Продвиньте королевскую пешку на два поля.",
       "arrows": [{ "from": "e2", "to": "e4", "color": "#38bdf8" }],
       "focusSquares": ["e4"]
@@ -49,130 +50,87 @@
       "actor": "player",
       "san": "Nf3",
       "title": "Развитие коня",
-      "instruction": "Сыграйте Nf3.",
+      "instruction": "Выведите коня на f3, нападая на e5.",
       "hint": "Конь на f3.",
       "arrows": [{ "from": "g1", "to": "f3", "color": "#38bdf8" }],
       "focusSquares": ["f3"]
     },
     {
       "actor": "opponent",
-      "san": "Nc6",
-      "title": "Развитие чёрных",
-      "instruction": "Чёрные развивают коня."
+      "san": "d6",
+      "title": "Защита Филидора",
+      "instruction": "Чёрные защищают e5 ходом d6."
     },
     {
       "actor": "player",
       "san": "Bc4",
-      "title": "Слон на c4",
-      "instruction": "Сыграйте Bc4.",
-      "hint": "Слон на c4.",
+      "title": "Нацеливаемся на f7",
+      "instruction": "Выведите слона на c4, нацеливаясь на f7.",
+      "hint": "Переведите слона на c4.",
       "arrows": [{ "from": "f1", "to": "c4", "color": "#38bdf8" }],
-      "focusSquares": ["c4"]
+      "focusSquares": ["c4", "f7"]
     },
     {
       "actor": "opponent",
-      "san": "Bc5",
-      "title": "Развитие чёрных",
-      "instruction": "Чёрные развивают слона."
+      "san": "Bg4",
+      "title": "Связка",
+      "instruction": "Чёрные связывают коня с ферзём."
     },
     {
       "actor": "player",
-      "san": "c3",
-      "title": "Подготовка d4",
-      "instruction": "Сыграйте c3.",
-      "hint": "Продвиньте пешку c на одно поле.",
-      "arrows": [{ "from": "c2", "to": "c3", "color": "#38bdf8" }],
-      "focusSquares": ["c3"]
+      "san": "Nc3",
+      "title": "Развитие",
+      "instruction": "Выведите коня на c3.",
+      "hint": "Выведите коня на c3.",
+      "arrows": [{ "from": "b1", "to": "c3", "color": "#38bdf8" }],
+      "focusSquares": ["c3", "d5"]
     },
     {
       "actor": "opponent",
-      "san": "Nf6",
-      "title": "Развитие чёрных",
-      "instruction": "Чёрные развивают коня."
+      "san": "g6",
+      "title": "Медленный ход",
+      "instruction": "Чёрные играют g6, не замечая опасности.",
+      "coaching": "Пешка e5 теперь защищена лишь однажды, а пункт f7 слаб."
     },
     {
       "actor": "player",
-      "san": "d4",
-      "title": "Вскрытие центра",
-      "instruction": "Сыграйте d4!",
-      "hint": "Продвиньте пешку d на два поля.",
-      "arrows": [{ "from": "d2", "to": "d4", "color": "#38bdf8" }],
-      "focusSquares": ["d4"]
+      "san": "Nxe5",
+      "title": "Игнорируем связку!",
+      "instruction": "Сыграйте Nxe5! Конь уходит, подставляя ферзя.",
+      "coaching": "Если чёрные ответят ...dxe5, то Qxg4 просто выигрывает пешку.",
+      "hint": "Возьмите на e5 конём.",
+      "arrows": [{ "from": "f3", "to": "e5", "color": "#22c55e" }],
+      "focusSquares": ["e5", "d1", "f7"]
     },
     {
       "actor": "opponent",
-      "san": "exd4",
-      "title": "Взятие чёрных",
-      "instruction": "Чёрные бьют на d4."
+      "san": "Bxd1",
+      "title": "Чёрные берут ферзя",
+      "instruction": "Чёрные забирают ферзя."
     },
     {
       "actor": "player",
-      "san": "cxd4",
-      "title": "Ответное взятие",
-      "instruction": "Заберите пешкой.",
-      "hint": "Возьмите на d4 пешкой c.",
-      "arrows": [{ "from": "c3", "to": "d4", "color": "#38bdf8" }],
-      "focusSquares": ["d4"]
+      "san": "Bxf7+",
+      "title": "Шах!",
+      "instruction": "Сыграйте Bxf7+! У короля осталось одно поле.",
+      "hint": "Возьмите на f7 слоном.",
+      "arrows": [{ "from": "c4", "to": "f7", "color": "#22c55e" }],
+      "focusSquares": ["f7", "e8", "e7"]
     },
     {
       "actor": "opponent",
-      "san": "Bb6",
-      "title": "Отступление чёрных",
-      "instruction": "Чёрные отводят слона на b6."
+      "san": "Ke7",
+      "title": "Единственный ход",
+      "instruction": "Король вынужден идти на e7."
     },
     {
       "actor": "player",
-      "san": "Bg5",
-      "title": "Связка коня",
-      "instruction": "Сыграйте Bg5, связывая коня.",
-      "hint": "Выведите слона на g5.",
-      "arrows": [{ "from": "c4", "to": "g5", "color": "#38bdf8" }],
-      "focusSquares": ["g5"]
-    },
-    {
-      "actor": "opponent",
-      "san": "h6",
-      "title": "Защита чёрных",
-      "instruction": "Чёрные играют h6."
-    },
-    {
-      "actor": "player",
-      "san": "Bxf6",
-      "title": "Взятие на f6",
-      "instruction": "Бейте на f6!",
-      "hint": "Возьмите коня на f6.",
-      "arrows": [{ "from": "g5", "to": "f6", "color": "#38bdf8" }],
-      "focusSquares": ["f6"]
-    },
-    {
-      "actor": "opponent",
-      "san": "Qxf6",
-      "title": "Взятие ферзём",
-      "instruction": "Ферзь чёрных берёт слона."
-    },
-    {
-      "actor": "player",
-      "san": "e5",
-      "title": "Продвижение e5",
-      "instruction": "Сыграйте e5! Этот ход атакует ферзя.",
-      "hint": "Продвиньте пешку e на e5.",
-      "arrows": [{ "from": "e4", "to": "e5", "color": "#38bdf8" }],
-      "focusSquares": ["e5", "f6"]
-    },
-    {
-      "actor": "opponent",
-      "san": "Qe7",
-      "title": "Отступление ферзя",
-      "instruction": "Чёрные отводят ферзя."
-    },
-    {
-      "actor": "player",
-      "san": "Qxd8",
-      "title": "Выигрыш ферзя",
-      "instruction": "Бейте на d8! Мы выиграли ферзя!",
-      "hint": "Заберите ферзя на d8!",
-      "arrows": [{ "from": "d1", "to": "d8", "color": "#22c55e" }],
-      "focusSquares": ["d8"]
+      "san": "Nd5#",
+      "title": "Мат Легаля!",
+      "instruction": "Сыграйте Nd5#! Два коня и слон ставят мат — жертва ферзя окупилась.",
+      "hint": "Конь с c3 на d5 — мат!",
+      "arrows": [{ "from": "c3", "to": "d5", "color": "#22c55e" }],
+      "focusSquares": ["d5", "e7"]
     }
   ]
 }

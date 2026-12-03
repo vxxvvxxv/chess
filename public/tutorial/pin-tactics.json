@@ -97,7 +97,7 @@
       "instruction": "Play Bg5! This pins the knight on f6 to the queen on d8!",
       "coaching": "The knight cannot move because the queen is behind it. This is a relative pin.",
       "hint": "Move the bishop to g5, pinning the knight!",
-      "arrows": [{ "from": "c4", "to": "g5", "color": "#22c55e" }],
+      "arrows": [{ "from": "c1", "to": "g5", "color": "#22c55e" }],
       "focusSquares": ["g5", "f6", "d8"]
     },
     {

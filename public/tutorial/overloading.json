@@ -9,7 +9,7 @@
   "difficulty": "intermediate",
   "summary": "Make your opponent's piece do too much - then exploit it.",
   "description": "Overloading is when an enemy piece has too many defensive duties. By attacking one of its other obligations, you force it to give up defending something else, allowing you to capture material or deliver checkmate. This is a key GM-level tactical concept.",
-  "line": "1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.c3 Nf6 5.d4",
+  "line": "1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.c3 Nf6 5.d4 exd4 6.cxd4 Bb6 7.O-O Ne7 8.Bg5 d5 9.exd5 Nfxd5 10.Re1 O-O 11.Bxd5 Qxd5 12.Bxe7",
   "objectives": [
     "Identify pieces with multiple defensive duties",
     "Learn to create double attacks on overloaded pieces",
@@ -122,44 +122,91 @@
     },
     {
       "actor": "player",
-      "san": "e5",
-      "title": "Push e5",
-      "instruction": "Play e5!",
-      "hint": "Push the e-pawn to e5.",
-      "arrows": [{ "from": "e4", "to": "e5", "color": "#38bdf8" }],
-      "focusSquares": ["e5"]
+      "san": "O-O",
+      "title": "Castle first",
+      "instruction": "Castle kingside before opening the centre.",
+      "hint": "Castle kingside.",
+      "arrows": [{ "from": "e1", "to": "g1", "color": "#38bdf8" }],
+      "focusSquares": ["g1"]
+    },
+    {
+      "actor": "opponent",
+      "san": "Ne7",
+      "title": "Knight to e7",
+      "instruction": "The knight goes to e7, preparing d5."
+    },
+    {
+      "actor": "player",
+      "san": "Bg5",
+      "title": "Pin the knight",
+      "instruction": "Play Bg5, pinning the knight on f6 and eyeing e7.",
+      "hint": "Move the bishop to g5.",
+      "arrows": [{ "from": "c1", "to": "g5", "color": "#38bdf8" }],
+      "focusSquares": ["g5", "f6", "e7"]
     },
     {
       "actor": "opponent",
       "san": "d5",
-      "title": "Black defends",
-      "instruction": "Black pushes d5."
+      "title": "Black strikes in the centre",
+      "instruction": "Black plays d5, attacking the bishop on c4."
     },
     {
       "actor": "player",
-      "san": "exd6",
-      "title": "Capture on d6",
-      "instruction": "Capture on d6 with the pawn!",
-      "coaching": "This pawn attacks the bishop on b6 AND the queen on d8! The bishop is overloaded - it must defend both!",
-      "hint": "Capture on d6 with the pawn!",
-      "arrows": [{ "from": "e5", "to": "d6", "color": "#22c55e" }],
-      "focusSquares": ["d6", "b6", "d8"]
+      "san": "exd5",
+      "title": "Take on d5",
+      "instruction": "Capture on d5.",
+      "hint": "Capture on d5 with the e-pawn.",
+      "arrows": [{ "from": "e4", "to": "d5", "color": "#38bdf8" }],
+      "focusSquares": ["d5"]
     },
     {
       "actor": "opponent",
-      "san": "Bxd6",
-      "title": "Bishop captures",
-      "instruction": "The bishop must capture the pawn.",
-      "coaching": "The bishop captures. But now we can capture the bishop!"
+      "san": "Nfxd5",
+      "title": "Black recaptures",
+      "instruction": "The f6 knight takes back on d5.",
+      "coaching": "The knight on d5 is defended only by the queen on d8."
     },
     {
       "actor": "player",
-      "san": "Bxf7",
-      "title": "Win the bishop",
-      "instruction": "Capture on f7! We've won a piece through overloading!",
-      "hint": "Capture the bishop on d6 with the bishop!",
-      "arrows": [{ "from": "c4", "to": "d6", "color": "#22c55e" }],
-      "focusSquares": ["d6"]
+      "san": "Re1",
+      "title": "Rook to the e-file",
+      "instruction": "Play Re1: the rook pins the knight on e7 to the king.",
+      "hint": "Move the rook from f1 to e1.",
+      "arrows": [{ "from": "f1", "to": "e1", "color": "#38bdf8" }],
+      "focusSquares": ["e1", "e7", "e8"]
+    },
+    {
+      "actor": "opponent",
+      "san": "O-O",
+      "title": "Black castles – a mistake",
+      "instruction": "Black castles to escape the pin.",
+      "coaching": "Now the queen on d8 is the only defender of both knights: d5 along the file and e7 along the diagonal. It is overloaded."
+    },
+    {
+      "actor": "player",
+      "san": "Bxd5",
+      "title": "Hit the overloaded queen",
+      "instruction": "Play Bxd5! Capture one of the knights the queen has to protect.",
+      "coaching": "If 11...Nexd5, the e7 square is empty and 12.Bxd8 wins the queen.",
+      "hint": "Capture the knight on d5 with the bishop.",
+      "arrows": [{ "from": "c4", "to": "d5", "color": "#22c55e" }],
+      "focusSquares": ["d5", "d8", "e7"]
+    },
+    {
+      "actor": "opponent",
+      "san": "Qxd5",
+      "title": "The queen recaptures",
+      "instruction": "Black takes back with the queen.",
+      "coaching": "The queen has left d8 – the knight on e7 is undefended."
+    },
+    {
+      "actor": "player",
+      "san": "Bxe7",
+      "title": "Win the second knight",
+      "instruction": "Play Bxe7 and win a piece: the queen could not defend both knights.",
+      "hint": "Capture the knight on e7 with the bishop.",
+      "arrows": [{ "from": "g5", "to": "e7", "color": "#22c55e" }],
+      "focusSquares": ["e7"]
     }
   ]
 }

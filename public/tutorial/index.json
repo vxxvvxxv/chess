@@ -243,7 +243,7 @@
       "tags": ["Sicilian", "Najdorf", "attack", "aggressive", "club"],
       "stepCount": 22,
       "file": "/tutorial/sicilian-najdorf.json",
-      "fen": "rnbq1rk1/4bppp/p2ppn2/6B1/Pp2PP2/2N2N2/1PP1B1PP/R2QK2R w KQ - 0 11"
+      "fen": "rnbq1rk1/3nbppp/p3p3/1p2P1B1/8/2N2N2/PPP1B1PP/R2QK2R w KQ - 1 12"
     },
     {
       "id": "sicilian-dragon",
@@ -257,7 +257,7 @@
       "tags": ["Sicilian", "Dragon", "Yugoslav", "attack", "club"],
       "stepCount": 20,
       "file": "/tutorial/sicilian-dragon.json",
-      "fen": "rnbq1rk1/pp2ppb1/3p1np1/7p/3NP2P/2N1BP2/PPP3P1/R2QKB1R w KQ - 0 9"
+      "fen": "r1bq1rk1/pp2ppb1/2n2np1/3p3p/2BNP2P/2N1BP2/PPPQ2P1/R3K2R w KQ - 0 11"
     },
     {
       "id": "ruy-lopez-marshall",
@@ -285,7 +285,7 @@
       "tags": ["Ruy Lopez", "Berlin", "endgame", "solid", "club"],
       "stepCount": 18,
       "file": "/tutorial/ruy-lopez-berlin.json",
-      "fen": "r1b1kb1r/ppp1qppp/2pn4/4N3/3P4/8/PPP2PPP/RNBQR1K1 b kq - 0 8"
+      "fen": "2kr1b1r/ppp1qppp/2pnb3/4N3/2PP4/8/PP3PPP/RNBQR1K1 w - - 1 10"
     },
     {
       "id": "kings-indian-four-pawns",
@@ -297,9 +297,9 @@
       "difficulty": "intermediate",
       "summary": "Play the aggressive Four Pawns Attack against the King's Indian, building a large center for a direct assault.",
       "tags": ["King's Indian", "Four Pawns", "attack", "aggressive"],
-      "stepCount": 16,
+      "stepCount": 23,
       "file": "/tutorial/kings-indian-four-pawns.json",
-      "fen": "rnbq1rk1/pp3pbp/3ppnp1/2pPP3/2P2P2/2N2N2/PP4PP/R1BQKB1R b KQ - 0 8"
+      "fen": "rnbqr1k1/pp3pbp/4P1p1/2pP4/6n1/2N2N2/PP2B1PP/R1BQK2R b KQ - 0 12"
     },
     {
       "id": "queens-gambit-declined-slav",
@@ -381,9 +381,9 @@
       "difficulty": "intermediate",
       "summary": "Learn the Queen's Indian Defense, where Black fights White's central pawn with piece pressure.",
       "tags": ["Queen's Indian", "classical", "positional", "closed"],
-      "stepCount": 14,
+      "stepCount": 15,
       "file": "/tutorial/queens-indian-defense.json",
-      "fen": "rn1qkb1r/p1pp1ppp/bp2pn2/8/2PP4/PP3N2/4PPPP/RNBQKB1R b KQkq - 0 5"
+      "fen": "rn1qkb1r/pb1p1ppp/1p2pn2/8/2PNP3/P1N5/1PQ2PPP/R1B1KB1R b KQkq - 0 8"
     },
     {
       "id": "benko-gambit",
@@ -451,9 +451,9 @@
       "difficulty": "beginner",
       "summary": "The most common checkmate pattern - trap the enemy king on the back rank.",
       "tags": ["tactics", "checkmate", "back rank", "beginner"],
-      "stepCount": 17,
+      "stepCount": 33,
       "file": "/tutorial/back-rank-mate.json",
-      "fen": "r1bqk2r/ppppbppp/2n2n2/4Q3/4P3/2N5/PPP2PPP/R1B1KBNR w KQkq - 5 6"
+      "fen": "1n1Rkb1r/p4ppp/4q3/4p1B1/4P3/8/PPP2PPP/2K5 b k - 1 17"
     },
     {
       "id": "deflection",
@@ -467,7 +467,7 @@
       "tags": ["tactics", "deflection", "decoy", "intermediate"],
       "stepCount": 19,
       "file": "/tutorial/deflection.json",
-      "fen": "r1b1k2r/ppp2ppp/1bn2n2/q3P3/3P4/2N2N2/PP3PPP/R1BQK2R w KQkq - 2 10"
+      "fen": "r1bQ1b1r/p3pk1p/2p2np1/4p3/8/2N5/PPP2PPP/R1B1K2R b KQ - 0 10"
     },
     {
       "id": "removing-guard",
@@ -479,9 +479,9 @@
       "difficulty": "intermediate",
       "summary": "Learn to remove the defender and capture protected pieces.",
       "tags": ["tactics", "removal", "defender", "intermediate"],
-      "stepCount": 16,
+      "stepCount": 21,
       "file": "/tutorial/removing-guard.json",
-      "fen": "r1bq1rk1/ppp1bppp/2n2n2/3P2N1/2B1p3/3P4/PPP1QPPP/RNB1K2R w KQ - 1 8"
+      "fen": "3r1rk1/ppp1bppp/2b2n2/4N3/4P3/2N5/PPP2PPP/R1B1R1K1 b - - 0 11"
     },
     {
       "id": "zwischenzug",
@@ -493,9 +493,9 @@
       "difficulty": "advanced",
       "summary": "Master the powerful Zwischenzug - inserting a threat before the expected recapture.",
       "tags": ["tactics", "zwischenzug", "intermediate move", "advanced"],
-      "stepCount": 15,
+      "stepCount": 19,
       "file": "/tutorial/zwischenzug.json",
-      "fen": "r2qk2r/ppp2ppp/2n1bn2/2bp2N1/2BPP3/8/PP3PPP/RNBQK2R w KQkq - 1 8"
+      "fen": "r2qk2r/ppp3pp/2n1pn2/3P4/1bBP4/2N5/PP3PPP/R1BQK2R b KQkq - 0 10"
     },
     {
       "id": "desperado",
@@ -521,9 +521,9 @@
       "difficulty": "intermediate",
       "summary": "Make your opponent's piece do too much - then exploit it.",
       "tags": ["tactics", "overloading", "intermediate"],
-      "stepCount": 17,
+      "stepCount": 23,
       "file": "/tutorial/overloading.json",
-      "fen": "r1bqk2r/ppp2ppp/1bnP1n2/8/2BP4/5N2/PP3PPP/RNBQK2R b KQkq - 0 8"
+      "fen": "r1b2rk1/ppp1Bppp/1b6/3q4/3P4/5N2/PP3PPP/RN1QR1K1 b - - 0 12"
     },
     {
       "id": "attraction",
@@ -535,9 +535,9 @@
       "difficulty": "intermediate",
       "summary": "Lure enemy pieces to squares where they can be trapped or attacked.",
       "tags": ["tactics", "attraction", "trapping", "intermediate"],
-      "stepCount": 18,
+      "stepCount": 23,
       "file": "/tutorial/attraction.json",
-      "fen": "r1bqk2r/pppp1ppp/1bn5/3PP3/2B3n1/5N2/PP3PPP/RNBQK2R b KQkq - 0 8"
+      "fen": "r1bN3r/ppp2kpp/1bn5/3pP3/3P2Q1/8/PP3PPP/RNB1K2R b KQ - 0 12"
     },
     {
       "id": "x-ray-attack",
@@ -563,9 +563,9 @@
       "difficulty": "advanced",
       "summary": "Break the connection between enemy pieces with interference.",
       "tags": ["tactics", "interference", "advanced"],
-      "stepCount": 18,
+      "stepCount": 23,
       "file": "/tutorial/interference.json",
-      "fen": "r1bq1rk1/ppp2ppp/1bn2n2/3pP3/2BP4/2N2N2/PP3PPP/R1BQK2R w KQ - 2 9"
+      "fen": "r1b2rk1/ppp1Bppp/3p4/2b1n3/3NP1q1/1BP5/PP1Q1PPP/RN3RK1 b - - 0 12"
     },
     {
       "id": "clearance",
@@ -591,9 +591,9 @@
       "difficulty": "beginner",
       "summary": "Learn to trap opponent's pieces and win material.",
       "tags": ["tactics", "trapping", "beginner"],
-      "stepCount": 18,
+      "stepCount": 19,
       "file": "/tutorial/trapped-piece.json",
-      "fen": "r1bqk2r/pppp1ppp/1bn5/3PP3/2B3n1/5N2/PP3PPP/RNBQK2R b KQkq - 0 8"
+      "fen": "r1bqk2r/ppp2ppp/1b1p1n2/3P4/1PB1P3/5N2/P4PPP/RNBQK2R b KQkq - 0 10"
     },
     {
       "id": "pawn-break-tactics",
@@ -605,9 +605,9 @@
       "difficulty": "intermediate",
       "summary": "Use pawn breaks to open lines and create tactical opportunities.",
       "tags": ["tactics", "pawn break", "intermediate"],
-      "stepCount": 16,
+      "stepCount": 17,
       "file": "/tutorial/pawn-break-tactics.json",
-      "fen": "r1b2rk1/ppp2pp1/2np1q1p/2b1p3/2B1P3/2PP1N2/PP3PPP/RN1Q1RK1 w - - 0 9"
+      "fen": "r1bq1rk1/ppp2ppp/1bnp1n2/3P4/2B1P3/5N2/PP3PPP/RNBQ1RK1 b - - 0 9"
     },
     {
       "id": "double-check",
@@ -619,9 +619,9 @@
       "difficulty": "intermediate",
       "summary": "The most powerful check - delivering check from two directions at once.",
       "tags": ["tactics", "double check", "intermediate"],
-      "stepCount": 17,
+      "stepCount": 21,
       "file": "/tutorial/double-check.json",
-      "fen": "r1bqk2r/ppp2ppp/1bn2n2/3pP3/2BP4/5N2/PP3PPP/RNBQK2R w KQkq d6 0 8"
+      "fen": "rnbB1b1r/ppk2ppp/2p5/4q3/4n3/8/PPP2PPP/2KR1BNR b - - 3 11"
     },
     {
       "id": "sacrifice-mate",
@@ -633,9 +633,9 @@
       "difficulty": "advanced",
       "summary": "Give up material to deliver checkmate - the GM specialty.",
       "tags": ["tactics", "sacrifice", "checkmate", "advanced"],
-      "stepCount": 19,
+      "stepCount": 13,
       "file": "/tutorial/sacrifice-mate.json",
-      "fen": "r1b1k2r/ppppqpp1/1bn4p/4P3/2BP4/5N2/PP3PPP/RN1QK2R w KQkq - 1 10"
+      "fen": "rn1q1bnr/ppp1kB1p/3p2p1/3NN3/4P3/8/PPPP1PPP/R1BbK2R b KQ - 2 7"
     },
     {
       "id": "rook-endgame-tactics",
@@ -649,7 +649,7 @@
       "tags": ["tactics", "rook", "endgame", "intermediate"],
       "stepCount": 21,
       "file": "/tutorial/rook-endgame-tactics.json",
-      "fen": "r1b2rk1/pppp1pp1/1bn2q1p/8/2BPP3/5N2/PP3PPP/RN1Q1RK1 w - - 2 10"
+      "fen": "r1b2rk1/pppp1pp1/1b3q1p/3P4/2BNP3/8/PP3PPP/RN1Q1RK1 b - - 0 11"
     },
     {
       "id": "pawn-tactics",
@@ -661,9 +661,9 @@
       "difficulty": "advanced",
       "summary": "Master pawn tactics: promotion, breakthroughs, and underpromotion.",
       "tags": ["tactics", "pawn", "advanced"],
-      "stepCount": 18,
+      "stepCount": 21,
       "file": "/tutorial/pawn-tactics.json",
-      "fen": "r1bq1rk1/pp3ppp/2nbpn2/2p5/3Pp3/2PB1N2/PP3PPP/RNBQR1K1 w - - 0 9"
+      "fen": "r1b2rk1/ppq2ppp/2nbp3/2p5/3PB3/2P2N2/PP3PPP/R1BQR1K1 b - - 0 11"
     },
     {
       "id": "hindering",
@@ -675,9 +675,9 @@
       "difficulty": "intermediate",
       "summary": "Stop your opponent from castling or developing.",
       "tags": ["tactics", "hindering", "development", "intermediate"],
-      "stepCount": 16,
+      "stepCount": 21,
       "file": "/tutorial/hindering.json",
-      "fen": "r1b1k2r/pppp1pp1/1bn2q1p/8/2BPP3/5N2/PP3PPP/RN1QK2R w KQkq - 0 9"
+      "fen": "r1bqk2r/pp1pnppp/1b1P3n/8/2B5/5N1P/PP3PP1/RNBQK2R b KQkq - 0 11"
     }
   ]
 }

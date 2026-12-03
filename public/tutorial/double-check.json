@@ -9,7 +9,7 @@
   "difficulty": "intermediate",
   "summary": "The most powerful check - delivering check from two directions at once.",
   "description": "A double check occurs when a move gives check in two different directions simultaneously. This forces the king to move - it cannot capture or block the check. Double checks often lead to forced checkmate or huge material gains.",
-  "line": "1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.c3 Nf6 5.d4",
+  "line": "1.e4 c6 2.d4 d5 3.Nc3 dxe4 4.Nxe4 Nf6 5.Qd3 e5 6.dxe5 Qa5+ 7.Bd2 Qxe5 8.O-O-O Nxe4 9.Qd8+ Kxd8 10.Bg5+ Kc7 11.Bd8#",
   "objectives": [
     "Recognize how double check arises",
     "Understand why double check forces king movement",
@@ -33,132 +33,164 @@
     {
       "actor": "player",
       "san": "e4",
-      "title": "Control the center",
+      "title": "Open the game",
       "instruction": "Play e4.",
+      "coaching": "This lesson follows Réti – Tartakower (Vienna, 1910), the most famous double check in chess history.",
       "hint": "Push the king pawn two squares.",
       "arrows": [{ "from": "e2", "to": "e4", "color": "#38bdf8" }],
       "focusSquares": ["e4"]
     },
     {
       "actor": "opponent",
-      "san": "e5",
-      "title": "Black responds",
-      "instruction": "Black plays e5."
-    },
-    {
-      "actor": "player",
-      "san": "Nf3",
-      "title": "Develop the knight",
-      "instruction": "Move Nf3.",
-      "hint": "Knight to f3.",
-      "arrows": [{ "from": "g1", "to": "f3", "color": "#38bdf8" }],
-      "focusSquares": ["f3"]
-    },
-    {
-      "actor": "opponent",
-      "san": "Nc6",
-      "title": "Black develops",
-      "instruction": "Black develops the knight."
-    },
-    {
-      "actor": "player",
-      "san": "Bc4",
-      "title": "Bishop to c4",
-      "instruction": "Move Bc4.",
-      "hint": "Bishop to c4.",
-      "arrows": [{ "from": "f1", "to": "c4", "color": "#38bdf8" }],
-      "focusSquares": ["c4"]
-    },
-    {
-      "actor": "opponent",
-      "san": "Bc5",
-      "title": "Black develops",
-      "instruction": "Black develops the bishop."
-    },
-    {
-      "actor": "player",
-      "san": "c3",
-      "title": "Prepare d4",
-      "instruction": "Play c3.",
-      "hint": "Push the c-pawn one square.",
-      "arrows": [{ "from": "c2", "to": "c3", "color": "#38bdf8" }],
-      "focusSquares": ["c3"]
-    },
-    {
-      "actor": "opponent",
-      "san": "Nf6",
-      "title": "Black develops",
-      "instruction": "Black develops the knight."
+      "san": "c6",
+      "title": "Caro-Kann Defence",
+      "instruction": "Black plays c6, preparing d5."
     },
     {
       "actor": "player",
       "san": "d4",
-      "title": "Open the center",
-      "instruction": "Play d4!",
+      "title": "Build the centre",
+      "instruction": "Play d4.",
       "hint": "Push the d-pawn two squares.",
       "arrows": [{ "from": "d2", "to": "d4", "color": "#38bdf8" }],
       "focusSquares": ["d4"]
     },
     {
       "actor": "opponent",
-      "san": "exd4",
-      "title": "Black captures",
-      "instruction": "Black captures on d4."
+      "san": "d5",
+      "title": "Black challenges e4",
+      "instruction": "Black plays d5."
     },
     {
       "actor": "player",
-      "san": "cxd4",
-      "title": "Recapture",
-      "instruction": "Recapture with the pawn.",
-      "hint": "Capture on d4 with the c-pawn.",
-      "arrows": [{ "from": "c3", "to": "d4", "color": "#38bdf8" }],
-      "focusSquares": ["d4"]
+      "san": "Nc3",
+      "title": "Defend e4",
+      "instruction": "Develop the knight to c3, protecting e4.",
+      "hint": "Develop the knight to c3.",
+      "arrows": [{ "from": "b1", "to": "c3", "color": "#38bdf8" }],
+      "focusSquares": ["c3"]
     },
     {
       "actor": "opponent",
-      "san": "Bb6",
-      "title": "Black develops",
-      "instruction": "Black moves the bishop to b6."
+      "san": "dxe4",
+      "title": "Black takes",
+      "instruction": "Black captures on e4."
     },
     {
       "actor": "player",
+      "san": "Nxe4",
+      "title": "Recapture",
+      "instruction": "Take back with the knight.",
+      "hint": "Capture on e4 with the knight.",
+      "arrows": [{ "from": "c3", "to": "e4", "color": "#38bdf8" }],
+      "focusSquares": ["e4"]
+    },
+    {
+      "actor": "opponent",
+      "san": "Nf6",
+      "title": "Black attacks the knight",
+      "instruction": "Black develops with an attack on e4."
+    },
+    {
+      "actor": "player",
+      "san": "Qd3",
+      "title": "Protect the knight",
+      "instruction": "Play Qd3, protecting the knight and preparing long castling.",
+      "hint": "Move the queen to d3.",
+      "arrows": [{ "from": "d1", "to": "d3", "color": "#38bdf8" }],
+      "focusSquares": ["d3", "e4"]
+    },
+    {
+      "actor": "opponent",
       "san": "e5",
-      "title": "Push e5",
-      "instruction": "Play e5!",
-      "hint": "Push the e-pawn to e5.",
-      "arrows": [{ "from": "e4", "to": "e5", "color": "#38bdf8" }],
+      "title": "Black strikes back",
+      "instruction": "Black plays e5, offering a pawn to open lines."
+    },
+    {
+      "actor": "player",
+      "san": "dxe5",
+      "title": "Take the pawn",
+      "instruction": "Capture on e5.",
+      "hint": "Capture on e5 with the d-pawn.",
+      "arrows": [{ "from": "d4", "to": "e5", "color": "#38bdf8" }],
       "focusSquares": ["e5"]
     },
     {
       "actor": "opponent",
-      "san": "d5",
-      "title": "Black defends",
-      "instruction": "Black pushes d5."
+      "san": "Qa5+",
+      "title": "Check!",
+      "instruction": "Black checks on a5, eyeing the e5 pawn."
     },
     {
       "actor": "player",
-      "san": "Nxe5",
-      "title": "Knight to e5",
-      "instruction": "Move the knight to e5! This gives discovered check on the queen!",
-      "hint": "Move the knight to e5.",
-      "arrows": [{ "from": "f3", "to": "e5", "color": "#38bdf8" }],
-      "focusSquares": ["e5", "d8"]
+      "san": "Bd2",
+      "title": "Block the check",
+      "instruction": "Block with the bishop.",
+      "hint": "Move the bishop to d2.",
+      "arrows": [{ "from": "c1", "to": "d2", "color": "#38bdf8" }],
+      "focusSquares": ["d2"]
     },
     {
       "actor": "opponent",
-      "san": "Be6",
-      "title": "Black develops",
-      "instruction": "Black develops the bishop."
+      "san": "Qxe5",
+      "title": "Black regains the pawn",
+      "instruction": "The queen takes on e5 and pins the knight on e4."
     },
     {
       "actor": "player",
-      "san": "Ng6",
+      "san": "O-O-O",
+      "title": "Castle and set the trap",
+      "instruction": "Castle queenside! The rook lands on the d-file, and the knight on e4 is offered.",
+      "hint": "Castle queenside.",
+      "arrows": [{ "from": "e1", "to": "c1", "color": "#38bdf8" }],
+      "focusSquares": ["d1", "d8"]
+    },
+    {
+      "actor": "opponent",
+      "san": "Nxe4",
+      "title": "Black grabs the knight",
+      "instruction": "Black takes the knight on e4.",
+      "coaching": "A fatal mistake: the queen on d3 and the rook on d1 now stand on the open d-file facing the king."
+    },
+    {
+      "actor": "player",
+      "san": "Qd8+",
+      "title": "Queen sacrifice!",
+      "instruction": "Play Qd8+!! The queen lures the king to d8.",
+      "hint": "Give check on d8 with the queen.",
+      "arrows": [{ "from": "d3", "to": "d8", "color": "#22c55e" }],
+      "focusSquares": ["d8", "e8"]
+    },
+    {
+      "actor": "opponent",
+      "san": "Kxd8",
+      "title": "Forced",
+      "instruction": "The king must take the queen."
+    },
+    {
+      "actor": "player",
+      "san": "Bg5+",
       "title": "Double check!",
-      "instruction": "Move Ng6! This gives double check - from the knight and from the bishop!",
-      "coaching": "This is a double check! The knight attacks the king from g6, and by moving, it reveals a check from the bishop on c4 to the rook on h8! Black must move the king!",
-      "hint": "Move the knight to g6 - DOUBLE CHECK!",
-      "arrows": [{ "from": "e5", "to": "g6", "color": "#22c55e" }],
-      "focusSquares": ["g6", "e8", "h8"]
+      "instruction": "Play Bg5++! The bishop checks from g5 and uncovers the rook's check from d1 – a double check.",
+      "coaching": "A double check cannot be blocked or captured – the king must move.",
+      "hint": "Move the bishop to g5.",
+      "arrows": [{ "from": "d2", "to": "g5", "color": "#22c55e" }],
+      "focusSquares": ["g5", "d1", "d8"]
+    },
+    {
+      "actor": "opponent",
+      "san": "Kc7",
+      "title": "The king runs",
+      "instruction": "The king steps to c7 (after Ke8, Rd8 is mate)."
+    },
+    {
+      "actor": "player",
+      "san": "Bd8#",
+      "title": "Checkmate!",
+      "instruction": "Play Bd8#! The king is surrounded by its own pieces.",
+      "hint": "Move the bishop to d8 – mate!",
+      "arrows": [{ "from": "g5", "to": "d8", "color": "#22c55e" }],
+      "focusSquares": ["d8", "c7"]
     }
   ]
 }

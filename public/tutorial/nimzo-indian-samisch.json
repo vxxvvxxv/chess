@@ -109,10 +109,10 @@
       "actor": "player",
       "san": "bxc3",
       "title": "White recaptures",
-      "instruction": "Take back with the c-pawn.",
+      "instruction": "Take back with the b-pawn.",
       "coaching": "White accepts the doubled pawns but gains central control.",
-      "hint": "Capture on c3 with the c-pawn.",
-      "arrows": [{ "from": "c2", "to": "c3", "color": "#38bdf8" }],
+      "hint": "Capture on c3 with the b-pawn.",
+      "arrows": [{ "from": "b2", "to": "c3", "color": "#38bdf8" }],
       "focusSquares": ["c3", "d4"]
     },
     {

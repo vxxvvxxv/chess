@@ -24,7 +24,6 @@
   "plans": [
     "White's plan: Build a solid position, then push e4 to attack",
     "Black's plan: Play ...c5, ...e6, and create counterplay",
-
     "The move e4 is White's main break to open the position",
     "White should maintain central pressure and piece activity"
   ],
@@ -113,7 +112,7 @@
       "instruction": "Move Nd2, developing toward the center.",
       "coaching": "White develops the knight, supporting e4 and c4.",
       "hint": "Move the knight to d2.",
-      "arrows": [{ "from": "g1", "to": "d2", "color": "#38bdf8" }],
+      "arrows": [{ "from": "b1", "to": "d2", "color": "#38bdf8" }],
       "focusSquares": ["d2", "e4"]
     },
     {

@@ -9,7 +9,7 @@
   "difficulty": "intermediate",
   "summary": "Learn to remove the defender and capture protected pieces.",
   "description": "The removal of the guard (also called 'defender removal') is a tactical theme where you capture or drive away the piece that defends another piece or critical square. This allows you to capture the defended piece or deliver checkmate. Essential for GM-level tactics.",
-  "line": "1.e4 e5 2.Nf3 Nc6 3.Bc4 Nf6 4.Ng5",
+  "line": "1.e4 e5 2.Nf3 Nc6 3.Bb5 d6 4.d4 Bd7 5.Nc3 Nf6 6.O-O Be7 7.Re1 O-O 8.Bxc6 Bxc6 9.dxe5 dxe5 10.Qxd8 Raxd8 11.Nxe5",
   "objectives": [
     "Recognize when a piece is protected by another",
     "Learn to identify the defender",
@@ -33,8 +33,9 @@
     {
       "actor": "player",
       "san": "e4",
-      "title": "Control the center",
+      "title": "Open the game",
       "instruction": "Play e4.",
+      "coaching": "This lesson shows the Tarrasch trap (Tarrasch – Marco, Dresden 1892): White removes the defender of e5 and wins it.",
       "hint": "Push the king pawn two squares.",
       "arrows": [{ "from": "e2", "to": "e4", "color": "#38bdf8" }],
       "focusSquares": ["e4"]
@@ -48,8 +49,8 @@
     {
       "actor": "player",
       "san": "Nf3",
-      "title": "Develop the knight",
-      "instruction": "Move Nf3.",
+      "title": "Attack e5",
+      "instruction": "Develop the knight, attacking e5.",
       "hint": "Knight to f3.",
       "arrows": [{ "from": "g1", "to": "f3", "color": "#38bdf8" }],
       "focusSquares": ["f3"]
@@ -57,17 +58,47 @@
     {
       "actor": "opponent",
       "san": "Nc6",
-      "title": "Black develops",
-      "instruction": "Black develops the knight."
+      "title": "Black defends",
+      "instruction": "Black defends e5 with the knight."
     },
     {
       "actor": "player",
-      "san": "Bc4",
-      "title": "Bishop to c4",
-      "instruction": "Move Bc4.",
-      "hint": "Bishop to c4.",
-      "arrows": [{ "from": "f1", "to": "c4", "color": "#38bdf8" }],
-      "focusSquares": ["c4"]
+      "san": "Bb5",
+      "title": "The Ruy Lopez",
+      "instruction": "Play Bb5: the bishop attacks the defender of e5.",
+      "hint": "Move the bishop to b5.",
+      "arrows": [{ "from": "f1", "to": "b5", "color": "#38bdf8" }],
+      "focusSquares": ["b5", "c6", "e5"]
+    },
+    {
+      "actor": "opponent",
+      "san": "d6",
+      "title": "Steinitz Defence",
+      "instruction": "Black adds a second defender of e5."
+    },
+    {
+      "actor": "player",
+      "san": "d4",
+      "title": "Increase the pressure",
+      "instruction": "Play d4, attacking e5 once more.",
+      "hint": "Push the d-pawn two squares.",
+      "arrows": [{ "from": "d2", "to": "d4", "color": "#38bdf8" }],
+      "focusSquares": ["d4"]
+    },
+    {
+      "actor": "opponent",
+      "san": "Bd7",
+      "title": "Black unpins",
+      "instruction": "Black protects the knight with the bishop."
+    },
+    {
+      "actor": "player",
+      "san": "Nc3",
+      "title": "Develop",
+      "instruction": "Develop the knight to c3.",
+      "hint": "Develop the knight to c3.",
+      "arrows": [{ "from": "b1", "to": "c3", "color": "#38bdf8" }],
+      "focusSquares": ["c3"]
     },
     {
       "actor": "opponent",
@@ -77,44 +108,12 @@
     },
     {
       "actor": "player",
-      "san": "Ng5",
-      "title": "Attack f7",
-      "instruction": "Move Ng5! This attacks f7.",
-      "coaching": "The knight attacks f7, a weak square in Black's position.",
-      "hint": "Move the knight to g5.",
-      "arrows": [{ "from": "f3", "to": "g5", "color": "#38bdf8" }],
-      "focusSquares": ["g5", "f7"]
-    },
-    {
-      "actor": "opponent",
-      "san": "d5",
-      "title": "Black defends f7",
-      "instruction": "Black pushes d5, attacking the bishop.",
-      "coaching": "The pawn attacks our bishop on c4. We need to move it."
-    },
-    {
-      "actor": "player",
-      "san": "exd5",
-      "title": "Capture on d5",
-      "instruction": "Capture on d5 with the pawn!",
-      "hint": "Capture the pawn on d5.",
-      "arrows": [{ "from": "e4", "to": "d5", "color": "#38bdf8" }],
-      "focusSquares": ["d5"]
-    },
-    {
-      "actor": "opponent",
-      "san": "e4",
-      "title": "Black pushes",
-      "instruction": "Black pushes e4, attacking the knight on g5."
-    },
-    {
-      "actor": "player",
-      "san": "Qe2",
-      "title": "Queen to e2",
-      "instruction": "Move Qe2, defending the knight.",
-      "hint": "Move the queen to e2.",
-      "arrows": [{ "from": "d1", "to": "e2", "color": "#38bdf8" }],
-      "focusSquares": ["e2", "g5"]
+      "san": "O-O",
+      "title": "Castle",
+      "instruction": "Castle kingside.",
+      "hint": "Castle kingside.",
+      "arrows": [{ "from": "e1", "to": "g1", "color": "#38bdf8" }],
+      "focusSquares": ["g1"]
     },
     {
       "actor": "opponent",
@@ -124,35 +123,75 @@
     },
     {
       "actor": "player",
-      "san": "d3",
-      "title": "Push d3",
-      "instruction": "Play d3, preparing to attack.",
-      "hint": "Push the d-pawn one square.",
-      "arrows": [{ "from": "d2", "to": "d3", "color": "#38bdf8" }],
-      "focusSquares": ["d3"]
+      "san": "Re1",
+      "title": "Rook to the e-file",
+      "instruction": "Play Re1, protecting e4.",
+      "hint": "Move the rook from f1 to e1.",
+      "arrows": [{ "from": "f1", "to": "e1", "color": "#38bdf8" }],
+      "focusSquares": ["e1"]
     },
     {
       "actor": "opponent",
       "san": "O-O",
-      "title": "Black castles",
-      "instruction": "Black castles kingside."
+      "title": "Black castles – a mistake",
+      "instruction": "Black castles kingside.",
+      "coaching": "Natural, but now the e5 pawn depends on the c6 knight. Black had to give up the centre with ...exd4 first."
     },
     {
       "actor": "player",
-      "san": "Bxf7",
-      "title": "Capture on f7",
-      "instruction": "Capture on f7! This attacks the king!",
-      "coaching": "The bishop captures on f7. But wait - there's a defender!",
-      "hint": "Capture the knight on f7 with the bishop.",
-      "arrows": [{ "from": "c4", "to": "f7", "color": "#22c55e" }],
-      "focusSquares": ["f7"]
+      "san": "Bxc6",
+      "title": "Remove the guard!",
+      "instruction": "Play Bxc6! Capture the knight that guards e5.",
+      "hint": "Capture the knight on c6 with the bishop.",
+      "arrows": [{ "from": "b5", "to": "c6", "color": "#22c55e" }],
+      "focusSquares": ["c6", "e5"]
     },
     {
       "actor": "opponent",
-      "san": "Kxf7",
-      "title": "King captures",
-      "instruction": "The king must capture the bishop!",
-      "coaching": "The king captures on f7. Now look at the position - the knight on g5 is attacking f7, and the queen on e2 is aimed at f7! The bishop was the guard..."
+      "san": "Bxc6",
+      "title": "Black recaptures",
+      "instruction": "Black takes back with the bishop."
+    },
+    {
+      "actor": "player",
+      "san": "dxe5",
+      "title": "Attack e5 again",
+      "instruction": "Capture on e5.",
+      "hint": "Capture on e5 with the d-pawn.",
+      "arrows": [{ "from": "d4", "to": "e5", "color": "#38bdf8" }],
+      "focusSquares": ["e5"]
+    },
+    {
+      "actor": "opponent",
+      "san": "dxe5",
+      "title": "Black recaptures",
+      "instruction": "Black takes back on e5."
+    },
+    {
+      "actor": "player",
+      "san": "Qxd8",
+      "title": "Trade queens",
+      "instruction": "Exchange queens on d8.",
+      "hint": "Capture the queen on d8.",
+      "arrows": [{ "from": "d1", "to": "d8", "color": "#38bdf8" }],
+      "focusSquares": ["d8"]
+    },
+    {
+      "actor": "opponent",
+      "san": "Raxd8",
+      "title": "Black recaptures",
+      "instruction": "Black takes back with the rook.",
+      "coaching": "The e5 pawn has lost both of its defenders – the knight and the d6 pawn."
+    },
+    {
+      "actor": "player",
+      "san": "Nxe5",
+      "title": "Win the pawn",
+      "instruction": "Play Nxe5 and win the unguarded pawn.",
+      "coaching": "If Black tries 11...Bxe4 12.Nxe4 Nxe4, then 13.Nd3! and f3 traps the knight pinned on the e-file – White wins material.",
+      "hint": "Capture on e5 with the knight.",
+      "arrows": [{ "from": "f3", "to": "e5", "color": "#22c55e" }],
+      "focusSquares": ["e5"]
     }
   ]
 }

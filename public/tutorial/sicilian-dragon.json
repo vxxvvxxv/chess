@@ -9,7 +9,7 @@
   "difficulty": "club",
   "summary": "Enter the Dragon, where Black builds a massive pawn storm on the kingside while White attacks on the queenside.",
   "description": "The Dragon is one of the most spectacular Sicilian variations. Named after the constellation, Black's pawn structure resembles a dragon. You'll learn the Yugoslav Attack (the main line) and understand why both sides push pawns aggressively on opposite wings.",
-  "line": "1.e4 c5 2.Nf3 d6 3.d4 cxd4 4.Nxd4 Nf6 5.Nc3 g6",
+  "line": "1.e4 c5 2.Nf3 d6 3.d4 cxd4 4.Nxd4 Nf6 5.Nc3 g6 6.Be3 Bg7 7.f3 O-O 8.h4 h5 9.Bc4 Nc6 10.Qd2 d5",
   "variations": {
     "yugoslavAttack": "6.Be3 Bg7 7.f3 O-O 8.h4 - The main line with pawn storm",
     "classical": "6.Be2 Bg7 7.O-O O-O - A solid alternative without the early h4",
@@ -175,37 +175,34 @@
     },
     {
       "actor": "player",
-      "san": "h5",
-      "title": "White advances",
-      "instruction": "Push h5 to open lines against Black's king.",
-      "coaching": "White continues the attack. The position is highly tactical.",
-      "hint": "Push h5 to open the h-file.",
-      "arrows": [{ "from": "h4", "to": "h5", "color": "#38bdf8" }],
-      "focusSquares": ["h5", "g6"]
+      "san": "Bc4",
+      "title": "The Yugoslav bishop",
+      "instruction": "Put the bishop on c4, aiming at f7 and the king on g8.",
+      "hint": "Move the bishop to c4.",
+      "arrows": [{ "from": "f1", "to": "c4", "color": "#38bdf8" }],
+      "focusSquares": ["c4", "f7"]
     },
     {
       "actor": "opponent",
-      "san": "gxh5",
-      "title": "Black captures",
-      "instruction": "Black captures on h5, opening the g-file.",
-      "coaching": "Black accepts the challenge. The position is now very complex."
+      "san": "Nc6",
+      "title": "Black develops",
+      "instruction": "The knight develops to c6 and eyes d4."
     },
     {
       "actor": "player",
-      "san": "Rxh5",
-      "title": "White captures back",
-      "instruction": "Take back with the rook, attacking.",
-      "coaching": "White has a strong initiative. The rook on h5 is very active.",
-      "hint": "Capture on h5 with the rook.",
-      "arrows": [{ "from": "h1", "to": "h5", "color": "#38bdf8" }],
-      "focusSquares": ["h5", "g7"]
+      "san": "Qd2",
+      "title": "Connect and prepare long castling",
+      "instruction": "Play Qd2: the queen joins the e3 bishop and prepares O-O-O.",
+      "hint": "Move the queen to d2.",
+      "arrows": [{ "from": "d1", "to": "d2", "color": "#38bdf8" }],
+      "focusSquares": ["d2", "e3"]
     },
     {
       "actor": "opponent",
       "san": "d5",
       "title": "Black's central break",
-      "instruction": "Black plays d5, opening the center.",
-      "coaching": "This is Black's standard break to free their game in the Dragon."
+      "instruction": "Black strikes with d5 to open the centre before White's attack arrives.",
+      "coaching": "Counterplay in the centre is Black's best answer to a flank attack. Both sides now have chances."
     }
   ]
 }

@@ -9,7 +9,7 @@
   "difficulty": "intermediate",
   "summary": "Essential rook endgame tactical patterns every player must know.",
   "description": "The rook endgame is the most common endgame. Knowing key tactical patterns like the rook's ladder, breakthrough, and back rank threats is essential for converting advantages. These patterns appear frequently in GM games.",
-  "line": "1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.c3 Nf6 5.d4",
+  "line": "1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.c3 Nf6 5.d4 exd4 6.cxd4 Bb6 7.Bg5 h6 8.Bxf6 Qxf6 9.O-O O-O 10.d5 Nd4 11.Nxd4",
   "objectives": [
     "Learn the basic rook endgame patterns",
     "Understand rook mobility and activation",
@@ -126,7 +126,7 @@
       "title": "Pin the knight",
       "instruction": "Play Bg5.",
       "hint": "Move the bishop to g5.",
-      "arrows": [{ "from": "c4", "to": "g5", "color": "#38bdf8" }],
+      "arrows": [{ "from": "c1", "to": "g5", "color": "#38bdf8" }],
       "focusSquares": ["g5"]
     },
     {
@@ -167,27 +167,29 @@
     },
     {
       "actor": "player",
-      "san": "Rfd1",
-      "title": "Connect rooks",
-      "instruction": "Move Rfd1, connecting the rooks.",
-      "hint": "Move the rook to d1.",
-      "arrows": [{ "from": "a1", "to": "d1", "color": "#38bdf8" }],
-      "focusSquares": ["d1"]
+      "san": "d5",
+      "title": "Gain space with tempo",
+      "instruction": "Play d5, attacking the knight on c6.",
+      "coaching": "The pawn on d4 needed protection; pushing it gains a tempo instead.",
+      "hint": "Push the d-pawn to d5.",
+      "arrows": [{ "from": "d4", "to": "d5", "color": "#38bdf8" }],
+      "focusSquares": ["d5", "c6"]
     },
     {
       "actor": "opponent",
-      "san": "Qe7",
-      "title": "Black develops",
-      "instruction": "Black moves the queen."
+      "san": "Nd4",
+      "title": "The knight jumps to d4",
+      "instruction": "The knight occupies the outpost on d4."
     },
     {
       "actor": "player",
-      "san": "d5",
-      "title": "Push d5",
-      "instruction": "Play d5, creating central tension.",
-      "hint": "Push the d-pawn to d5.",
-      "arrows": [{ "from": "d4", "to": "d5", "color": "#38bdf8" }],
-      "focusSquares": ["d5"]
+      "san": "Nxd4",
+      "title": "Exchange the strong knight",
+      "instruction": "Capture the knight. Next White plays Nc3 and brings the rooks to the half-open c-file.",
+      "coaching": "Open and half-open files are the highways for the rooks – the basis of every rook endgame plan.",
+      "hint": "Capture on d4 with the knight.",
+      "arrows": [{ "from": "f3", "to": "d4", "color": "#38bdf8" }],
+      "focusSquares": ["d4", "c1"]
     }
   ]
 }

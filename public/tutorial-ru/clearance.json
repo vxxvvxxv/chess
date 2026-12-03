@@ -126,7 +126,7 @@
       "title": "Связка коня",
       "instruction": "Сыграйте Bg5, связывая коня.",
       "hint": "Поставьте слона на g5.",
-      "arrows": [{ "from": "c4", "to": "g5", "color": "#38bdf8" }],
+      "arrows": [{ "from": "c1", "to": "g5", "color": "#38bdf8" }],
       "focusSquares": ["g5", "f6"]
     },
     {

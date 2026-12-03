@@ -9,7 +9,7 @@
   "difficulty": "advanced",
   "summary": "Разорвите взаимодействие между вражескими фигурами с помощью перекрытия.",
   "description": "Перекрытие — тактический приём, при котором вы ставите свою фигуру между двумя вражескими фигурами, разрывая их связь или линию взаимодействия. Это часто нарушает координацию защиты и ведёт к мату или выигрышу материала.",
-  "line": "1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.c3 Nf6 5.d4",
+  "line": "1.e4 e5 2.Nf3 Nc6 3.d4 exd4 4.Nxd4 Bc5 5.Be3 Qf6 6.c3 Nge7 7.Bc4 O-O 8.O-O d6 9.Bb3 Ne5 10.Qd2 Qh4 11.Bg5 Qg4 12.Bxe7",
   "objectives": [
     "Распознавать ситуации, когда две фигуры соперника защищают друг друга по одной линии",
     "Научиться вклинивать свою фигуру между ними",
@@ -33,7 +33,7 @@
     {
       "actor": "player",
       "san": "e4",
-      "title": "Контроль центра",
+      "title": "Начало партии",
       "instruction": "Сыграйте e4.",
       "hint": "Продвиньте королевскую пешку на два поля.",
       "arrows": [{ "from": "e2", "to": "e4", "color": "#38bdf8" }],
@@ -48,8 +48,8 @@
     {
       "actor": "player",
       "san": "Nf3",
-      "title": "Развитие коня",
-      "instruction": "Сделайте ход Nf3.",
+      "title": "Нападение на e5",
+      "instruction": "Выведите коня, нападая на e5.",
       "hint": "Конь на f3.",
       "arrows": [{ "from": "g1", "to": "f3", "color": "#38bdf8" }],
       "focusSquares": ["f3"]
@@ -57,116 +57,155 @@
     {
       "actor": "opponent",
       "san": "Nc6",
-      "title": "Развитие чёрных",
-      "instruction": "Чёрные развивают коня."
-    },
-    {
-      "actor": "player",
-      "san": "Bc4",
-      "title": "Слон на c4",
-      "instruction": "Сыграйте Bc4.",
-      "hint": "Слон на c4.",
-      "arrows": [{ "from": "f1", "to": "c4", "color": "#38bdf8" }],
-      "focusSquares": ["c4"]
-    },
-    {
-      "actor": "opponent",
-      "san": "Bc5",
-      "title": "Развитие чёрных",
-      "instruction": "Чёрные развивают слона."
-    },
-    {
-      "actor": "player",
-      "san": "c3",
-      "title": "Подготовка d4",
-      "instruction": "Сыграйте c3.",
-      "hint": "Продвиньте пешку «c» на одно поле.",
-      "arrows": [{ "from": "c2", "to": "c3", "color": "#38bdf8" }],
-      "focusSquares": ["c3"]
-    },
-    {
-      "actor": "opponent",
-      "san": "Nf6",
-      "title": "Развитие чёрных",
-      "instruction": "Чёрные развивают коня."
+      "title": "Чёрные защищаются",
+      "instruction": "Чёрные защищают e5 конём."
     },
     {
       "actor": "player",
       "san": "d4",
-      "title": "Вскрытие центра",
-      "instruction": "Сыграйте d4!",
-      "hint": "Продвиньте пешку «d» на два поля.",
+      "title": "Шотландская партия",
+      "instruction": "Сыграйте d4 и сразу вскройте центр.",
+      "hint": "Продвиньте пешку d на два поля.",
       "arrows": [{ "from": "d2", "to": "d4", "color": "#38bdf8" }],
       "focusSquares": ["d4"]
     },
     {
       "actor": "opponent",
       "san": "exd4",
-      "title": "Взятие чёрных",
+      "title": "Чёрные бьют",
       "instruction": "Чёрные бьют на d4."
     },
     {
       "actor": "player",
-      "san": "cxd4",
-      "title": "Ответное взятие",
-      "instruction": "Побейте пешкой в ответ.",
-      "hint": "Побейте на d4 пешкой «c».",
-      "arrows": [{ "from": "c3", "to": "d4", "color": "#38bdf8" }],
+      "san": "Nxd4",
+      "title": "Берём обратно",
+      "instruction": "Возьмите обратно конём.",
+      "hint": "Возьмите на d4 конём.",
+      "arrows": [{ "from": "f3", "to": "d4", "color": "#38bdf8" }],
       "focusSquares": ["d4"]
     },
     {
       "actor": "opponent",
-      "san": "Bb6",
-      "title": "Отступление слона",
-      "instruction": "Чёрные отводят слона на b6."
+      "san": "Bc5",
+      "title": "Чёрные атакуют коня",
+      "instruction": "Слон выходит с нападением на d4."
     },
     {
       "actor": "player",
-      "san": "e5",
-      "title": "Продвижение e5",
-      "instruction": "Сыграйте e5!",
-      "hint": "Продвиньте пешку «e» на e5.",
-      "arrows": [{ "from": "e4", "to": "e5", "color": "#38bdf8" }],
-      "focusSquares": ["e5"]
+      "san": "Be3",
+      "title": "Защищаем коня",
+      "instruction": "Сыграйте Be3, защищая коня d4.",
+      "hint": "Переведите слона на e3.",
+      "arrows": [{ "from": "c1", "to": "e3", "color": "#38bdf8" }],
+      "focusSquares": ["e3"]
     },
     {
       "actor": "opponent",
-      "san": "d5",
-      "title": "Защита чёрных",
-      "instruction": "Чёрные играют d5."
+      "san": "Qf6",
+      "title": "Ещё давление на d4",
+      "instruction": "Ферзь подключается к атаке на d4."
     },
     {
       "actor": "player",
-      "san": "Nc3",
-      "title": "Развитие и нападение",
-      "instruction": "Сыграйте Nc3, атакуя d5.",
-      "hint": "Выведите коня на c3.",
-      "arrows": [{ "from": "b1", "to": "c3", "color": "#38bdf8" }],
-      "focusSquares": ["c3", "d5"]
+      "san": "c3",
+      "title": "Поддерживаем d4",
+      "instruction": "Сыграйте c3, дополнительно защищая коня.",
+      "hint": "Продвиньте пешку c на одно поле.",
+      "arrows": [{ "from": "c2", "to": "c3", "color": "#38bdf8" }],
+      "focusSquares": ["c3"]
+    },
+    {
+      "actor": "opponent",
+      "san": "Nge7",
+      "title": "Развитие чёрных",
+      "instruction": "Конь выходит на e7."
+    },
+    {
+      "actor": "player",
+      "san": "Bc4",
+      "title": "Выводим слона",
+      "instruction": "Выведите слона на c4.",
+      "hint": "Переведите слона на c4.",
+      "arrows": [{ "from": "f1", "to": "c4", "color": "#38bdf8" }],
+      "focusSquares": ["c4"]
     },
     {
       "actor": "opponent",
       "san": "O-O",
-      "title": "Рокировка чёрных",
-      "instruction": "Чёрные делают короткую рокировку.",
-      "coaching": "Теперь король чёрных на g8. Обратите внимание на ладью на h8 и ферзя на d8..."
+      "title": "Чёрные рокируют",
+      "instruction": "Чёрные рокируют в короткую сторону."
     },
     {
       "actor": "player",
-      "san": "Ne7",
-      "title": "Перекрытие!",
-      "instruction": "Сыграйте Ne7! Это перекрывает ферзю защиту ладьи!",
-      "coaching": "Конь на e7 мешает ферзю защищать h8! Это и есть перекрытие!",
-      "hint": "Переведите коня на e7 — перекрытие!",
-      "arrows": [{ "from": "f3", "to": "e7", "color": "#22c55e" }],
-      "focusSquares": ["e7", "h8", "d8"]
+      "san": "O-O",
+      "title": "Рокировка",
+      "instruction": "Рокируйте в короткую сторону.",
+      "hint": "Рокируйте в короткую сторону.",
+      "arrows": [{ "from": "e1", "to": "g1", "color": "#38bdf8" }],
+      "focusSquares": ["g1"]
     },
     {
       "actor": "opponent",
-      "san": "Qe8",
-      "title": "Ферзь отступает",
-      "instruction": "Ферзь вынужден отойти.",
-      "coaching": "Ферзь должен уступить линию, теряя контроль над королевским флангом."
+      "san": "d6",
+      "title": "Чёрные открывают слона",
+      "instruction": "Чёрные играют d6."
+    },
+    {
+      "actor": "player",
+      "san": "Bb3",
+      "title": "Слон в безопасность",
+      "instruction": "Отведите слона на b3, подальше от ударов ...d5 или ...Ne5.",
+      "hint": "Переведите слона на b3.",
+      "arrows": [{ "from": "c4", "to": "b3", "color": "#38bdf8" }],
+      "focusSquares": ["b3"]
+    },
+    {
+      "actor": "opponent",
+      "san": "Ne5",
+      "title": "Конь в центре",
+      "instruction": "Конь прыгает на e5.",
+      "coaching": "Конь e5 теперь перекрывает линию e между ферзём и конём e7."
+    },
+    {
+      "actor": "player",
+      "san": "Qd2",
+      "title": "Связываем фигуры",
+      "instruction": "Сыграйте Qd2: ферзь встаёт за слоном e3 на диагонали, ведущей к g5.",
+      "hint": "Переведите ферзя на d2.",
+      "arrows": [{ "from": "d1", "to": "d2", "color": "#38bdf8" }],
+      "focusSquares": ["d2", "g5"]
+    },
+    {
+      "actor": "opponent",
+      "san": "Qh4",
+      "title": "Ферзь на h4 — ошибка",
+      "instruction": "Чёрный ферзь прыгает на h4, нацеливаясь на e4 и королевский фланг.",
+      "coaching": "Посмотрите на коня e7: теперь его защищает только ферзь — по диагонали h4–g5–f6–e7."
+    },
+    {
+      "actor": "player",
+      "san": "Bg5",
+      "title": "Перекрытие!",
+      "instruction": "Сыграйте Bg5! Слон встаёт на диагональ между ферзём и конём e7, перекрывая защиту и нападая на ферзя.",
+      "coaching": "На Qxg5 последует Qxg5 с потерей ферзя, а из-за коня e5 на линии e ферзь уже не сможет снова защитить e7.",
+      "hint": "Переведите слона с e3 на g5.",
+      "arrows": [{ "from": "e3", "to": "g5", "color": "#22c55e" }],
+      "focusSquares": ["g5", "h4", "e7"]
+    },
+    {
+      "actor": "opponent",
+      "san": "Qg4",
+      "title": "Ферзь уходит",
+      "instruction": "Ферзь уходит на g4."
+    },
+    {
+      "actor": "player",
+      "san": "Bxe7",
+      "title": "Выигрываем коня",
+      "instruction": "Сыграйте Bxe7 и заберите коня, оставшегося без защиты.",
+      "hint": "Возьмите слоном коня на e7.",
+      "arrows": [{ "from": "g5", "to": "e7", "color": "#22c55e" }],
+      "focusSquares": ["e7"]
     }
   ]
 }

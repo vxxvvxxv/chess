@@ -9,7 +9,7 @@
   "difficulty": "advanced",
   "summary": "Master the powerful Zwischenzug - inserting a threat before the expected recapture.",
   "description": "Zwischenzug (German for 'intermediate move') is when instead of recapturing a piece, you first make another threat that forces the opponent to respond. This often leads to winning material or delivering checkmate. This is a signature GM-level tactical weapon.",
-  "line": "1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.c3 Nf6 5.d4 exd4",
+  "line": "1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.c3 Nf6 5.d4 exd4 6.Ng5 d5 7.cxd4 Be6 8.Nxe6 Bb4+ 9.Nc3 fxe6 10.exd5",
   "objectives": [
     "Recognize positions where Zwischenzug is possible",
     "Learn to look for intermediate moves before recapturing",
@@ -136,16 +136,50 @@
       "actor": "opponent",
       "san": "Be6",
       "title": "Black develops",
-      "instruction": "Black develops the bishop to e6."
+      "instruction": "Black develops the bishop to e6.",
+      "coaching": "Now both bishops hang: ours on c4 is attacked by the d5 pawn, Black's on c5 by the d4 pawn."
     },
     {
       "actor": "player",
-      "san": "Bxe6",
-      "title": "Win material",
-      "instruction": "Capture on e6! We've won a pawn through the Zwischenzug.",
-      "hint": "Capture on e6 with the bishop.",
-      "arrows": [{ "from": "c4", "to": "e6", "color": "#22c55e" }],
-      "focusSquares": ["e6"]
+      "san": "Nxe6",
+      "title": "Capture first!",
+      "instruction": "Instead of saving the bishop, play Nxe6! – take a piece first and keep the threat dxc5.",
+      "coaching": "This in-between capture means Black has to recapture before taking on c4.",
+      "hint": "Capture the bishop on e6 with the knight.",
+      "arrows": [{ "from": "g5", "to": "e6", "color": "#22c55e" }],
+      "focusSquares": ["e6", "c4", "c5"]
+    },
+    {
+      "actor": "opponent",
+      "san": "Bb4+",
+      "title": "Black's own zwischenzug!",
+      "instruction": "Instead of recapturing on e6, Black inserts the check Bb4+.",
+      "coaching": "This is a zwischenzug too: the bishop escapes from d4's attack with tempo before Black takes back."
+    },
+    {
+      "actor": "player",
+      "san": "Nc3",
+      "title": "Block the check",
+      "instruction": "Block with the knight, developing at the same time.",
+      "hint": "Develop the knight to c3.",
+      "arrows": [{ "from": "b1", "to": "c3", "color": "#38bdf8" }],
+      "focusSquares": ["c3", "b4"]
+    },
+    {
+      "actor": "opponent",
+      "san": "fxe6",
+      "title": "Now Black recaptures",
+      "instruction": "Black takes back on e6."
+    },
+    {
+      "actor": "player",
+      "san": "exd5",
+      "title": "Open the centre",
+      "instruction": "Play exd5! The pawn attacks both the knight on c6 and the pawn on e6.",
+      "coaching": "Thanks to the intermediate moves White kept the bishop pair and opened the position. Always check for an in-between move before recapturing!",
+      "hint": "Capture on d5 with the e-pawn.",
+      "arrows": [{ "from": "e4", "to": "d5", "color": "#22c55e" }],
+      "focusSquares": ["d5", "c6", "e6"]
     }
   ]
 }

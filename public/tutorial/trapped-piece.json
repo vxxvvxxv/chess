@@ -9,7 +9,7 @@
   "difficulty": "beginner",
   "summary": "Learn to trap opponent's pieces and win material.",
   "description": "Trapping a piece is a tactical theme where you force an enemy piece into a position where it has no escape squares or cannot be defended. The classic example is luring a bishop or knight forward where it can be trapped by pawns. Essential for all levels.",
-  "line": "1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.c3 Nf6 5.d4",
+  "line": "1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.c3 Nf6 5.d4 exd4 6.cxd4 Bb6 7.d5 Na5 8.Bd3 d6 9.b4 Nc4 10.Bxc4",
   "objectives": [
     "Recognize when a piece can be lured into a trap",
     "Learn to identify escape squares",
@@ -122,51 +122,59 @@
     },
     {
       "actor": "player",
-      "san": "e5",
-      "title": "Push e5",
-      "instruction": "Play e5! This attacks the knight.",
-      "hint": "Push the e-pawn to e5.",
-      "arrows": [{ "from": "e4", "to": "e5", "color": "#38bdf8" }],
-      "focusSquares": ["e5"]
-    },
-    {
-      "actor": "opponent",
-      "san": "Ng4",
-      "title": "Knight to g4",
-      "instruction": "Black moves the knight to g4.",
-      "coaching": "The knight attacks h2. But let's trap it!"
-    },
-    {
-      "actor": "player",
       "san": "d5",
-      "title": "Set the trap",
-      "instruction": "Play d5! This lures the knight forward.",
+      "title": "Kick the knight",
+      "instruction": "Play d5, attacking the knight on c6.",
       "hint": "Push the d-pawn to d5.",
       "arrows": [{ "from": "d4", "to": "d5", "color": "#38bdf8" }],
-      "focusSquares": ["d5", "g4"]
+      "focusSquares": ["d5", "c6"]
     },
     {
       "actor": "opponent",
-      "san": "Nxe5",
-      "title": "Knight captures",
-      "instruction": "Black captures on d5.",
-      "coaching": "The knight takes the pawn. Now let's trap it!"
+      "san": "Na5",
+      "title": "Knight to the edge",
+      "instruction": "The knight goes to a5.",
+      "coaching": "The knight attacks our bishop, but on the edge of the board it has very few squares."
     },
     {
       "actor": "player",
-      "san": "Nf4",
-      "title": "Attack the knight",
-      "instruction": "Move Nf4! This attacks the knight and cuts off escape!",
-      "hint": "Move the knight to f4!",
-      "arrows": [{ "from": "f3", "to": "f4", "color": "#22c55e" }],
-      "focusSquares": ["f4", "e5"]
+      "san": "Bd3",
+      "title": "Keep the bishop, cover c4",
+      "instruction": "Retreat the bishop to d3. It still controls c4, so the knight on a5 is almost out of squares.",
+      "hint": "Move the bishop from c4 to d3.",
+      "arrows": [{ "from": "c4", "to": "d3", "color": "#38bdf8" }],
+      "focusSquares": ["d3", "c4", "a5"]
     },
     {
       "actor": "opponent",
-      "san": "Nf6",
-      "title": "Knight retreats",
-      "instruction": "The knight must retreat.",
-      "coaching": "The knight is trapped! We've won a pawn through trapping."
+      "san": "d6",
+      "title": "Black ignores the danger",
+      "instruction": "Black develops quietly with d6.",
+      "coaching": "Black had to free the knight right away. Now the trap snaps shut."
+    },
+    {
+      "actor": "player",
+      "san": "b4",
+      "title": "Trap the knight!",
+      "instruction": "Play b4! The knight on a5 is attacked and has no escape: b3 is covered by the a-pawn, c4 by the bishop, c6 by the d5 pawn, and b7 is occupied by Black's own pawn.",
+      "hint": "Push the b-pawn two squares.",
+      "arrows": [{ "from": "b2", "to": "b4", "color": "#22c55e" }],
+      "focusSquares": ["b4", "a5", "b3", "c4", "c6"]
+    },
+    {
+      "actor": "opponent",
+      "san": "Nc4",
+      "title": "Desperado",
+      "instruction": "The knight jumps to c4 to sell itself as dearly as possible."
+    },
+    {
+      "actor": "player",
+      "san": "Bxc4",
+      "title": "Collect the knight",
+      "instruction": "Take the knight. Black gets only the e4 pawn for it – White is a piece for a pawn up.",
+      "hint": "Capture the knight on c4 with the bishop.",
+      "arrows": [{ "from": "d3", "to": "c4", "color": "#22c55e" }],
+      "focusSquares": ["c4"]
     }
   ]
 }

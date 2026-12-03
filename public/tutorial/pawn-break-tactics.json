@@ -9,7 +9,7 @@
   "difficulty": "intermediate",
   "summary": "Use pawn breaks to open lines and create tactical opportunities.",
   "description": "A pawn break is a pawn move that opens lines for pieces. In closed positions, pawn breaks are often the only way to create tactical opportunities. Knowing when and how to break open positions is crucial for GM-level chess.",
-  "line": "1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.c3 Nf6 5.d3",
+  "line": "1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.c3 Nf6 5.d3 O-O 6.O-O d6 7.d4 exd4 8.cxd4 Bb6 9.d5",
   "objectives": [
     "Recognize when a pawn break is possible",
     "Learn to identify key central squares",
@@ -122,43 +122,44 @@
     },
     {
       "actor": "player",
-      "san": "Bg5",
-      "title": "Bishop to g5",
-      "instruction": "Play Bg5, putting pressure on f6.",
-      "hint": "Move the bishop to g5.",
-      "arrows": [{ "from": "c4", "to": "g5", "color": "#38bdf8" }],
-      "focusSquares": ["g5"]
+      "san": "d4",
+      "title": "The central pawn break",
+      "instruction": "Both kings are safe – now play d4! The pawn strikes at e5 and at the bishop on c5.",
+      "coaching": "A pawn break is the way to open a quiet position: White spent two moves on the d-pawn, but now it opens the centre with tempo.",
+      "hint": "Push the d-pawn from d3 to d4.",
+      "arrows": [{ "from": "d3", "to": "d4", "color": "#22c55e" }],
+      "focusSquares": ["d4", "e5", "c5"]
     },
     {
       "actor": "opponent",
-      "san": "h6",
-      "title": "Black defends",
-      "instruction": "Black plays h6."
+      "san": "exd4",
+      "title": "Black takes",
+      "instruction": "Black captures on d4."
     },
     {
       "actor": "player",
-      "san": "Bxf6",
-      "title": "Capture on f6",
-      "instruction": "Capture on f6!",
-      "hint": "Capture the knight on f6.",
-      "arrows": [{ "from": "g5", "to": "f6", "color": "#38bdf8" }],
-      "focusSquares": ["f6"]
+      "san": "cxd4",
+      "title": "Recapture toward the centre",
+      "instruction": "Take back with the c-pawn: White now has the ideal pawn centre on d4 and e4.",
+      "hint": "Capture on d4 with the c-pawn.",
+      "arrows": [{ "from": "c3", "to": "d4", "color": "#38bdf8" }],
+      "focusSquares": ["d4", "e4"]
     },
     {
       "actor": "opponent",
-      "san": "Qxf6",
-      "title": "Queen captures",
-      "instruction": "Black's queen captures."
+      "san": "Bb6",
+      "title": "The bishop retreats",
+      "instruction": "The attacked bishop retreats to b6."
     },
     {
       "actor": "player",
       "san": "d5",
-      "title": "The pawn break!",
-      "instruction": "Play d5! This is the pawn break - opening the position!",
-      "coaching": "This pawn break opens the center and creates tactical opportunities!",
-      "hint": "Push the d-pawn to d5 - the pawn break!",
-      "arrows": [{ "from": "d3", "to": "d5", "color": "#22c55e" }],
-      "focusSquares": ["d5"]
+      "title": "The second break!",
+      "instruction": "Play d5! The pawn drives away the knight on c6 and grabs space.",
+      "coaching": "After the knight retreats, Black's position is cramped while White's pieces get free play.",
+      "hint": "Push the d-pawn to d5.",
+      "arrows": [{ "from": "d4", "to": "d5", "color": "#22c55e" }],
+      "focusSquares": ["d5", "c6"]
     }
   ]
 }

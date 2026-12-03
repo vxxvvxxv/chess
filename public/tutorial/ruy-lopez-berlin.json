@@ -9,7 +9,7 @@
   "difficulty": "club",
   "summary": "Master the solid Berlin Defense, where Black simplifies into an endgame with active piece play.",
   "description": "The Berlin Defense is one of the most solid replies to the Ruy Lopez. After the moves 1.e4 e5 2.Nf3 Nc6 3.Bb5 Nf6, Black transposes into the Berlin. The position simplifies quickly, and both sides fight for endgame advantages. This tutorial covers the main line and typical endgame patterns.",
-  "line": "1.e4 e5 2.Nf3 Nc6 3.Bb5 Nf6 4.O-O Nxe4",
+  "line": "1.e4 e5 2.Nf3 Nc6 3.Bb5 Nf6 4.O-O Nxe4 5.Re1 Nd6 6.Bxc6 dxc6 7.Nxe5 Qe7 8.d4 Be6 9.c4 O-O-O",
   "variations": {
     "mainLine": "4...Nxe4 - The Berlin accepts the exchange",
     "endgameLine": "5.Re1 Nd6 6.Bxc6 dxc6 - The typical Berlin endgame structure",
@@ -168,27 +168,25 @@
     },
     {
       "actor": "opponent",
-      "san": "Nf6",
-      "title": "Black develops the knight",
-      "instruction": "The knight moves to f6.",
-      "coaching": "Black continues development. The position is now balanced."
+      "san": "Be6",
+      "title": "Black develops the bishop",
+      "instruction": "The bishop develops to e6, preparing long castling."
     },
     {
       "actor": "player",
-      "san": "c3",
-      "title": "Support the center",
-      "instruction": "Play c3 to support the d4 pawn.",
-      "coaching": "White strengthens the center and prepares development.",
-      "hint": "Move the c-pawn one square.",
-      "arrows": [{ "from": "c2", "to": "c3", "color": "#38bdf8" }],
-      "focusSquares": ["c3", "d4"]
+      "san": "c4",
+      "title": "Gain space",
+      "instruction": "Play c4: White takes the d5 square under control and gains space.",
+      "hint": "Push the c-pawn two squares.",
+      "arrows": [{ "from": "c2", "to": "c4", "color": "#38bdf8" }],
+      "focusSquares": ["c4", "d5"]
     },
     {
       "actor": "opponent",
-      "san": "O-O",
-      "title": "Black castles",
-      "instruction": "Black castles kingside.",
-      "coaching": "Both sides are now castled. The endgame phase begins."
+      "san": "O-O-O",
+      "title": "Black castles queenside",
+      "instruction": "Black castles long; the rook immediately eyes the d4 pawn.",
+      "coaching": "White has an extra pawn in the centre, Black has the bishop pair and active pieces – a typical Berlin balance."
     }
   ]
 }

@@ -9,7 +9,7 @@
   "difficulty": "intermediate",
   "summary": "Самый мощный вид шаха — объявление шаха сразу с двух направлений.",
   "description": "Двойной шах возникает, когда одним ходом шах объявляется одновременно по двум разным линиям. Это вынуждает короля отступить — побить атакующую фигуру или перекрыться от такого шаха невозможно. Двойной шах часто ведёт к форсированному мату или крупному выигрышу материала.",
-  "line": "1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.c3 Nf6 5.d4",
+  "line": "1.e4 c6 2.d4 d5 3.Nc3 dxe4 4.Nxe4 Nf6 5.Qd3 e5 6.dxe5 Qa5+ 7.Bd2 Qxe5 8.O-O-O Nxe4 9.Qd8+ Kxd8 10.Bg5+ Kc7 11.Bd8#",
   "objectives": [
     "Распознавать ситуации, в которых возникает двойной шах",
     "Понимать, почему двойной шах вынуждает короля ходить",
@@ -33,132 +33,164 @@
     {
       "actor": "player",
       "san": "e4",
-      "title": "Контроль центра",
+      "title": "Начало партии",
       "instruction": "Сыграйте e4.",
+      "coaching": "Урок повторяет партию Рети – Тартаковер (Вена, 1910) — самый знаменитый двойной шах в истории шахмат.",
       "hint": "Продвиньте королевскую пешку на два поля.",
       "arrows": [{ "from": "e2", "to": "e4", "color": "#38bdf8" }],
       "focusSquares": ["e4"]
     },
     {
       "actor": "opponent",
-      "san": "e5",
-      "title": "Ответ чёрных",
-      "instruction": "Чёрные играют e5."
-    },
-    {
-      "actor": "player",
-      "san": "Nf3",
-      "title": "Развитие коня",
-      "instruction": "Сделайте ход Nf3.",
-      "hint": "Конь на f3.",
-      "arrows": [{ "from": "g1", "to": "f3", "color": "#38bdf8" }],
-      "focusSquares": ["f3"]
-    },
-    {
-      "actor": "opponent",
-      "san": "Nc6",
-      "title": "Развитие чёрных",
-      "instruction": "Чёрные развивают коня."
-    },
-    {
-      "actor": "player",
-      "san": "Bc4",
-      "title": "Слон на c4",
-      "instruction": "Сыграйте Bc4.",
-      "hint": "Слон на c4.",
-      "arrows": [{ "from": "f1", "to": "c4", "color": "#38bdf8" }],
-      "focusSquares": ["c4"]
-    },
-    {
-      "actor": "opponent",
-      "san": "Bc5",
-      "title": "Развитие чёрных",
-      "instruction": "Чёрные развивают слона."
-    },
-    {
-      "actor": "player",
-      "san": "c3",
-      "title": "Подготовка d4",
-      "instruction": "Сыграйте c3.",
-      "hint": "Продвиньте пешку «c» на одно поле.",
-      "arrows": [{ "from": "c2", "to": "c3", "color": "#38bdf8" }],
-      "focusSquares": ["c3"]
-    },
-    {
-      "actor": "opponent",
-      "san": "Nf6",
-      "title": "Развитие чёрных",
-      "instruction": "Чёрные развивают коня."
+      "san": "c6",
+      "title": "Защита Каро-Канн",
+      "instruction": "Чёрные играют c6, готовя d5."
     },
     {
       "actor": "player",
       "san": "d4",
-      "title": "Вскрытие центра",
-      "instruction": "Сыграйте d4!",
-      "hint": "Продвиньте пешку «d» на два поля.",
+      "title": "Строим центр",
+      "instruction": "Сыграйте d4.",
+      "hint": "Продвиньте пешку d на два поля.",
       "arrows": [{ "from": "d2", "to": "d4", "color": "#38bdf8" }],
       "focusSquares": ["d4"]
     },
     {
       "actor": "opponent",
-      "san": "exd4",
-      "title": "Взятие чёрных",
-      "instruction": "Чёрные бьют на d4."
-    },
-    {
-      "actor": "player",
-      "san": "cxd4",
-      "title": "Ответное взятие",
-      "instruction": "Побейте пешкой в ответ.",
-      "hint": "Побейте на d4 пешкой «c».",
-      "arrows": [{ "from": "c3", "to": "d4", "color": "#38bdf8" }],
-      "focusSquares": ["d4"]
-    },
-    {
-      "actor": "opponent",
-      "san": "Bb6",
-      "title": "Отступление слона",
-      "instruction": "Чёрные отводят слона на b6."
-    },
-    {
-      "actor": "player",
-      "san": "e5",
-      "title": "Продвижение e5",
-      "instruction": "Сыграйте e5!",
-      "hint": "Продвиньте пешку «e» на e5.",
-      "arrows": [{ "from": "e4", "to": "e5", "color": "#38bdf8" }],
-      "focusSquares": ["e5"]
-    },
-    {
-      "actor": "opponent",
       "san": "d5",
-      "title": "Защита чёрных",
+      "title": "Чёрные атакуют e4",
       "instruction": "Чёрные играют d5."
     },
     {
       "actor": "player",
-      "san": "Nxe5",
-      "title": "Конь на e5",
-      "instruction": "Поставьте коня на e5! Это открывает вскрытый шах ферзю!",
-      "hint": "Переведите коня на e5.",
-      "arrows": [{ "from": "f3", "to": "e5", "color": "#38bdf8" }],
-      "focusSquares": ["e5", "d8"]
+      "san": "Nc3",
+      "title": "Защищаем e4",
+      "instruction": "Выведите коня на c3, защищая e4.",
+      "hint": "Выведите коня на c3.",
+      "arrows": [{ "from": "b1", "to": "c3", "color": "#38bdf8" }],
+      "focusSquares": ["c3"]
     },
     {
       "actor": "opponent",
-      "san": "Be6",
-      "title": "Развитие чёрных",
-      "instruction": "Чёрные развивают слона."
+      "san": "dxe4",
+      "title": "Чёрные бьют",
+      "instruction": "Чёрные бьют на e4."
     },
     {
       "actor": "player",
-      "san": "Ng6",
+      "san": "Nxe4",
+      "title": "Берём обратно",
+      "instruction": "Возьмите обратно конём.",
+      "hint": "Возьмите на e4 конём.",
+      "arrows": [{ "from": "c3", "to": "e4", "color": "#38bdf8" }],
+      "focusSquares": ["e4"]
+    },
+    {
+      "actor": "opponent",
+      "san": "Nf6",
+      "title": "Чёрные атакуют коня",
+      "instruction": "Чёрные развиваются с нападением на e4."
+    },
+    {
+      "actor": "player",
+      "san": "Qd3",
+      "title": "Защищаем коня",
+      "instruction": "Сыграйте Qd3, защищая коня и готовя длинную рокировку.",
+      "hint": "Переведите ферзя на d3.",
+      "arrows": [{ "from": "d1", "to": "d3", "color": "#38bdf8" }],
+      "focusSquares": ["d3", "e4"]
+    },
+    {
+      "actor": "opponent",
+      "san": "e5",
+      "title": "Контрудар чёрных",
+      "instruction": "Чёрные играют e5, предлагая пешку ради вскрытия линий."
+    },
+    {
+      "actor": "player",
+      "san": "dxe5",
+      "title": "Берём пешку",
+      "instruction": "Возьмите на e5.",
+      "hint": "Возьмите на e5 пешкой d.",
+      "arrows": [{ "from": "d4", "to": "e5", "color": "#38bdf8" }],
+      "focusSquares": ["e5"]
+    },
+    {
+      "actor": "opponent",
+      "san": "Qa5+",
+      "title": "Шах!",
+      "instruction": "Чёрные дают шах с a5, нацеливаясь на пешку e5."
+    },
+    {
+      "actor": "player",
+      "san": "Bd2",
+      "title": "Закрываемся от шаха",
+      "instruction": "Закройтесь слоном.",
+      "hint": "Переведите слона на d2.",
+      "arrows": [{ "from": "c1", "to": "d2", "color": "#38bdf8" }],
+      "focusSquares": ["d2"]
+    },
+    {
+      "actor": "opponent",
+      "san": "Qxe5",
+      "title": "Чёрные отыгрывают пешку",
+      "instruction": "Ферзь берёт на e5 и связывает коня e4."
+    },
+    {
+      "actor": "player",
+      "san": "O-O-O",
+      "title": "Рокировка и ловушка",
+      "instruction": "Рокируйте в длинную сторону! Ладья встаёт на линию d, а конь e4 подставлен.",
+      "hint": "Рокируйте в длинную сторону.",
+      "arrows": [{ "from": "e1", "to": "c1", "color": "#38bdf8" }],
+      "focusSquares": ["d1", "d8"]
+    },
+    {
+      "actor": "opponent",
+      "san": "Nxe4",
+      "title": "Чёрные забирают коня",
+      "instruction": "Чёрные берут коня на e4.",
+      "coaching": "Роковая ошибка: ферзь d3 и ладья d1 стоят на открытой линии d напротив короля."
+    },
+    {
+      "actor": "player",
+      "san": "Qd8+",
+      "title": "Жертва ферзя!",
+      "instruction": "Сыграйте Qd8+!! Ферзь завлекает короля на d8.",
+      "hint": "Дайте шах ферзём на d8.",
+      "arrows": [{ "from": "d3", "to": "d8", "color": "#22c55e" }],
+      "focusSquares": ["d8", "e8"]
+    },
+    {
+      "actor": "opponent",
+      "san": "Kxd8",
+      "title": "Вынужденно",
+      "instruction": "Король вынужден взять ферзя."
+    },
+    {
+      "actor": "player",
+      "san": "Bg5+",
       "title": "Двойной шах!",
-      "instruction": "Сыграйте Ng6! Это двойной шах — от коня и от слона!",
-      "coaching": "Это двойной шах! Конь атакует с поля g6 и, уходя, вскрывает удар слона с c4 в сторону ладьи на h8! Чёрные обязаны реагировать королём!",
-      "hint": "Сыграйте конём на g6 — ДВОЙНОЙ ШАХ!",
-      "arrows": [{ "from": "e5", "to": "g6", "color": "#22c55e" }],
-      "focusSquares": ["g6", "e8", "h8"]
+      "instruction": "Сыграйте Bg5++! Слон даёт шах с g5 и открывает шах ладьи с d1 — двойной шах.",
+      "coaching": "От двойного шаха нельзя закрыться или взять фигуру — королю остаётся только уходить.",
+      "hint": "Переведите слона на g5.",
+      "arrows": [{ "from": "d2", "to": "g5", "color": "#22c55e" }],
+      "focusSquares": ["g5", "d1", "d8"]
+    },
+    {
+      "actor": "opponent",
+      "san": "Kc7",
+      "title": "Король бежит",
+      "instruction": "Король уходит на c7 (после Ke8 матует Rd8)."
+    },
+    {
+      "actor": "player",
+      "san": "Bd8#",
+      "title": "Мат!",
+      "instruction": "Сыграйте Bd8#! Король окружён собственными фигурами.",
+      "hint": "Слон на d8 — мат!",
+      "arrows": [{ "from": "g5", "to": "d8", "color": "#22c55e" }],
+      "focusSquares": ["d8", "c7"]
     }
   ]
 }

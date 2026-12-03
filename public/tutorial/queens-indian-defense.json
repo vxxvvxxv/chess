@@ -9,7 +9,7 @@
   "difficulty": "intermediate",
   "summary": "Learn the Queen's Indian Defense, where Black fights White's central pawn with piece pressure.",
   "description": "The Queen's Indian Defense is one of Black's most solid responses to 1.d4. By playing ...b6 and ...Bb7, Black fights White's central pawn with the bishop. This tutorial covers the Classical setup and typical plans.",
-  "line": "1.d4 Nf6 2.c4 e6 3.Nf3 b6 4.a3 Ba6",
+  "line": "1.d4 Nf6 2.c4 e6 3.Nf3 b6 4.a3 Ba6 5.Qc2 Bb7 6.Nc3 c5 7.e4 cxd4 8.Nxd4",
   "variations": {
     "classical": "4...Ba6 - The Classical Queen's Indian with Ba6",
     "modern": "4...Bb7 - The Modern Queen's Indian, playing in the center",
@@ -110,54 +110,60 @@
     },
     {
       "actor": "player",
-      "san": "b3",
-      "title": "Support the c4 pawn",
-      "instruction": "Play b3 to support c4.",
-      "coaching": "White strengthens the c4 pawn and prepares development.",
-      "hint": "Push the b-pawn two squares.",
-      "arrows": [{ "from": "b2", "to": "b3", "color": "#38bdf8" }],
-      "focusSquares": ["b3", "c4"]
+      "san": "Qc2",
+      "title": "Defend c4 with the queen",
+      "instruction": "Play Qc2: the queen protects c4 and controls e4.",
+      "coaching": "This is the main answer to ...Ba6 in the Petrosian system.",
+      "hint": "Move the queen to c2.",
+      "arrows": [{ "from": "d1", "to": "c2", "color": "#38bdf8" }],
+      "focusSquares": ["c2", "c4", "e4"]
     },
     {
       "actor": "opponent",
-      "san": "Bxf1",
-      "title": "Black exchanges the bishop",
-      "instruction": "Black captures on f1.",
-      "coaching": "Black exchanges the bishop, simplifying the position."
+      "san": "Bb7",
+      "title": "Back to the long diagonal",
+      "instruction": "With c4 defended, the bishop returns to b7 to fight for e4.",
+      "coaching": "White's queen on c2 is a little less active, so Black considers the detour worth it."
     },
     {
       "actor": "player",
-      "san": "Kxf1",
-      "title": "White recaptures",
-      "instruction": "Take back with the king.",
-      "coaching": "White accepts the exchange, getting the king to safety.",
-      "hint": "Capture on f1 with the king.",
-      "arrows": [{ "from": "e1", "to": "f1", "color": "#38bdf8" }],
-      "focusSquares": ["f1", "g1"]
+      "san": "Nc3",
+      "title": "Fight for e4",
+      "instruction": "Develop the knight: together with the queen it supports the e4 advance.",
+      "hint": "Develop the knight to c3.",
+      "arrows": [{ "from": "b1", "to": "c3", "color": "#38bdf8" }],
+      "focusSquares": ["c3", "e4"]
     },
     {
       "actor": "opponent",
-      "san": "d5",
-      "title": "Black's central break",
-      "instruction": "Play d5 to challenge the center.",
-      "coaching": "This is Black's typical break in the Queen's Indian."
+      "san": "c5",
+      "title": "Black strikes at d4",
+      "instruction": "Black plays c5 to challenge White's centre."
     },
     {
       "actor": "player",
-      "san": "cxd5",
-      "title": "White exchanges",
-      "instruction": "Capture on d5 with the c-pawn.",
-      "coaching": "White exchanges, maintaining central control.",
-      "hint": "Capture on d5.",
-      "arrows": [{ "from": "c4", "to": "d5", "color": "#38bdf8" }],
-      "focusSquares": ["d5", "c4"]
+      "san": "e4",
+      "title": "Seize the centre",
+      "instruction": "Play e4! White builds a broad pawn centre.",
+      "hint": "Push the e-pawn two squares.",
+      "arrows": [{ "from": "e2", "to": "e4", "color": "#22c55e" }],
+      "focusSquares": ["e4", "d4"]
     },
     {
       "actor": "opponent",
-      "san": "exd5",
-      "title": "Black recaptures",
-      "instruction": "Take back with the e-pawn.",
-      "coaching": "Black gets an isolated pawn but keeps piece activity."
+      "san": "cxd4",
+      "title": "Black exchanges",
+      "instruction": "Black captures on d4."
+    },
+    {
+      "actor": "player",
+      "san": "Nxd4",
+      "title": "Recapture with the knight",
+      "instruction": "Take back with the knight.",
+      "coaching": "White has more space; Black's position is solid with play against e4 – a typical Queen's Indian balance.",
+      "hint": "Capture on d4 with the knight.",
+      "arrows": [{ "from": "f3", "to": "d4", "color": "#38bdf8" }],
+      "focusSquares": ["d4"]
     }
   ]
 }

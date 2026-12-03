@@ -9,7 +9,7 @@
   "difficulty": "intermediate",
   "summary": "Stop your opponent from castling or developing.",
   "description": "Hindering is a tactical theme where you prevent the opponent from completing their development, castling, or activating pieces. This is often done through pawn moves or piece placement that blocks key squares.",
-  "line": "1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.c3 Nf6 5.d4",
+  "line": "1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.c3 Nf6 5.d4 exd4 6.cxd4 Bb6 7.e5 Ng4 8.h3 Nh6 9.d5 Ne7 10.d6 cxd6 11.exd6",
   "objectives": [
     "Learn to hinder castling",
     "Understand development blocking",
@@ -122,43 +122,74 @@
     },
     {
       "actor": "player",
-      "san": "Bg5",
-      "title": "Pin the knight",
-      "instruction": "Play Bg5, pinning the knight.",
-      "hint": "Move the bishop to g5.",
-      "arrows": [{ "from": "c4", "to": "g5", "color": "#38bdf8" }],
-      "focusSquares": ["g5"]
+      "san": "e5",
+      "title": "Gain space with tempo",
+      "instruction": "Play e5, attacking the knight on f6.",
+      "hint": "Push the e-pawn to e5.",
+      "arrows": [{ "from": "e4", "to": "e5", "color": "#38bdf8" }],
+      "focusSquares": ["e5", "f6"]
     },
     {
       "actor": "opponent",
-      "san": "h6",
-      "title": "Black defends",
-      "instruction": "Black plays h6."
+      "san": "Ng4",
+      "title": "The knight jumps forward",
+      "instruction": "The knight hops to g4, eyeing f2."
     },
     {
       "actor": "player",
-      "san": "Bxf6",
-      "title": "Capture on f6",
-      "instruction": "Capture on f6!",
-      "hint": "Capture the knight on f6.",
-      "arrows": [{ "from": "g5", "to": "f6", "color": "#38bdf8" }],
-      "focusSquares": ["f6"]
+      "san": "h3",
+      "title": "Chase the knight",
+      "instruction": "Play h3. The knight has only one safe square left.",
+      "hint": "Push the h-pawn one square.",
+      "arrows": [{ "from": "h2", "to": "h3", "color": "#38bdf8" }],
+      "focusSquares": ["h3", "g4"]
     },
     {
       "actor": "opponent",
-      "san": "Qxf6",
-      "title": "Queen captures",
-      "instruction": "Black's queen captures."
+      "san": "Nh6",
+      "title": "Knight to the rim",
+      "instruction": "The knight retreats to h6, far from the centre."
     },
     {
       "actor": "player",
-      "san": "Bc8",
-      "title": "The hindering move!",
-      "instruction": "Move Bc8! This hinders Black's development!",
-      "coaching": "The bishop moves away, but we've hindered Black's development. The queen on f6 is stuck defending, and Black hasn't castled yet!",
-      "hint": "Move the bishop to c8 - hindering Black's development!",
-      "arrows": [{ "from": "c4", "to": "c8", "color": "#22c55e" }],
-      "focusSquares": ["c8", "f6"]
+      "san": "d5",
+      "title": "Hit the other knight",
+      "instruction": "Play d5, attacking the knight on c6.",
+      "hint": "Push the d-pawn to d5.",
+      "arrows": [{ "from": "d4", "to": "d5", "color": "#38bdf8" }],
+      "focusSquares": ["d5", "c6"]
+    },
+    {
+      "actor": "opponent",
+      "san": "Ne7",
+      "title": "The knight retreats",
+      "instruction": "The knight retreats to e7."
+    },
+    {
+      "actor": "player",
+      "san": "d6",
+      "title": "The hindering wedge!",
+      "instruction": "Play d6! The pawn attacks c7 and e7 and jams Black's position.",
+      "coaching": "Black's d7 pawn can no longer move and the c8 bishop is locked in: Black's queenside development is hindered.",
+      "hint": "Push the d-pawn to d6.",
+      "arrows": [{ "from": "d5", "to": "d6", "color": "#22c55e" }],
+      "focusSquares": ["d6", "c7", "e7", "d7", "c8"]
+    },
+    {
+      "actor": "opponent",
+      "san": "cxd6",
+      "title": "Black takes",
+      "instruction": "Black captures on d6 with the c-pawn."
+    },
+    {
+      "actor": "player",
+      "san": "exd6",
+      "title": "Restore the wedge",
+      "instruction": "Recapture with the e-pawn: the pawn on d6 is back and attacks the knight on e7.",
+      "coaching": "The knight must move again, the d7 pawn and the c8 bishop stay buried, and Black still has not castled. Such a pawn is called a 'bone in the throat'.",
+      "hint": "Capture on d6 with the e-pawn.",
+      "arrows": [{ "from": "e5", "to": "d6", "color": "#22c55e" }],
+      "focusSquares": ["d6", "e7", "d7", "c8"]
     }
   ]
 }

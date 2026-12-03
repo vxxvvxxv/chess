@@ -9,7 +9,7 @@
   "difficulty": "beginner",
   "summary": "The most common checkmate pattern - trap the enemy king on the back rank.",
   "description": "Back rank mate occurs when the enemy king is trapped on the back rank by its own pawns and a rook or queen delivers checkmate along the rank. This is one of the most frequent tactical patterns in chess, even at the highest levels.",
-  "line": "1.d4 d5 2.Nf3 Nf6 3.e3 c5 4.c3 Nc6",
+  "line": "1.e4 e5 2.Nf3 d6 3.d4 Bg4 4.dxe5 Bxf3 5.Qxf3 dxe5 6.Bc4 Nf6 7.Qb3 Qe7 8.Nc3 c6 9.Bg5 b5 10.Nxb5 cxb5 11.Bxb5+ Nbd7 12.O-O-O Rd8 13.Rxd7 Rxd7 14.Rd1 Qe6 15.Bxd7+ Nxd7 16.Qb8+ Nxb8 17.Rd8#",
   "objectives": [
     "Recognize when the back rank is vulnerable",
     "Understand how pawns can trap a king",
@@ -35,6 +35,7 @@
       "san": "e4",
       "title": "Open the game",
       "instruction": "Play e4 to control the center.",
+      "coaching": "This lesson follows Morphy's famous 'Opera Game' (Paris, 1858), which ends with a classic back rank mate.",
       "hint": "Push the king pawn two squares.",
       "arrows": [{ "from": "e2", "to": "e4", "color": "#38bdf8" }],
       "focusSquares": ["e4"]
@@ -47,122 +48,242 @@
     },
     {
       "actor": "player",
+      "san": "Nf3",
+      "title": "Attack e5",
+      "instruction": "Develop the knight to f3, attacking e5.",
+      "hint": "Knight to f3.",
+      "arrows": [{ "from": "g1", "to": "f3", "color": "#38bdf8" }],
+      "focusSquares": ["f3"]
+    },
+    {
+      "actor": "opponent",
+      "san": "d6",
+      "title": "Philidor Defence",
+      "instruction": "Black defends e5 with d6."
+    },
+    {
+      "actor": "player",
       "san": "d4",
-      "title": "Open the center",
-      "instruction": "Play d4 to open lines.",
+      "title": "Strike in the center",
+      "instruction": "Play d4, challenging e5.",
       "hint": "Push the d-pawn two squares.",
       "arrows": [{ "from": "d2", "to": "d4", "color": "#38bdf8" }],
       "focusSquares": ["d4"]
     },
     {
       "actor": "opponent",
-      "san": "exd4",
-      "title": "Black exchanges",
-      "instruction": "Black captures on d4."
+      "san": "Bg4",
+      "title": "The pin",
+      "instruction": "Black pins the knight to the queen with Bg4."
     },
     {
       "actor": "player",
-      "san": "Qxd4",
-      "title": "Queen captures",
-      "instruction": "Capture with the queen, developing with check.",
-      "hint": "Capture on d4 with the queen.",
-      "arrows": [{ "from": "d1", "to": "d4", "color": "#38bdf8" }],
-      "focusSquares": ["d4"]
-    },
-    {
-      "actor": "opponent",
-      "san": "Nc6",
-      "title": "Black develops",
-      "instruction": "Black develops the knight to c6."
-    },
-    {
-      "actor": "player",
-      "san": "Qe5",
-      "title": "Queen to e5",
-      "instruction": "Move the queen to e5, attacking f7.",
-      "hint": "Move the queen to e5.",
+      "san": "dxe5",
+      "title": "Capture on e5",
+      "instruction": "Take on e5 with the d-pawn.",
+      "hint": "Capture on e5 with the d-pawn.",
       "arrows": [{ "from": "d4", "to": "e5", "color": "#38bdf8" }],
-      "focusSquares": ["e5", "f7"]
+      "focusSquares": ["e5"]
     },
     {
       "actor": "opponent",
-      "san": "Be7",
-      "title": "Black defends",
-      "instruction": "Black develops the bishop to e7."
+      "san": "Bxf3",
+      "title": "Black gives up the bishop",
+      "instruction": "Black exchanges on f3 first.",
+      "coaching": "After 4...dxe5 5.Qxd8+ Kxd8 6.Nxe5 Black would lose a pawn, so the bishop is exchanged – handing White the lead in development."
+    },
+    {
+      "actor": "player",
+      "san": "Qxf3",
+      "title": "Recapture with the queen",
+      "instruction": "Take back with the queen.",
+      "hint": "Capture on f3 with the queen.",
+      "arrows": [{ "from": "d1", "to": "f3", "color": "#38bdf8" }],
+      "focusSquares": ["f3"]
+    },
+    {
+      "actor": "opponent",
+      "san": "dxe5",
+      "title": "Black recaptures the pawn",
+      "instruction": "Black takes back on e5."
+    },
+    {
+      "actor": "player",
+      "san": "Bc4",
+      "title": "Aim at f7",
+      "instruction": "Develop the bishop with a threat: Qxf7#.",
+      "hint": "Move the bishop to c4.",
+      "arrows": [{ "from": "f1", "to": "c4", "color": "#38bdf8" }],
+      "focusSquares": ["c4", "f7"]
+    },
+    {
+      "actor": "opponent",
+      "san": "Nf6",
+      "title": "Black blocks the queen",
+      "instruction": "The knight on f6 blocks the f-file and stops Qxf7#."
+    },
+    {
+      "actor": "player",
+      "san": "Qb3",
+      "title": "Double attack",
+      "instruction": "Play Qb3: the queen hits f7 and b7 at the same time.",
+      "hint": "Move the queen to b3.",
+      "arrows": [{ "from": "f3", "to": "b3", "color": "#38bdf8" }],
+      "focusSquares": ["b3", "f7", "b7"]
+    },
+    {
+      "actor": "opponent",
+      "san": "Qe7",
+      "title": "Black defends f7",
+      "instruction": "Black protects f7 with the queen.",
+      "coaching": "The queen now blocks the f8 bishop, so Black's kingside stays undeveloped."
     },
     {
       "actor": "player",
       "san": "Nc3",
-      "title": "Develop the knight",
-      "instruction": "Move Nc3, developing toward the center.",
+      "title": "Develop first",
+      "instruction": "Morphy prefers development to grabbing b7: play Nc3.",
       "hint": "Develop the knight to c3.",
       "arrows": [{ "from": "b1", "to": "c3", "color": "#38bdf8" }],
       "focusSquares": ["c3"]
     },
     {
       "actor": "opponent",
-      "san": "Nf6",
-      "title": "Black develops",
-      "instruction": "Black develops the knight to f6."
+      "san": "c6",
+      "title": "Black supports the centre",
+      "instruction": "Black plays c6, protecting d5 and b5."
     },
     {
       "actor": "player",
-      "san": "Rd1",
-      "title": "Rook to d1",
-      "instruction": "Move the rook to d1, connecting the rooks.",
-      "hint": "Move the rook to d1.",
-      "arrows": [{ "from": "a1", "to": "d1", "color": "#38bdf8" }],
-      "focusSquares": ["d1"]
+      "san": "Bg5",
+      "title": "Pin the knight",
+      "instruction": "Play Bg5, pinning the knight on f6 to the queen.",
+      "hint": "Move the bishop to g5.",
+      "arrows": [{ "from": "c1", "to": "g5", "color": "#38bdf8" }],
+      "focusSquares": ["g5", "f6", "e7"]
     },
     {
       "actor": "opponent",
-      "san": "O-O",
-      "title": "Black castles",
-      "instruction": "Black castles kingside.",
-      "coaching": "Now Black's king is on g8. The rooks are connected but the king is somewhat exposed."
+      "san": "b5",
+      "title": "Black attacks the bishop",
+      "instruction": "Black plays b5, hitting the bishop on c4."
     },
     {
       "actor": "player",
+      "san": "Nxb5",
+      "title": "Sacrifice to open lines",
+      "instruction": "Play Nxb5! Morphy gives a knight to open lines against the uncastled king.",
+      "hint": "Capture on b5 with the knight.",
+      "arrows": [{ "from": "c3", "to": "b5", "color": "#22c55e" }],
+      "focusSquares": ["b5"]
+    },
+    {
+      "actor": "opponent",
+      "san": "cxb5",
+      "title": "Black accepts",
+      "instruction": "Black takes the knight."
+    },
+    {
+      "actor": "player",
+      "san": "Bxb5+",
+      "title": "Check!",
+      "instruction": "Take on b5 with check.",
+      "hint": "Capture on b5 with the bishop.",
+      "arrows": [{ "from": "c4", "to": "b5", "color": "#38bdf8" }],
+      "focusSquares": ["b5", "e8"]
+    },
+    {
+      "actor": "opponent",
+      "san": "Nbd7",
+      "title": "Block with the knight",
+      "instruction": "Black blocks the check with the knight from b8.",
+      "coaching": "The knight on d7 is pinned to the king by the bishop on b5."
+    },
+    {
+      "actor": "player",
+      "san": "O-O-O",
+      "title": "Rook to the d-file",
+      "instruction": "Castle queenside: the rook joins the attack on the pinned knight.",
+      "hint": "Castle queenside.",
+      "arrows": [{ "from": "e1", "to": "c1", "color": "#38bdf8" }],
+      "focusSquares": ["d1", "d7"]
+    },
+    {
+      "actor": "opponent",
       "san": "Rd8",
-      "title": "Rook to d8",
-      "instruction": "Move the rook to d8, pressuring the d-file.",
-      "hint": "Move the rook to d8.",
-      "arrows": [{ "from": "d1", "to": "d8", "color": "#38bdf8" }],
-      "focusSquares": ["d8"]
-    },
-    {
-      "actor": "opponent",
-      "san": "Re8",
-      "title": "Black defends",
-      "instruction": "Black moves the rook to e8, defending the back rank.",
-      "coaching": "The rook on e8 blocks the back rank temporarily. But we can change that..."
+      "title": "Black defends d7",
+      "instruction": "The rook comes to d8 to defend the knight."
     },
     {
       "actor": "player",
-      "san": "Rxd8",
-      "title": "Capture on d8",
-      "instruction": "Capture on d8! This removes Black's defending rook.",
-      "coaching": "The queen on e5 attacks d8. The rook captures, winning the rook and clearing the d-file.",
-      "hint": "Capture on d8 with the rook!",
-      "arrows": [{ "from": "d8", "to": "d8", "color": "#22c55e" }],
-      "focusSquares": ["d8", "e8"]
+      "san": "Rxd7",
+      "title": "Remove a defender",
+      "instruction": "Play Rxd7! Give the exchange to tear open Black's position.",
+      "hint": "Capture on d7 with the rook.",
+      "arrows": [{ "from": "d1", "to": "d7", "color": "#22c55e" }],
+      "focusSquares": ["d7"]
     },
     {
       "actor": "opponent",
-      "san": "Qxd8",
-      "title": "Queen recaptures",
-      "instruction": "Black's queen captures on d8.",
-      "coaching": "Now the queen is on d8. But look at Black's back rank..."
+      "san": "Rxd7",
+      "title": "Black recaptures",
+      "instruction": "Black takes back with the rook.",
+      "coaching": "Now the rook on d7 is pinned to the king by the bishop on b5."
     },
     {
       "actor": "player",
       "san": "Rd1",
-      "title": "The back rank mate",
-      "instruction": "Play Rd1#! The queen cannot capture (the king is in check from e5), and the back rank is exposed!",
-      "coaching": "CHECKMATE! The king cannot move (f8 is blocked by the pawn on f7), cannot capture the rook, and cannot block. Classic back rank mate!",
-      "hint": "Play Rd1# - checkmate!",
-      "arrows": [{ "from": "d8", "to": "d1", "color": "#22c55e" }],
-      "focusSquares": ["d1", "e8"]
+      "title": "Bring the last rook",
+      "instruction": "Play Rd1, attacking the pinned rook again.",
+      "hint": "Move the rook from h1 to d1.",
+      "arrows": [{ "from": "h1", "to": "d1", "color": "#38bdf8" }],
+      "focusSquares": ["d1", "d7"]
+    },
+    {
+      "actor": "opponent",
+      "san": "Qe6",
+      "title": "Black unpins the knight",
+      "instruction": "The queen leaves e7 for e6: the f6 knight is no longer pinned, d7 gets extra protection and a queen trade is offered."
+    },
+    {
+      "actor": "player",
+      "san": "Bxd7+",
+      "title": "Capture with check",
+      "instruction": "Take the rook on d7 with check.",
+      "hint": "Capture on d7 with the bishop.",
+      "arrows": [{ "from": "b5", "to": "d7", "color": "#38bdf8" }],
+      "focusSquares": ["d7"]
+    },
+    {
+      "actor": "opponent",
+      "san": "Nxd7",
+      "title": "The knight recaptures",
+      "instruction": "The knight from f6 takes back on d7.",
+      "coaching": "This opens the bishop's diagonal g5–d8, and the knight on d7 is now the only guard of the d-file."
+    },
+    {
+      "actor": "player",
+      "san": "Qb8+",
+      "title": "The queen sacrifice!",
+      "instruction": "Play Qb8+!! The knight must take, leaving d7 and opening the d-file.",
+      "hint": "Give check on b8 with the queen.",
+      "arrows": [{ "from": "b3", "to": "b8", "color": "#22c55e" }],
+      "focusSquares": ["b8", "d7", "d8"]
+    },
+    {
+      "actor": "opponent",
+      "san": "Nxb8",
+      "title": "Forced",
+      "instruction": "Black has to take the queen with the knight."
+    },
+    {
+      "actor": "player",
+      "san": "Rd8#",
+      "title": "Back rank mate!",
+      "instruction": "Play Rd8#! The king is trapped on the back rank: f8 is blocked by its own bishop, f7 by its own pawn, and the bishop on g5 covers e7 and protects the rook.",
+      "hint": "Move the rook to d8 – checkmate!",
+      "arrows": [{ "from": "d1", "to": "d8", "color": "#22c55e" }],
+      "focusSquares": ["d8", "e8", "e7"]
     }
   ]
 }

@@ -9,7 +9,7 @@
   "difficulty": "intermediate",
   "summary": "Lure enemy pieces to squares where they can be trapped or attacked.",
   "description": "Attraction (or trapping) is a tactical theme where you lure an enemy piece to a specific square - usually one where it can be attacked, trapped, or where it will cause problems. This is often combined with other tactical themes like pins or discovered attacks.",
-  "line": "1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.c3 Nf6",
+  "line": "1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.c3 Nf6 5.d4 exd4 6.cxd4 Bb6 7.e5 Ng4 8.Bxf7+ Kxf7 9.Ng5+ Kg6 10.Qxg4 d5 11.Ne6+ Kf7 12.Nxd8+",
   "objectives": [
     "Recognize when you can lure pieces to bad squares",
     "Learn to create 'traps' with bait",
@@ -134,41 +134,84 @@
       "san": "Ng4",
       "title": "Knight to g4",
       "instruction": "Black moves the knight to g4, attacking h2.",
-      "coaching": "The knight attacks h2. But we've set up a trap..."
+      "coaching": "The knight eyes f2 and h2. Time to lure Black's king forward."
     },
     {
       "actor": "player",
-      "san": "d5",
+      "san": "Bxf7+",
       "title": "The attraction!",
-      "instruction": "Play d5! This lures the knight to a square where it will be trapped!",
-      "coaching": "The pawn on d5 attacks the knight on g4. Black might take it, but then we can trap the knight!",
-      "hint": "Push the d-pawn to d5!",
-      "arrows": [{ "from": "d4", "to": "d5", "color": "#22c55e" }],
-      "focusSquares": ["d5", "g4"]
+      "instruction": "Play Bxf7+! Sacrifice the bishop to lure the king onto f7.",
+      "coaching": "The bishop is bait: after Kxf7 the king stands on f7, where our knight can check it with tempo.",
+      "hint": "Capture on f7 with the bishop, with check.",
+      "arrows": [{ "from": "c4", "to": "f7", "color": "#22c55e" }],
+      "focusSquares": ["f7", "e8"]
     },
     {
       "actor": "opponent",
-      "san": "Nxe5",
-      "title": "Knight captures",
-      "instruction": "Black captures on d5.",
-      "coaching": "Now the knight is on e5 - let's trap it!"
+      "san": "Kxf7",
+      "title": "The king takes the bait",
+      "instruction": "Black captures on f7 with the king.",
+      "coaching": "The king has been dragged to f7 – exactly where we wanted it."
     },
     {
       "actor": "player",
-      "san": "Nf4",
-      "title": "Trap the knight!",
-      "instruction": "Play Nf4! This attacks the knight on e5 and threatens to trap it!",
-      "coaching": "The knight attacks e5. Now the black knight has few squares!",
-      "hint": "Move the knight to f4!",
-      "arrows": [{ "from": "f3", "to": "f4", "color": "#22c55e" }],
-      "focusSquares": ["f4", "e5"]
+      "san": "Ng5+",
+      "title": "Check with tempo",
+      "instruction": "Play Ng5+! The knight checks the king and opens the d1–g4 diagonal for the queen.",
+      "coaching": "Now the queen on d1 attacks the knight on g4.",
+      "hint": "Jump the knight to g5 with check.",
+      "arrows": [{ "from": "f3", "to": "g5", "color": "#38bdf8" }],
+      "focusSquares": ["g5", "f7", "g4"]
     },
     {
       "actor": "opponent",
-      "san": "Nf6",
-      "title": "Knight moves",
-      "instruction": "The knight must move away.",
-      "coaching": "The knight moves, but we've gained a pawn and the initiative!"
+      "san": "Kg6",
+      "title": "A careless king move",
+      "instruction": "Black plays Kg6, trying to protect the knight on g4.",
+      "coaching": "A mistake: the king walks onto the g-file. Ke8 was safer – then White simply wins the piece back with Qxg4."
+    },
+    {
+      "actor": "player",
+      "san": "Qxg4",
+      "title": "Win the piece back",
+      "instruction": "Play Qxg4. You regain the piece, and the queen lines up with the king on g6 behind your knight.",
+      "coaching": "Any knight move will now uncover a check from the queen – a discovered check is coming.",
+      "hint": "Capture the knight on g4 with the queen.",
+      "arrows": [{ "from": "d1", "to": "g4", "color": "#38bdf8" }],
+      "focusSquares": ["g4", "g5", "g6"]
+    },
+    {
+      "actor": "opponent",
+      "san": "d5",
+      "title": "Black frees the bishop",
+      "instruction": "Black plays d5, opening the c8 bishop's diagonal.",
+      "coaching": "But there is no time for that: the discovered check comes first."
+    },
+    {
+      "actor": "player",
+      "san": "Ne6+",
+      "title": "Discovered check!",
+      "instruction": "Play Ne6+! The queen gives check from g4, and the knight attacks the queen on d8.",
+      "coaching": "The king must step out of check, and then the knight takes the queen.",
+      "hint": "Move the knight to e6, uncovering the queen's check.",
+      "arrows": [{ "from": "g5", "to": "e6", "color": "#22c55e" }],
+      "focusSquares": ["e6", "g6", "d8"]
+    },
+    {
+      "actor": "opponent",
+      "san": "Kf7",
+      "title": "The king steps away",
+      "instruction": "Black moves the king to f7.",
+      "coaching": "The check is parried, but the queen on d8 is still attacked."
+    },
+    {
+      "actor": "player",
+      "san": "Nxd8+",
+      "title": "Collect the queen",
+      "instruction": "Play Nxd8+ and win the queen. It all started with luring the king to f7!",
+      "hint": "Capture the queen on d8 with the knight.",
+      "arrows": [{ "from": "e6", "to": "d8", "color": "#22c55e" }],
+      "focusSquares": ["d8"]
     }
   ]
 }
