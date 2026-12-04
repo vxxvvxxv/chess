@@ -7,6 +7,7 @@
 
 import { Chess } from "chess.js";
 
+import { pvToSan } from "./chess-helpers.js";
 import { isBrilliantMove } from "./move-badges.js";
 import { getStockfishEngine } from "./stockfish.js";
 
@@ -116,6 +117,103 @@ const calcAccuracy = (moves) => {
   return Math.round(Math.max(0, Math.min(100, avg)));
 };
 
+const calcAcpl = (moves) => {
+  const valid = moves.filter((m) => m.cpLost !== null);
+  if (!valid.length) return 0;
+  const sum = valid.reduce((s, m) => s + m.cpLost, 0);
+  return Math.round(sum / valid.length);
+};
+
+// Piecewise accuracy (%) -> raw ELO anchors calibrated to Chess.com Game Rating.
+const ACCURACY_ELO_ANCHORS = [
+  [0, 200],
+  [30, 300],
+  [45, 500],
+  [55, 700],
+  [65, 950],
+  [72, 1200],
+  [78, 1450],
+  [84, 1750],
+  [90, 2100],
+  [94, 2400],
+  [97, 2650],
+  [100, 2850],
+];
+
+const interpolateAccuracyElo = (accuracy) => {
+  const a = Math.max(0, Math.min(100, Number(accuracy) || 0));
+  for (let i = 1; i < ACCURACY_ELO_ANCHORS.length; i++) {
+    const [a0, e0] = ACCURACY_ELO_ANCHORS[i - 1];
+    const [a1, e1] = ACCURACY_ELO_ANCHORS[i];
+    if (a <= a1) {
+      const t = a1 === a0 ? 0 : (a - a0) / (a1 - a0);
+      return e0 + (e1 - e0) * t;
+    }
+  }
+  return 2850;
+};
+
+/**
+ * Estimate Chess.com-style Game Rating (ELO) for one side from accuracy,
+ * game outcome, errors, and move count (short games are dampened toward baseline).
+ * Rounded to the nearest 50 and clamped to [200, 2900].
+ *
+ * @param {object} params
+ * @param {number} params.accuracy      0–100 accuracy percentage
+ * @param {number} [params.movesCount]  number of moves played by this side
+ * @param {number} [params.blunders]    number of Blunder moves
+ * @param {number} [params.mistakes]    number of Mistake moves
+ * @param {"win"|"loss"|"draw"|null} [params.outcome]
+ * @param {number} [params.baselineElo] anchor for very short games (default 1200)
+ * @returns {number}
+ */
+export const estimateGameElo = ({
+  accuracy = 70,
+  movesCount = 20,
+  blunders = 0,
+  mistakes = 0,
+  outcome = null,
+  baselineElo = 1200,
+} = {}) => {
+  let raw = interpolateAccuracyElo(accuracy);
+
+  if (outcome === "win") raw += 120;
+  else if (outcome === "loss") raw -= 120;
+
+  raw -= Math.min(240, Math.max(0, blunders) * 55);
+  raw -= Math.min(90, Math.max(0, mistakes) * 15);
+
+  // Dampen short games (< 14 player moves) toward baselineElo so 4 book moves
+  // at 99% accuracy do not inflate to 2800 ELO.
+  const weight = Math.max(0.25, Math.min(1, Math.max(0, movesCount) / 14));
+  const blended = baselineElo * (1 - weight) + raw * weight;
+  const clamped = Math.max(200, Math.min(2900, blended));
+  return Math.round(clamped / 50) * 50;
+};
+
+const formatWhiteEvalLabel = (result, fenTurn) => {
+  if (!result) return null;
+  if (result.isMate && result.mateIn !== null && result.mateIn !== undefined) {
+    const whiteSign =
+      fenTurn === "w"
+        ? result.mateIn > 0
+          ? 1
+          : -1
+        : result.mateIn > 0
+          ? -1
+          : 1;
+    const prefix = whiteSign > 0 ? "+M" : "−M";
+    return `${prefix}${Math.abs(result.mateIn)}`;
+  }
+  if (result.scoreCp !== null && result.scoreCp !== undefined) {
+    const whiteScore = (fenTurn === "w" ? result.scoreCp : -result.scoreCp) / 100;
+    return whiteScore >= 0
+      ? `+${whiteScore.toFixed(2)}`
+      : `−${Math.abs(whiteScore).toFixed(2)}`;
+  }
+  return null;
+};
+
 // ─── Main export ─────────────────────────────────────────────────────────────
 
 const STARTING_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
@@ -129,8 +227,10 @@ export const analyzeFullGame = async (
   moveHistory,
   depth = 10,
   onProgress = null,
+  options = {},
 ) => {
   if (!moveHistory || moveHistory.length < 2) return null;
+  const { result = null, baselineElo = 1200 } = options || {};
 
   const sf = getStockfishEngine();
 
@@ -236,7 +336,10 @@ export const analyzeFullGame = async (
     ) {
       quality = BRILLIANT_QUALITY;
     }
-    const bestSan = uciBestToSan(preFen, preResult?.bestMove);
+    const bestUci = preResult?.bestMove || null;
+    const bestSan = uciBestToSan(preFen, bestUci);
+    const bestLine = pvToSan(preFen, (preResult?.pv || []).slice(0, 6));
+    const evalAfterStr = formatWhiteEvalLabel(postResult, postTurn);
 
     // Eval for graph: score after the move, from White's perspective
     const evalScore =
@@ -263,7 +366,10 @@ export const analyzeFullGame = async (
       qualityEmoji: quality.emoji,
       qualityColor: quality.color,
       cpLost,
+      evalAfter: evalAfterStr,
       bestSan,
+      bestUci,
+      bestLine,
       isError: quality.label === "Mistake" || quality.label === "Blunder",
     });
   }
@@ -274,8 +380,32 @@ export const analyzeFullGame = async (
 
   const whiteAccuracy = calcAccuracy(whiteMoves);
   const blackAccuracy = calcAccuracy(blackMoves);
+  const whiteAcpl = calcAcpl(whiteMoves);
+  const blackAcpl = calcAcpl(blackMoves);
   const whiteCounts = countQualities(whiteMoves);
   const blackCounts = countQualities(blackMoves);
+
+  const whiteOutcome =
+    result === "w" ? "win" : result === "b" ? "loss" : result === "d" ? "draw" : null;
+  const blackOutcome =
+    result === "b" ? "win" : result === "w" ? "loss" : result === "d" ? "draw" : null;
+
+  const whiteEstimatedElo = estimateGameElo({
+    accuracy: whiteAccuracy,
+    movesCount: whiteMoves.length,
+    blunders: whiteCounts.Blunder,
+    mistakes: whiteCounts.Mistake,
+    outcome: whiteOutcome,
+    baselineElo,
+  });
+  const blackEstimatedElo = estimateGameElo({
+    accuracy: blackAccuracy,
+    movesCount: blackMoves.length,
+    blunders: blackCounts.Blunder,
+    mistakes: blackCounts.Mistake,
+    outcome: blackOutcome,
+    baselineElo,
+  });
 
   // Critical moment: move with largest cpLost above 100cp threshold
   let criticalMoveIndex = -1;
@@ -293,8 +423,20 @@ export const analyzeFullGame = async (
   return {
     moveSummary,
     evalHistory,
-    white: { accuracy: whiteAccuracy, counts: whiteCounts },
-    black: { accuracy: blackAccuracy, counts: blackCounts },
+    result,
+    analyzedMovesCount: moveHistory.length,
+    white: {
+      accuracy: whiteAccuracy,
+      acpl: whiteAcpl,
+      estimatedElo: whiteEstimatedElo,
+      counts: whiteCounts,
+    },
+    black: {
+      accuracy: blackAccuracy,
+      acpl: blackAcpl,
+      estimatedElo: blackEstimatedElo,
+      counts: blackCounts,
+    },
     criticalMoveIdx: criticalMoveIndex,
     blunders,
   };

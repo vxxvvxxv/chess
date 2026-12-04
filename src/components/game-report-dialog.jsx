@@ -151,7 +151,7 @@ const EvalGraph = ({ evalHistory, onJumpToMove, t }) => {
 /**
  *
  */
-const AccuracyRing = ({ accuracy, label }) => {
+const AccuracyRing = ({ accuracy, label, estimatedElo = null, acpl = null, t }) => {
   const r = 30;
   const circ = 2 * Math.PI * r;
   const dashOffset = circ * (1 - accuracy / 100);
@@ -202,6 +202,19 @@ const AccuracyRing = ({ accuracy, label }) => {
       <span className="text-xs font-semibold text-muted-foreground">
         {label}
       </span>
+      {Number.isFinite(estimatedElo) && (
+        <span
+          className="inline-flex items-center rounded-full border border-cyan-500/35 bg-cyan-500/15 px-2 py-0.5 text-xs font-bold tabular-nums text-cyan-300"
+          title={t?.("report.estimatedEloHint")}
+        >
+          ~{estimatedElo} ELO
+        </span>
+      )}
+      {Number.isFinite(acpl) && (
+        <span className="text-[10px] font-mono text-muted-foreground tabular-nums">
+          ACPL {acpl}
+        </span>
+      )}
     </div>
   );
 };
@@ -277,16 +290,31 @@ export default function GameReportDialog({
           </DialogTitle>
         </DialogHeader>
 
-        {/* Accuracy rings */}
+        {/* Accuracy rings + Estimated ELO */}
         <div className="flex justify-around py-2">
-          <AccuracyRing accuracy={white.accuracy} label={t("common.white")} />
+          <AccuracyRing
+            accuracy={white.accuracy}
+            estimatedElo={white.estimatedElo}
+            acpl={white.acpl}
+            label={t("common.white")}
+            t={t}
+          />
           <div className="flex flex-col items-center justify-center gap-1">
             <span className="text-[10px] uppercase tracking-widest text-muted-foreground">
               {t("report.accuracy")}
             </span>
             <div className="w-px h-12 bg-border" />
+            <span className="text-[10px] uppercase tracking-widest text-cyan-400/80 font-semibold">
+              {t("report.gameRating")}
+            </span>
           </div>
-          <AccuracyRing accuracy={black.accuracy} label={t("common.black")} />
+          <AccuracyRing
+            accuracy={black.accuracy}
+            estimatedElo={black.estimatedElo}
+            acpl={black.acpl}
+            label={t("common.black")}
+            t={t}
+          />
         </div>
 
         {/* Quality breakdown */}
@@ -377,23 +405,37 @@ export default function GameReportDialog({
         )}
 
         {/* Footer buttons */}
-        <div className="flex justify-between items-center pt-1 gap-2">
-          {blunders.length > 0 ? (
-            <Button
-              variant="default"
-              size="sm"
-              onClick={() => {
-                onOpenChange(false);
-                onReviewBlunders && onReviewBlunders();
-              }}
-            >
-              {t("report.reviewErrors", { n: blunders.length })}
-            </Button>
-          ) : (
-            <p className="text-xs text-muted-foreground">
-              {t("report.cleanGame")}
-            </p>
-          )}
+        <div className="flex flex-wrap justify-between items-center pt-1 gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {onJumpToMove && moveSummary?.length > 0 && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  onJumpToMove(0);
+                  onOpenChange(false);
+                }}
+              >
+                {t("report.stepReview")}
+              </Button>
+            )}
+            {blunders.length > 0 ? (
+              <Button
+                variant="default"
+                size="sm"
+                onClick={() => {
+                  onOpenChange(false);
+                  onReviewBlunders && onReviewBlunders();
+                }}
+              >
+                {t("report.reviewErrors", { n: blunders.length })}
+              </Button>
+            ) : (
+              <p className="text-xs text-muted-foreground">
+                {t("report.cleanGame")}
+              </p>
+            )}
+          </div>
           <Button variant="ghost" size="sm" onClick={() => onOpenChange(false)}>
             {t("common.close")}
           </Button>

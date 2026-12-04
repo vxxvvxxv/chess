@@ -294,9 +294,33 @@ export const buildMoveQualityMap = ({
 };
 
 /**
+ * Extract a badge for an evaluated exploratory move ("Свой вариант" played
+ * while browsing move history), or null if not yet evaluated.
+ */
+export const selectExploreMoveBadge = (variationPreview) => {
+  if (!variationPreview || variationPreview.kind !== "explore") return null;
+  const step = variationPreview.step;
+  if (!Number.isFinite(step) || step <= 0) return null;
+  const pos = variationPreview.positions?.[step - 1];
+  if (!pos?.evalInfo?.quality || !SQUARE_PATTERN.test(pos.to || "")) {
+    return null;
+  }
+  const badge = getMoveBadgeInfo(pos.evalInfo.quality);
+  if (!badge) return null;
+  return {
+    ...badge,
+    square: pos.to,
+    san: pos.san,
+    evalInfo: pos.evalInfo,
+  };
+};
+
+/**
  * Determine which single badge (if any) should be drawn on the board right now.
  *
- * - Hidden during variation preview or training lessons.
+ * - During variation preview: shows the badge only for evaluated "explore"
+ *   moves (played by the user from move history); hidden for engine/AI lines.
+ * - Hidden during training lessons.
  * - During move-history review (`viewIndex !== null`), shows the badge for the
  *   exact reviewed move.
  * - In live play, shows the badge for the latest move if rated; if the opponent
@@ -309,9 +333,13 @@ export const selectBoardMoveBadge = ({
   moveQualities = {},
   fallbackQuality = null,
   isPreviewMode = false,
+  variationPreview = null,
   isTrainingActive = false,
 } = {}) => {
-  if (isPreviewMode || isTrainingActive) return null;
+  if (isTrainingActive) return null;
+  if (isPreviewMode || variationPreview) {
+    return selectExploreMoveBadge(variationPreview);
+  }
   if (!Array.isArray(moveHistory) || moveHistory.length === 0) return null;
 
   if (viewIndex !== null) {

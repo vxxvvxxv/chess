@@ -11,6 +11,7 @@ import {
   FastForward,
   Sparkles,
   Loader2,
+  Flag,
 } from "lucide-react";
 import { useMemo, useRef, useState, useEffect, useCallback } from "react";
 import { Chessboard, defaultPieces } from "react-chessboard";
@@ -18,7 +19,7 @@ import { Chessboard, defaultPieces } from "react-chessboard";
 import useI18n from "@/hooks/use-i18n";
 import { getLegalMovesForSquare } from "@/lib/chess-helpers";
 import { translateQuality } from "@/lib/i18n";
-import { getSquareBadgePosition } from "@/lib/move-badges";
+import { getMoveBadgeInfo, getSquareBadgePosition } from "@/lib/move-badges";
 import { USER_ARROW_BOARD_OPTIONS } from "@/lib/variation-preview";
 
 import { Dropdown } from "./control-bar";
@@ -195,7 +196,10 @@ const CapturedRow = ({ pieces = [], diff = 0, lang = "ru" }) => {
 
 // ── Variation preview bar — shown above the board while a line is previewed ──
 const VariationPreviewBar = ({ preview, maxWidth }) => {
-  const { t } = useI18n();
+  const { lang, t } = useI18n();
+  const exploreBadge = preview.evalInfo?.quality
+    ? getMoveBadgeInfo(preview.evalInfo.quality)
+    : null;
   const lineName =
     preview.kind === "punishment"
       ? t("preview.linePunishment")
@@ -234,11 +238,35 @@ const VariationPreviewBar = ({ preview, maxWidth }) => {
       style={{ maxWidth }}
     >
       <Eye className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-      <span className="flex-1 min-w-[120px] truncate font-medium" title={title}>
-        {title}
+      <span className="flex-1 min-w-[120px] truncate font-medium flex items-center gap-1.5" title={title}>
+        <span className="truncate">{title}</span>
         {preview.san && (
-          <span className="ml-1.5 font-mono text-muted-foreground">
+          <span className="font-mono text-muted-foreground shrink-0">
             {preview.san}
+          </span>
+        )}
+        {preview.isEvaluatingMove && (
+          <Loader2 className="h-3 w-3 animate-spin text-amber-300 shrink-0" />
+        )}
+        {exploreBadge && !preview.isEvaluatingMove && (
+          <span className="inline-flex items-center gap-1 shrink-0">
+            <span
+              className="inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-black leading-none"
+              style={{
+                backgroundColor: exploreBadge.bg,
+                color: exploreBadge.text,
+                fontWeight: 900,
+              }}
+              title={translateQuality(exploreBadge.quality, lang)}
+            >
+              {exploreBadge.symbol}
+            </span>
+            {preview.evalInfo?.bestSan &&
+              preview.evalInfo.bestSan !== preview.rawSan && (
+                <span className="text-[11px] text-emerald-300 font-mono">
+                  ({t("preview.betterShort", { move: preview.evalInfo.bestSan })})
+                </span>
+              )}
           </span>
         )}
       </span>
@@ -334,6 +362,8 @@ const BoardPanel = ({
   highlightSquares = [],
   // Chess.com / Lichess-style circular badge rendered on a move's target square.
   moveBadge = null,
+  // Side that resigned ("w" | "b" | null)
+  resignedSide = null,
   // Vertical eval bar against the board's left edge (White's perspective).
   evalScore = null,
   showEvalBar = false,
@@ -414,13 +444,30 @@ const BoardPanel = ({
   const isCheckmate = game.isCheckmate();
   const isStalemate = game.isStalemate();
   const isDraw = game.isDraw();
-  const isGameOver = game.isGameOver();
+  const isGameOver = game.isGameOver() || (Boolean(resignedSide) && !isExploring);
   const turn = game.turn(); // 'w' or 'b'
 
   // ── Game status message ──
   const gameStatus = useMemo(() => {
+    if (resignedSide) {
+      return {
+        text:
+          resignedSide === "w"
+            ? t("board.whiteResigned")
+            : t("board.blackResigned"),
+        subtext:
+          resignedSide === "w" ? t("common.blackWins") : t("common.whiteWins"),
+        icon: Flag,
+        type: "resigned",
+      };
+    }
     if (isCheckmate) {
-      return { text: t("board.checkmate"), icon: Trophy, type: "checkmate" };
+      return {
+        text: t("board.checkmate"),
+        subtext: turn === "w" ? t("common.blackWins") : t("common.whiteWins"),
+        icon: Trophy,
+        type: "checkmate",
+      };
     }
     if (isStalemate) {
       return { text: t("board.stalemate"), icon: Handshake, type: "draw" };
@@ -430,7 +477,7 @@ const BoardPanel = ({
       return { text: t("board.check"), icon: AlertTriangle, type: "check" };
     }
     return null;
-  }, [inCheck, isCheckmate, isStalemate, isDraw, t]);
+  }, [resignedSide, inCheck, isCheckmate, isStalemate, isDraw, turn, t]);
 
   // ── Captured pieces ──
   const { captured, advantage } = useMemo(
@@ -459,10 +506,10 @@ const BoardPanel = ({
 
   const moveBadgePosition = useMemo(
     () =>
-      moveBadge && !isPreviewMode
+      moveBadge
         ? getSquareBadgePosition(moveBadge.square, boardOrientation, boardWidth)
         : null,
-    [moveBadge, isPreviewMode, boardOrientation, boardWidth],
+    [moveBadge, boardOrientation, boardWidth],
   );
 
   // ── Clear selection, move dots and right-click marks on position change ──
@@ -715,9 +762,9 @@ const BoardPanel = ({
           >
             <gameStatus.icon className="h-4 w-4" />
             {gameStatus.text}
-            {isCheckmate && (
-              <span className="text-xs opacity-70 ml-1">
-                {turn === "w" ? t("common.blackWins") : t("common.whiteWins")}
+            {gameStatus.subtext && (
+              <span className="text-xs opacity-75 ml-1">
+                · {gameStatus.subtext}
               </span>
             )}
           </div>

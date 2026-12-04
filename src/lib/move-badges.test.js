@@ -112,6 +112,28 @@ describe("move-badges", () => {
       }),
     ).toBeNull();
 
+    // Evaluated exploratory move in history ("Свой вариант") DOES show its badge!
+    const explorePreview = {
+      kind: "explore",
+      step: 1,
+      positions: [
+        {
+          san: "Ng5",
+          to: "g5",
+          evalInfo: { quality: "Blunder", cpLost: 420, bestSan: "d4" },
+        },
+      ],
+    };
+    expect(
+      selectBoardMoveBadge({
+        moveHistory: HISTORY,
+        viewIndex: 2,
+        moveQualities,
+        isPreviewMode: true,
+        variationPreview: explorePreview,
+      }),
+    ).toMatchObject({ symbol: "??", square: "g5", san: "Ng5" });
+
     expect(
       selectBoardMoveBadge({
         moveHistory: HISTORY,

@@ -502,25 +502,35 @@ const useEngineCoach = ({
     }
   }, [gameRef, getEpoch, pushEngineError, setMessages, setIsLoading]);
 
-  // ── Post-game: Full analysis ───────────────────────────────────────────
+  // ── Post-game / on-demand: Full analysis + Estimated ELO ──────────────
   const triggerPostGameAnalysis = useCallback(
-    async (history) => {
-      if (isAnalyzingReference.current || (history?.length ?? 0) < 4) return;
+    async (history, options = {}) => {
+      if (isAnalyzingReference.current || (history?.length ?? 0) < 2) return;
       const epoch = getEpoch();
       isAnalyzingReference.current = true;
       setIsAnalyzing(true);
       setAnalysisProgress(0);
       setGameReport(null);
       try {
-        const report = await analyzeFullGame(history, 10, (done, total) => {
-          if (getEpoch() === epoch) {
-            setAnalysisProgress(Math.round((done / total) * 100));
-          }
-        });
+        const report = await analyzeFullGame(
+          history,
+          10,
+          (done, total) => {
+            if (getEpoch() === epoch) {
+              setAnalysisProgress(Math.round((done / total) * 100));
+            }
+          },
+          {
+            result: options?.result ?? null,
+            baselineElo: options?.baselineElo ?? getElo(),
+          },
+        );
         // A report for a game that was replaced meanwhile must not pop up.
         if (report && getEpoch() === epoch) {
           setGameReport(report);
-          setGameReportOpen(true);
+          if (options?.openDialog !== false) {
+            setGameReportOpen(true);
+          }
         }
       } catch (error) {
         console.error("Post-game analysis failed:", error);

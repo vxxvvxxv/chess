@@ -78,6 +78,8 @@ export const TRANSLATIONS = {
     "board.stalemate": "Пат — ничья",
     "board.draw": "Ничья",
     "board.check": "Шах!",
+    "board.whiteResigned": "Белые сдались",
+    "board.blackResigned": "Чёрные сдались",
     "board.aiThinking": "Движок думает…",
     "board.reviewMode": "Режим просмотра",
     "board.reviewModeExplore": "Режим просмотра · можно пробовать ходы",
@@ -101,7 +103,12 @@ export const TRANSLATIONS = {
     "sidebar.addNote": "Добавить заметку",
     "sidebar.notePlaceholder": "Заметка… (Enter — сохранить, Esc — отмена)",
     "sidebar.analyzing": "Анализ партии…",
-    "sidebar.viewReport": "Открыть отчёт по партии",
+    "sidebar.viewReport": "Отчёт · ELO",
+    "sidebar.analyzeGame": "Анализ / ELO",
+    "sidebar.analyzeGameTitle":
+      "Проанализировать все ходы партии и оценить ELO (0 токенов)",
+    "sidebar.resign": "Сдаться",
+    "sidebar.resignTitle": "Сдаться и запустить полный разбор партии",
     "sidebar.clock": "Часы",
     "sidebar.timeUp": "⏱ ВРЕМЯ",
     "sidebar.evaluation": "Оценка",
@@ -178,6 +185,7 @@ export const TRANSLATIONS = {
     "preview.explainIdeaTitle":
       "Объяснить стратегическую идею этой позиции с ИИ (Stockfish + база мастеров + ИИ)",
     "preview.exit": "Вернуться к партии",
+    "preview.betterShort": "лучше {move}",
     "preview.showMove": "Показать вариант на доске до хода {n}: {move}",
 
     // Lichess Opening Explorer
@@ -361,6 +369,10 @@ export const TRANSLATIONS = {
     "report.title": "📊 Отчёт по партии",
     "report.movesAnalyzed": "Проанализировано ходов: {n}",
     "report.accuracy": "Точность",
+    "report.gameRating": "Рейтинг ELO",
+    "report.estimatedEloHint":
+      "Оценочный уровень игры в этой партии на основе точности, ошибок и результата",
+    "report.stepReview": "▶ Разбор по ходам",
     "report.whiteMoves": "Ходы белых",
     "report.blackMoves": "Ходы чёрных",
     "report.evalGraph": "График оценки",
@@ -565,6 +577,8 @@ export const TRANSLATIONS = {
     "board.stalemate": "Stalemate — Draw",
     "board.draw": "Draw",
     "board.check": "Check!",
+    "board.whiteResigned": "White resigned",
+    "board.blackResigned": "Black resigned",
     "board.aiThinking": "AI thinking…",
     "board.reviewMode": "Review Mode",
     "board.reviewModeExplore": "Review mode · try your own moves",
@@ -587,7 +601,12 @@ export const TRANSLATIONS = {
     "sidebar.addNote": "Add annotation",
     "sidebar.notePlaceholder": "Add a note… (Enter to save, Esc to cancel)",
     "sidebar.analyzing": "Analyzing game…",
-    "sidebar.viewReport": "View Analysis Report",
+    "sidebar.viewReport": "Report · ELO",
+    "sidebar.analyzeGame": "Analyze / ELO",
+    "sidebar.analyzeGameTitle":
+      "Analyze all moves and estimate game ELO (0 tokens)",
+    "sidebar.resign": "Resign",
+    "sidebar.resignTitle": "Resign and launch full game review",
     "sidebar.clock": "Clock",
     "sidebar.timeUp": "⏱ TIME",
     "sidebar.evaluation": "Evaluation",
@@ -658,6 +677,7 @@ export const TRANSLATIONS = {
     "preview.explainIdeaTitle":
       "Explain the strategic idea of this position with AI (Stockfish + Masters + AI)",
     "preview.exit": "Back to game",
+    "preview.betterShort": "better {move}",
     "preview.showMove": "Show the line on the board up to move {n}: {move}",
 
     // Lichess Opening Explorer
@@ -836,6 +856,10 @@ export const TRANSLATIONS = {
     "report.title": "📊 Game Report",
     "report.movesAnalyzed": "{n} moves analyzed",
     "report.accuracy": "Accuracy",
+    "report.gameRating": "Game Rating",
+    "report.estimatedEloHint":
+      "Estimated performance rating for this game based on accuracy, errors, and outcome",
+    "report.stepReview": "▶ Review move by move",
     "report.whiteMoves": "White Moves",
     "report.blackMoves": "Black Moves",
     "report.evalGraph": "Evaluation Graph",

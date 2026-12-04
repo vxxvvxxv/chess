@@ -11,6 +11,8 @@ import {
   Loader2,
   Timer,
   MessageSquare,
+  Flag,
+  RefreshCw,
 } from "lucide-react";
 import { useRef, useEffect, useMemo, useState, Fragment } from "react";
 
@@ -62,6 +64,110 @@ const MoveQualityDot = ({ quality, lang }) => {
   );
 };
 
+const MiniEvalGraph = ({ evalHistory, activeMoveIdx, onJumpToMove }) => {
+  if (!Array.isArray(evalHistory) || evalHistory.length < 2) return null;
+  const W = 200;
+  const H = 48;
+  const PAD = 2;
+  const innerW = W - PAD * 2;
+  const innerH = H - PAD * 2;
+  const midY = PAD + innerH / 2;
+  const n = evalHistory.length;
+
+  const pts = evalHistory.map((e, index) => ({
+    x: PAD + (index / (n - 1)) * innerW,
+    y: PAD + ((10 - (e.score ?? 0)) / 20) * innerH,
+    ...e,
+  }));
+
+  const polyline = pts.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
+  const fillPoly = [
+    `${pts[0].x.toFixed(1)},${midY}`,
+    ...pts.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`),
+    `${pts[pts.length - 1].x.toFixed(1)},${midY}`,
+  ].join(" ");
+
+  const cursorPoint =
+    activeMoveIdx !== null &&
+    activeMoveIdx >= -1 &&
+    activeMoveIdx + 1 < pts.length
+      ? pts[activeMoveIdx + 1]
+      : null;
+
+  const handleClick = (event) => {
+    if (!onJumpToMove) return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    if (!rect.width) return;
+    const ratio = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
+    const idx = Math.round(ratio * (n - 1));
+    onJumpToMove(idx - 1);
+  };
+
+  return (
+    <div
+      className="relative rounded overflow-hidden bg-black/35 border border-border/70 cursor-pointer"
+      onClick={handleClick}
+    >
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        className="w-full block"
+        style={{ height: 48 }}
+        preserveAspectRatio="none"
+      >
+        <clipPath id="miniWhiteClip">
+          <rect x={0} y={0} width={W} height={midY} />
+        </clipPath>
+        <clipPath id="miniBlackClip">
+          <rect x={0} y={midY} width={W} height={H - midY} />
+        </clipPath>
+        <polygon
+          points={fillPoly}
+          fill="#ffffff28"
+          clipPath="url(#miniWhiteClip)"
+        />
+        <polygon
+          points={fillPoly}
+          fill="#00000055"
+          clipPath="url(#miniBlackClip)"
+        />
+        <line
+          x1={PAD}
+          y1={midY}
+          x2={W - PAD}
+          y2={midY}
+          stroke="#ffffff28"
+          strokeWidth={0.8}
+        />
+        <polyline
+          points={polyline}
+          fill="none"
+          stroke="#22c55e"
+          strokeWidth={1.5}
+          strokeLinejoin="round"
+        />
+        {cursorPoint && (
+          <>
+            <line
+              x1={cursorPoint.x}
+              y1={0}
+              x2={cursorPoint.x}
+              y2={H}
+              stroke="#22d3ee"
+              strokeWidth={1.2}
+            />
+            <circle
+              cx={cursorPoint.x}
+              cy={cursorPoint.y}
+              r={2.8}
+              fill="#22d3ee"
+            />
+          </>
+        )}
+      </svg>
+    </div>
+  );
+};
+
 /**
  *
  */
@@ -82,6 +188,10 @@ const MoveHistorySidebar = ({
   analysisProgress = 0,
   gameReport = null,
   onViewReport,
+  onAnalyzeGame = null,
+  onResign = null,
+  isGameEnded = false,
+  onPreviewVariation = null,
   // Chess clock
   clockEnabled = false,
   timeWhite = null,
@@ -489,26 +599,197 @@ const MoveHistorySidebar = ({
         <div ref={endReference} />
       </div>
 
-      {/* Post-game analysis status */}
-      {(isAnalyzing || gameReport) && (
-        <div className="shrink-0 border-t border-border px-2 py-2">
-          {isAnalyzing ? (
-            <div className="flex items-center gap-2 text-xs text-muted-foreground">
-              <Loader2 className="h-3 w-3 animate-spin text-primary" />
-              <span>{t("sidebar.analyzing")}</span>
-              <span className="ml-auto tabular-nums">{analysisProgress}%</span>
-            </div>
-          ) : gameReport ? (
-            <button
-              onClick={onViewReport}
-              className="w-full flex items-center gap-2 px-2 py-1.5 rounded-md bg-primary/10 hover:bg-primary/20 text-primary text-xs font-medium transition-colors"
-            >
-              <BarChart2 className="h-3.5 w-3.5" />
-              {t("sidebar.viewReport")}
-            </button>
-          ) : null}
-        </div>
-      )}
+      {/* Post-game review details, mini eval graph, Analyze/ELO & Resign */}
+      {(isAnalyzing || gameReport || moveHistory.length >= 1) && (() => {
+        const activeIdx =
+          viewIndex !== null ? viewIndex : moveHistory.length - 1;
+        const reviewedEntry =
+          gameReport?.moveSummary && activeIdx >= 0
+            ? gameReport.moveSummary[activeIdx] || null
+            : null;
+        const reviewedBadge = reviewedEntry
+          ? getMoveBadgeInfo(reviewedEntry.quality)
+          : null;
+        const reportIsCurrent =
+          gameReport &&
+          (gameReport.analyzedMovesCount ?? gameReport.moveSummary?.length) ===
+            moveHistory.length;
+
+        return (
+          <div className="shrink-0 border-t border-border px-2 py-2 space-y-2 bg-secondary/10">
+            {/* Selected move review card (best line + note shortcut) */}
+            {reviewedEntry && reviewedBadge && (
+              <div className="rounded-md border border-border/70 bg-card/80 px-2 py-1.5 text-[11px] space-y-1">
+                <div className="flex items-center justify-between gap-1.5">
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <span
+                      className="inline-flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-full px-1 text-[11px] font-black leading-none"
+                      style={{
+                        backgroundColor: reviewedBadge.bg,
+                        color: reviewedBadge.text,
+                        fontWeight: 900,
+                      }}
+                    >
+                      {reviewedBadge.symbol}
+                    </span>
+                    <span className="font-mono font-bold text-foreground truncate">
+                      {reviewedEntry.moveNum}
+                      {reviewedEntry.side === "w" ? "." : "..."}{" "}
+                      {reviewedEntry.san}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-1 shrink-0">
+                    {reviewedEntry.evalAfter && (
+                      <span className="font-mono text-[10px] text-muted-foreground tabular-nums">
+                        {reviewedEntry.evalAfter}
+                      </span>
+                    )}
+                    {onAnnotationChange && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingAnnotationIndex(activeIdx);
+                          setAnnotationDraft(annotations[activeIdx] || "");
+                        }}
+                        title={t("sidebar.addNote")}
+                        className="rounded p-0.5 text-muted-foreground hover:text-foreground hover:bg-secondary"
+                      >
+                        <MessageSquare className="h-3 w-3" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+                <div className="flex items-center justify-between gap-1 text-[10px] text-muted-foreground">
+                  <span>{translateQuality(reviewedEntry.quality, lang)}</span>
+                  {reviewedEntry.cpLost > 15 && (
+                    <span className="font-mono tabular-nums">
+                      −{reviewedEntry.cpLost} cp
+                    </span>
+                  )}
+                </div>
+                {reviewedEntry.bestSan &&
+                  reviewedEntry.bestSan !== reviewedEntry.san && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!onPreviewVariation || !reviewedEntry.preFen) return;
+                        const moves =
+                          reviewedEntry.bestLine?.length > 0
+                            ? reviewedEntry.bestLine
+                            : [reviewedEntry.bestSan];
+                        onPreviewVariation({
+                          cardKey: `report-best-${activeIdx}`,
+                          kind: "best",
+                          startFen: reviewedEntry.preFen,
+                          moves,
+                          step: 1,
+                        });
+                      }}
+                      className="w-full text-left rounded bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/25 px-1.5 py-0.5 text-[10px] text-emerald-300 font-medium truncate transition-colors"
+                      title={
+                        reviewedEntry.bestLine?.length
+                          ? reviewedEntry.bestLine.join(" ")
+                          : reviewedEntry.bestSan
+                      }
+                    >
+                      {t("report.betterWas")}:{" "}
+                      <span className="font-mono font-bold">
+                        {reviewedEntry.bestSan}
+                      </span>
+                    </button>
+                  )}
+              </div>
+            )}
+
+            {/* Mini eval graph + Estimated ELO summary */}
+            {gameReport && (
+              <div className="space-y-1">
+                <MiniEvalGraph
+                  evalHistory={gameReport.evalHistory}
+                  activeMoveIdx={activeIdx}
+                  onJumpToMove={onJumpToMove}
+                />
+                {(Number.isFinite(gameReport.white?.estimatedElo) ||
+                  Number.isFinite(gameReport.black?.estimatedElo)) && (
+                  <div className="flex items-center justify-between text-[10px] font-mono tabular-nums px-0.5">
+                    <span className="text-foreground/90">
+                      ♔ ~{gameReport.white?.estimatedElo ?? "—"}
+                    </span>
+                    <span className="text-cyan-400/80 font-sans font-semibold text-[9px] uppercase tracking-wider">
+                      ELO
+                    </span>
+                    <span className="text-muted-foreground">
+                      ♚ ~{gameReport.black?.estimatedElo ?? "—"}
+                    </span>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Progress OR Action buttons (Analyze/ELO + Resign) */}
+            {isAnalyzing ? (
+              <div className="flex items-center gap-2 text-xs text-muted-foreground py-0.5">
+                <Loader2 className="h-3.5 w-3.5 animate-spin text-primary shrink-0" />
+                <span className="truncate">{t("sidebar.analyzing")}</span>
+                <span className="ml-auto font-mono tabular-nums">
+                  {analysisProgress}%
+                </span>
+              </div>
+            ) : (
+              <div className="flex items-center gap-1.5">
+                {gameReport && reportIsCurrent ? (
+                  <button
+                    type="button"
+                    onClick={onViewReport}
+                    className="flex-1 flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-md bg-primary/15 hover:bg-primary/25 text-primary text-[11px] font-semibold transition-colors min-w-0"
+                  >
+                    <BarChart2 className="h-3.5 w-3.5 shrink-0" />
+                    <span className="truncate">{t("sidebar.viewReport")}</span>
+                  </button>
+                ) : (
+                  onAnalyzeGame &&
+                  moveHistory.length >= 2 && (
+                    <button
+                      type="button"
+                      onClick={onAnalyzeGame}
+                      className="flex-1 flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-md bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/30 text-cyan-300 text-[11px] font-semibold transition-colors min-w-0"
+                      title={t("sidebar.analyzeGameTitle")}
+                    >
+                      <BarChart2 className="h-3.5 w-3.5 shrink-0" />
+                      <span className="truncate">
+                        {t("sidebar.analyzeGame")}
+                      </span>
+                    </button>
+                  )
+                )}
+
+                {gameReport && !reportIsCurrent && onAnalyzeGame && (
+                  <button
+                    type="button"
+                    onClick={onViewReport}
+                    title={t("sidebar.viewReport")}
+                    className="p-1.5 rounded-md border border-border bg-secondary/40 hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors shrink-0"
+                  >
+                    <RefreshCw className="h-3.5 w-3.5" />
+                  </button>
+                )}
+
+                {onResign && !isGameEnded && moveHistory.length >= 1 && (
+                  <button
+                    type="button"
+                    onClick={onResign}
+                    title={t("sidebar.resignTitle")}
+                    className="inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-md border border-red-500/35 bg-red-500/10 hover:bg-red-500/20 text-red-400 text-[11px] font-semibold transition-colors shrink-0"
+                  >
+                    <Flag className="h-3 w-3 shrink-0" />
+                    <span>{t("sidebar.resign")}</span>
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+        );
+      })()}
 
       {/* Chess clock panel */}
       {clockEnabled && timeWhite !== null && timeBlack !== null && (

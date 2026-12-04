@@ -32,10 +32,11 @@ import {
 } from "@/lib/move-badges";
 import { autoSave, clearAutoSave, loadAutoSave } from "@/lib/db";
 import { getBestMove } from "@/lib/engine";
+import { buildMyMoveCard } from "@/lib/intelligence";
 import { recordOpeningResult, detectOpening } from "@/lib/opening-stats";
 import { OPENINGS } from "@/lib/openings";
 import { revealOnNarrowScreen } from "@/lib/scroll";
-import { getAutoAnalysis, saveAutoAnalysis } from "@/lib/settings";
+import { getAutoAnalysis, getElo, saveAutoAnalysis } from "@/lib/settings";
 import {
   getStockfishEngine,
   destroyStockfishEngine,
@@ -235,10 +236,46 @@ const App = () => {
   const hasRestoredAutoSaveReference = useRef(false);
   const [positionSetupOpen, setPositionSetupOpen] = useState(false);
 
-  // ── Game report ──────────────────────────────────────────────────────────
+  // ── Game report & resignation ────────────────────────────────────────────
   const [gameReport, setGameReport] = useState(null);
   const [gameReportOpen, setGameReportOpen] = useState(false);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [resignedSide, setResignedSide] = useState(null);
+
+  // Best-move arrow while stepping through an analyzed game in history review
+  const reviewBestArrow = useMemo(() => {
+    if (
+      viewIndex === null ||
+      variationFrame ||
+      trainingBoard.isTrainingActive ||
+      !showEngineArrows
+    ) {
+      return [];
+    }
+    const entry = gameReport?.moveSummary?.[viewIndex];
+    if (
+      !entry?.bestUci ||
+      entry.bestUci.length < 4 ||
+      entry.bestSan === entry.san ||
+      entry.quality === "Best" ||
+      entry.quality === "Brilliant"
+    ) {
+      return [];
+    }
+    return [
+      {
+        startSquare: entry.bestUci.slice(0, 2),
+        endSquare: entry.bestUci.slice(2, 4),
+        color: "#22c55e",
+      },
+    ];
+  }, [
+    viewIndex,
+    variationFrame,
+    trainingBoard.isTrainingActive,
+    showEngineArrows,
+    gameReport,
+  ]);
 
   // ── Move quality badges (board piece corner + move history sidebar) ──────
   const moveQualities = useMemo(
@@ -253,6 +290,7 @@ const App = () => {
         moveQualities,
         fallbackQuality: moveQuality,
         isPreviewMode: Boolean(variationFrame),
+        variationPreview,
         isTrainingActive: trainingBoard.isTrainingActive,
       }),
     [
@@ -261,6 +299,7 @@ const App = () => {
       moveQualities,
       moveQuality,
       variationFrame,
+      variationPreview,
       trainingBoard.isTrainingActive,
     ],
   );
@@ -598,6 +637,7 @@ const App = () => {
         setIsAIThinking(false);
         setEvalScore(saved.evalScore ?? null);
         setGameReport(saved.gameReport ?? null);
+      setResignedSide(null);
         setIsAnalyzing(false);
         setAnalysisProgress(0);
         setBlunderReviewOpen(false);
@@ -738,7 +778,10 @@ const App = () => {
                 playerColor: playerColorReference.current[0],
               });
             }
-            setTimeout(() => triggerPostGameAnalysis(newHistory), 1200);
+            setTimeout(
+              () => triggerPostGameAnalysis(newHistory, { result: gameResult }),
+              1200,
+            );
           } else if (game.inCheck()) {
             playSound("check");
           } else if (move.captured) {
@@ -1033,8 +1076,12 @@ const App = () => {
     [handlePreviewVariation],
   );
 
+  const [isEvaluatingExplore, setIsEvaluatingExplore] = useState(false);
+
   // A move made while reviewing history or previewing a line: explore it as
-  // an own line from the displayed position. The real game is not touched.
+  // an own line from the displayed position. The real game is not touched,
+  // and Stockfish asynchronously evaluates the explored move (0 AI tokens)
+  // so it gets a Chess.com-style badge and better-move hint right in the sandbox.
   const handleExploreMove = useCallback(
     (from, to) => {
       const next = explorePreviewMove(
@@ -1047,13 +1094,96 @@ const App = () => {
       );
       if (!next) return false;
       setVariationPreviewState(next);
-      const san = getVariationFrame(next)?.san || "";
+      const frame = getVariationFrame(next);
+      const san = frame?.san || "";
       playSound(
         san.includes("+") ? "check" : san.includes("x") ? "capture" : "move",
       );
+
+      // Evaluate explored move asynchronously with local Stockfish
+      if (next.kind === "explore" && frame?.step > 0 && frame.fen && !isAnalyzing) {
+        const targetStep = frame.step;
+        const postFen = frame.fen;
+        const preFen =
+          targetStep === 1
+            ? next.startFen
+            : next.positions[targetStep - 2]?.fen;
+        if (preFen) {
+          const epoch = gameEpochReference.current;
+          setIsEvaluatingExplore(true);
+          const sf = getStockfishEngine();
+          Promise.resolve()
+            .then(async () => {
+              const preResult = await sf.analyze(preFen, 11, 1);
+              if (gameEpochReference.current !== epoch) return;
+              const postResult = await sf.analyze(postFen, 10, 1);
+              if (gameEpochReference.current !== epoch) return;
+              const card = buildMyMoveCard(
+                preFen,
+                san,
+                preResult,
+                postResult,
+                getElo(),
+                0,
+                postFen,
+              );
+              const evalInfo = {
+                quality: card.quality,
+                cpLost: card.cpLost,
+                evalAfter: card.evalAfter,
+                bestSan: card.suggestion?.bestMove || null,
+                bestUci: card.bestMoveUci || null,
+              };
+              setVariationPreviewState((previous) => {
+                if (!previous || previous.kind !== "explore") return previous;
+                const pos = previous.positions?.[targetStep - 1];
+                if (!pos || pos.fen !== postFen) return previous;
+                const updatedPositions = previous.positions.map((entry, idx) =>
+                  idx === targetStep - 1 ? { ...entry, evalInfo } : entry,
+                );
+                const showBestArrow =
+                  evalInfo.bestUci?.length >= 4 &&
+                  (card.quality === "Inaccuracy" ||
+                    card.quality === "Mistake" ||
+                    card.quality === "Blunder");
+                return {
+                  ...previous,
+                  positions: updatedPositions,
+                  ...(showBestArrow && previous.step === targetStep
+                    ? {
+                        overlayStep: targetStep,
+                        overlayArrows: [
+                          {
+                            startSquare: evalInfo.bestUci.slice(0, 2),
+                            endSquare: evalInfo.bestUci.slice(2, 4),
+                            color: "#22c55e",
+                          },
+                        ],
+                      }
+                    : {}),
+                };
+              });
+            })
+            .catch(() => {
+              /* ignore interrupted search */
+            })
+            .finally(() => {
+              setIsEvaluatingExplore(false);
+            });
+        }
+      }
+
       return true;
     },
-    [variationPreview, displayGame, fen, moveHistory, viewIndex, isLiveMode],
+    [
+      variationPreview,
+      displayGame,
+      fen,
+      moveHistory,
+      viewIndex,
+      isLiveMode,
+      isAnalyzing,
+    ],
   );
 
   // ── Keyboard navigation ──────────────────────────────────────────────────
@@ -1160,8 +1290,8 @@ const App = () => {
       const preFen = game.fen();
 
       if (viewIndexReference.current !== null) return false;
-      // The board shows a previewed line, not the game — never move from it.
-      if (variationPreviewReference.current) return false;
+      // The board shows a previewed line or the match has been resigned — never move from it.
+      if (variationPreviewReference.current || resignedSide) return false;
 
       const pieceCode =
         typeof piece === "string" ? piece : piece?.pieceType || "";
@@ -1254,7 +1384,13 @@ const App = () => {
             playerColor: playerColorReference.current[0],
           });
         }
-        setTimeout(() => triggerPostGameAnalysis(newMoveHistory), 1200);
+        setTimeout(
+          () =>
+            triggerPostGameAnalysis(newMoveHistory, {
+              result: playerGameResult,
+            }),
+          1200,
+        );
       } else if (game.inCheck()) {
         playSound("check");
       } else if (move.captured) {
@@ -1293,6 +1429,7 @@ const App = () => {
       isLiveMode,
       moveHistory,
       opponent,
+      resignedSide,
       triggerAIMove,
       triggerPostGameAnalysis,
       updateEvalBar,
@@ -1345,6 +1482,7 @@ const App = () => {
     setEvalScore(null);
     setBestMoveArrows([]);
     setGameReport(null);
+    setResignedSide(null);
     setIsAnalyzing(false);
     setAnalysisProgress(0);
     setBlunderReviewOpen(false);
@@ -1386,6 +1524,7 @@ const App = () => {
         setIsAIThinking(false);
         setEvalScore(null);
         setGameReport(null);
+        setResignedSide(null);
         setIsAnalyzing(false);
         setAnalysisProgress(0);
         setBlunderReviewOpen(false);
@@ -1441,6 +1580,57 @@ const App = () => {
     },
     [handleLoadPosition],
   );
+
+  // ── Resign & on-demand full game analysis / Estimated ELO ────────────────
+  const getCurrentGameResult = useCallback(
+    (resignedOverride = resignedSide) => {
+      if (resignedOverride) return resignedOverride === "w" ? "b" : "w";
+      const g = gameReference.current;
+      if (g.isCheckmate()) return g.turn() === "w" ? "b" : "w";
+      if (g.isStalemate() || g.isDraw()) return "d";
+      return null;
+    },
+    [resignedSide],
+  );
+
+  const handleAnalyzeGame = useCallback(() => {
+    if (moveHistory.length < 2 || isAnalyzing) return;
+    triggerPostGameAnalysis(moveHistory, { result: getCurrentGameResult() });
+  }, [moveHistory, isAnalyzing, triggerPostGameAnalysis, getCurrentGameResult]);
+
+  const handleResign = useCallback(() => {
+    if (moveHistory.length < 1 || resignedSide || gameReference.current.isGameOver()) {
+      return;
+    }
+    clearTimeout(aiTimeoutReference.current);
+    setIsAIThinking(false);
+    setPremove(null);
+    premoveReference.current = null;
+    const side =
+      opponent === "manual"
+        ? gameReference.current.turn()
+        : playerColorReference.current === "white"
+          ? "w"
+          : "b";
+    const winner = side === "w" ? "b" : "w";
+    setResignedSide(side);
+    playSound("end");
+    const openingMatch = detectOpening(
+      moveHistory.map((m) => m.san),
+      OPENINGS,
+    );
+    if (openingMatch) {
+      recordOpeningResult({
+        eco: openingMatch.eco,
+        name: openingMatch.name,
+        gameResult: winner,
+        playerColor: playerColorReference.current[0],
+      });
+    }
+    if (moveHistory.length >= 2) {
+      triggerPostGameAnalysis(moveHistory, { result: winner });
+    }
+  }, [moveHistory, opponent, resignedSide, triggerPostGameAnalysis]);
 
   // ── Pre-warm Stockfish ───────────────────────────────────────────────────
   useEffect(() => {
@@ -1501,6 +1691,12 @@ const App = () => {
             analysisProgress={analysisProgress}
             gameReport={gameReport}
             onViewReport={() => setGameReportOpen(true)}
+            onAnalyzeGame={handleAnalyzeGame}
+            onResign={handleResign}
+            isGameEnded={
+              gameReference.current.isGameOver() || Boolean(resignedSide)
+            }
+            onPreviewVariation={handlePreviewVariation}
             clockEnabled={clockEnabled}
             timeWhite={clock.timeWhite}
             timeBlack={clock.timeBlack}
@@ -1535,6 +1731,16 @@ const App = () => {
                     step: variationFrame.step,
                     total: variationFrame.total,
                     san: getVariationMoveLabel(variationPreview),
+                    rawSan: variationFrame.san,
+                    evalInfo:
+                      variationPreview.kind === "explore" &&
+                      variationFrame.step > 0
+                        ? variationPreview.positions?.[variationFrame.step - 1]
+                            ?.evalInfo || null
+                        : null,
+                    isEvaluatingMove:
+                      variationPreview.kind === "explore" &&
+                      isEvaluatingExplore,
                     onPrevious: () => handleVariationStep(-1),
                     onNext: () => handleVariationStep(1),
                     onExtend: handleExtendVariationPreview,
@@ -1546,13 +1752,16 @@ const App = () => {
                   }
                 : null
             }
-            arrows={displayBoardArrows}
+            arrows={
+              reviewBestArrow.length > 0 ? reviewBestArrow : displayBoardArrows
+            }
             highlightSquares={
               isLessonBoardShown
                 ? trainingBoard.highlightSquares
                 : selectOverlaySquares(variationPreview)
             }
             moveBadge={activeBoardMoveBadge}
+            resignedSide={resignedSide}
             premove={variationFrame ? null : premove}
             showPlayerColor={!trainingBoard.isTrainingActive}
             playerColor={playerColor}
