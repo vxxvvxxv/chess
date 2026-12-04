@@ -16,6 +16,7 @@ import {
 import {
   buildFallbackWalkthrough,
   extractPositionFacts,
+  extractWhatIfMove,
   normalizeWalkthroughPayload,
   shouldRouteToWalkthrough,
 } from "@/lib/coach-grounding";
@@ -440,7 +441,7 @@ const useAiChat = ({
   );
 
   const executeBoardAction = useCallback(
-    (action, pendingActionMessages) => {
+    (action, pendingActionMessages, activeFen = null) => {
       if (action.type === "SET_POSITION" && boardActions?.setPosition) {
         boardActions.setPosition(action.fen);
       } else if (action.type === "MAKE_MOVE" && boardActions?.makeMove) {
@@ -448,14 +449,29 @@ const useAiChat = ({
       } else if (action.type === "FLIP_BOARD" && boardActions?.flipBoard) {
         boardActions.flipBoard(action.orientation);
       }
+      const uniqueFens = (list) =>
+        list.filter((f, idx, all) => typeof f === "string" && f && all.indexOf(f) === idx);
+      let actionBoardFen = null;
+      let actionBoardFens = [];
+      if (action.type === "SET_POSITION" && action.fen) {
+        actionBoardFen = action.fen;
+        actionBoardFens = uniqueFens([action.fen, activeFen]);
+      } else if (action.type === "MAKE_MOVE") {
+        actionBoardFen = action.fenAfter || action.fenBefore || activeFen;
+        actionBoardFens = uniqueFens([
+          action.fenBefore,
+          action.fenAfter,
+          activeFen,
+        ]);
+      } else if (activeFen) {
+        actionBoardFens = [activeFen];
+      }
       pendingActionMessages.push({
         role: "assistant",
         content: actionToMessage(action),
         isAction: true,
-        // Lets the chat reopen the demonstrated position on the board.
-        ...(action.type === "SET_POSITION" && action.fen
-          ? { boardFen: action.fen }
-          : {}),
+        ...(actionBoardFen ? { boardFen: actionBoardFen } : {}),
+        ...(actionBoardFens.length > 0 ? { boardFens: actionBoardFens } : {}),
       });
     },
     [boardActions],
@@ -514,8 +530,10 @@ const useAiChat = ({
 
       // Board actions requested by the model only apply to the game the
       // request was made for.
-      const onAction = (action, pendingActionMessages) => {
-        if (!isStale()) executeBoardAction(action, pendingActionMessages);
+      const onAction = (action, pendingActionMessages, currentFen) => {
+        if (!isStale()) {
+          executeBoardAction(action, pendingActionMessages, currentFen);
+        }
       };
 
       try {
@@ -565,7 +583,8 @@ const useAiChat = ({
             language,
             apiKey,
             model,
-            onAction: (action) => onAction(action, pendingActionMessages),
+            onAction: (action) =>
+              onAction(action, pendingActionMessages, activeFen),
           });
           replyText = result.text;
           usageMetadata = result.usageMetadata;
@@ -577,7 +596,8 @@ const useAiChat = ({
             language,
             apiKey,
             model,
-            onAction: (action) => onAction(action, pendingActionMessages),
+            onAction: (action) =>
+              onAction(action, pendingActionMessages, activeFen),
           });
           replyText = result.text;
           usageMetadata = result.usageMetadata;
@@ -961,14 +981,52 @@ const useAiChat = ({
 
       beginRequest();
       try {
-        const sfLines = await getGroundedStockfishLines(
+        const whatIf = extractWhatIfMove(userQuestion, activeFen);
+        const baseSfLines = await getGroundedStockfishLines(
           activeFen,
           autoAnalysis,
           13,
         );
         if (isStale()) return null;
 
-        const facts = extractPositionFacts(activeFen, sfLines, {
+        let combinedSfLines = baseSfLines;
+        let effectiveQuestion = userQuestion;
+        if (whatIf) {
+          let afterResult = null;
+          try {
+            afterResult = await getStockfishEngine().analyze(
+              whatIf.fenAfter,
+              13,
+              1,
+            );
+          } catch {
+            afterResult = null;
+          }
+          if (isStale()) return null;
+
+          const whatIfLine = {
+            pv: [whatIf.uci, ...(afterResult?.pv || [])],
+            scoreCp:
+              afterResult?.scoreCp !== null &&
+              afterResult?.scoreCp !== undefined
+                ? -afterResult.scoreCp
+                : null,
+            isMate: Boolean(afterResult?.isMate),
+            mateIn:
+              afterResult?.mateIn !== null && afterResult?.mateIn !== undefined
+                ? -afterResult.mateIn
+                : null,
+          };
+          const otherLines = baseSfLines.filter(
+            (line) => line?.pv?.[0] !== whatIf.uci,
+          );
+          combinedSfLines = [whatIfLine, ...otherLines.slice(0, 2)];
+          effectiveQuestion = isRu
+            ? `${userQuestion}\nВАЖНО: ученик спрашивает конкретно про ход ${whatIf.san} (он указан как lineId=0 с реальным ответом Stockfish). Сначала разбери lineId=0 (хорош ли ход ${whatIf.san} или это ошибка и как соперник отвечает по Stockfish), а затем сравни с лучшим ходом движка (lineId=1).`
+            : `${userQuestion}\nIMPORTANT: the student specifically asked about ${whatIf.san} (provided as lineId=0 with Stockfish's exact reply). Explain lineId=0 first (whether ${whatIf.san} is good or flawed and how the opponent responds), then compare with Stockfish's top alternative (lineId=1).`;
+        }
+
+        const facts = extractPositionFacts(activeFen, combinedSfLines, {
           maxLines: 3,
           maxPlies: 6,
         });
@@ -991,7 +1049,7 @@ const useAiChat = ({
             if (provider === "google") {
               raw = await getGoogleWalkthrough({
                 factsPromptText: facts.promptText,
-                userQuestion,
+                userQuestion: effectiveQuestion,
                 elo,
                 language,
                 apiKey,
@@ -1000,7 +1058,7 @@ const useAiChat = ({
             } else if (provider === "claude") {
               raw = await getClaudeWalkthrough({
                 factsPromptText: facts.promptText,
-                userQuestion,
+                userQuestion: effectiveQuestion,
                 elo,
                 language,
                 apiKey,
@@ -1009,7 +1067,7 @@ const useAiChat = ({
             } else {
               raw = await getOpenAiWalkthrough({
                 factsPromptText: facts.promptText,
-                userQuestion,
+                userQuestion: effectiveQuestion,
                 elo,
                 language,
                 apiKey,

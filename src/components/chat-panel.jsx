@@ -234,14 +234,19 @@ const MoveLinkButton = ({
   );
 };
 
-// A square named in the text ("конь на d5"): shows the position the text has
-// reached (the last move named before it) with that square outlined.
+// A square named in the text ("конь на d5", "пешку e4"): highlights that
+// square (+ chess.js pressure arrows) directly on the currently shown board
+// without rewinding or cancelling moves.
 const SquareLinkButton = ({ target, context, children }) => {
   const { t } = useI18n();
+  const hasHighlight = typeof context?.onHighlightSquare === "function";
   const line =
     target.lineId >= 0 ? context?.registry.lines[target.lineId] : null;
   const startFen = line ? line.startFen : context?.registry.baseFen;
-  if (!startFen || typeof context?.onPreviewVariation !== "function") {
+  if (
+    !hasHighlight &&
+    (!startFen || typeof context?.onPreviewVariation !== "function")
+  ) {
     return children;
   }
   const cardKey = `${context.linkKey}#square-${target.lineId}-${target.step}-${target.square}`;
@@ -250,7 +255,11 @@ const SquareLinkButton = ({ target, context, children }) => {
   return (
     <button
       type="button"
-      onClick={() =>
+      onClick={() => {
+        if (hasHighlight) {
+          context.onHighlightSquare(target.square, { cardKey });
+          return;
+        }
         context.onPreviewVariation({
           cardKey,
           kind: "ai",
@@ -258,8 +267,8 @@ const SquareLinkButton = ({ target, context, children }) => {
           moves: line ? line.moves.slice(0, target.step) : [],
           step: line ? target.step : 0,
           overlaySquares: [target.square],
-        })
-      }
+        });
+      }}
       aria-pressed={isActive}
       aria-label={label}
       title={label}
@@ -500,6 +509,7 @@ export const AiMarkdown = ({
   linkKey,
   activeVariation,
   onPreviewVariation,
+  onHighlightSquare = null,
 }) => {
   const canLink =
     typeof onPreviewVariation === "function" &&
@@ -518,8 +528,14 @@ export const AiMarkdown = ({
     [canLink, fens, registry],
   );
   const contextValue = useMemo(
-    () => ({ registry, linkKey, activeVariation, onPreviewVariation }),
-    [registry, linkKey, activeVariation, onPreviewVariation],
+    () => ({
+      registry,
+      linkKey,
+      activeVariation,
+      onPreviewVariation,
+      onHighlightSquare,
+    }),
+    [registry, linkKey, activeVariation, onPreviewVariation, onHighlightSquare],
   );
 
   return (
@@ -1847,6 +1863,7 @@ const MessageBubble = ({
   onSpeak,
   activeVariation,
   onPreviewVariation,
+  onHighlightSquare,
   boardFens,
 }) => {
   const { t } = useI18n();
@@ -1991,6 +2008,7 @@ const MessageBubble = ({
                 linkKey={msg.id || msgKey}
                 activeVariation={activeVariation}
                 onPreviewVariation={onPreviewVariation}
+                onHighlightSquare={onHighlightSquare}
               />
             </div>
             {msg.boardFen && onPreviewVariation && (
@@ -2096,6 +2114,7 @@ const ChatPanel = ({
   tokenStats,
   activeVariation = null,
   onPreviewVariation,
+  onHighlightSquare = null,
 }) => {
   const [input, setInput] = useState("");
   const messagesEndReference = useRef(null);
@@ -2148,15 +2167,17 @@ const ChatPanel = ({
     }
   };
 
-  // Positions each AI reply refers to, for clickable moves. New replies carry
-  // their own `boardFens`; older ones fall back to the nearest preceding
-  // move-analysis card (the move being discussed), if any.
+  // Positions each AI reply refers to, for clickable moves. Every new AI reply,
+  // action, or walkthrough updates `lastContextFens` so stale move-analysis
+  // cards from earlier turns never hijack later action messages.
   const messageBoardFens = useMemo(() => {
     const map = new WeakMap();
-    let lastCardFens = null;
+    let lastContextFens = null;
     for (const m of messages) {
       if (m?.type === "my-move-analysis" && typeof m.content === "object") {
-        lastCardFens = [m.content.preFen, m.content.postFen].filter(Boolean);
+        lastContextFens = [m.content.preFen, m.content.postFen].filter(Boolean);
+      } else if (m?.type === "ai-walkthrough" && m.walkthrough?.fen) {
+        lastContextFens = [m.walkthrough.fen];
       } else if (m?.type === "engine") {
         // Engine text is only linked from the position it analysed.
         if (m.boardFens?.length) map.set(m, m.boardFens);
@@ -2164,8 +2185,15 @@ const ChatPanel = ({
         const own = Array.isArray(m.boardFens) ? m.boardFens : null;
         const fens = own?.length
           ? own
-          : [m.boardFen, ...(lastCardFens || [])].filter(Boolean);
-        if (fens.length > 0) map.set(m, fens);
+          : [m.boardFen, ...(lastContextFens || [])].filter(
+              (fen, idx, all) => fen && all.indexOf(fen) === idx,
+            );
+        if (fens.length > 0) {
+          map.set(m, fens);
+          if (own?.length || m.boardFen) {
+            lastContextFens = fens;
+          }
+        }
       }
     }
     return map;
@@ -2336,6 +2364,7 @@ const ChatPanel = ({
             onSpeak={speak}
             activeVariation={activeVariation}
             onPreviewVariation={onPreviewVariation}
+            onHighlightSquare={onHighlightSquare}
             boardFens={messageBoardFens.get(message)}
           />
         ))}

@@ -672,13 +672,13 @@ const NON_WALKTHROUGH_INTENT_RE =
   /(?:\b(?:summary|summarize|summarise|recap|catch me up|flip\s+(?:the\s+)?board|set\s+(?:up\s+)?(?:a\s+)?position|load\s+fen)\b|(?:^|\s)(?:итог|резюме|кратко|переверни\s+доск|поставь\s+позиц|загрузи\s+fen)|^\s*(?:что\s+такое|как\s+ход(?:ит|ят)\s+\S+|объясни\s+правил|расскажи\s+про\s+правил|кто\s+придумал|what\s+is\s+(?:a|an|the)\s+|how\s+does\s+.+\s+move))/iu;
 
 const WALKTHROUGH_INTENT_RE =
-  /(?:что\s+(?:мне\s+)?(?:лучше\s+)?(?:делать|сыграть|пойти|сходить)|куда\s+(?:мне\s+)?(?:лучше\s+)?(?:по|с)?ход(?:ить|им)|куда\s+(?:мне\s+)?(?:лучше\s+)?пойти|как\s+(?:мне\s+)?(?:лучше\s+)?(?:по|с)?ход(?:ить|им)|как\s+(?:мне\s+)?(?:лучше\s+)?(?:сыграть|играть|ответить|отвечать|защитить|защищаться|атаковать|продолжить|продолжать)|помоги|помощь|подскажи|подсказк|посоветуй|какой\s+(?:тут\s+|здесь\s+|сейчас\s+)?(?:лучший\s+)?ход|какие\s+(?:тут\s+|здесь\s+|сейчас\s+)?(?:есть\s+)?(?:вариант|ход|продолжен|иде[ий])|лучший\s+ход|разбери\s+(?:позиц|вариант|ходы)|проанализируй\s+(?:позиц|вариант)?|какой\s+(?:тут\s+|здесь\s+)?план|\b(?:what\s+(?:should|can|do)\s+i\s+(?:do|play|move)|what\s+to\s+do|what'?s\s+(?:next|the\s+best\s+move|the\s+plan)|best\s+move|next\s+move|candidate\s+moves?|show\s+(?:me\s+)?(?:the\s+)?(?:best\s+|top\s+)?(?:lines|variations|options|moves)|suggest\s+(?:a\s+|the\s+)?(?:best\s+|top\s+)?(?:move|moves|lines|variations)|how\s+(?:should|can|do)\s+i\s+(?:play|respond|defend|attack|continue)|analyze\s+(?:this\s+)?position|give\s+(?:me\s+)?a\s+hint|help\s+me|^help\b|^hint\b))/iu;
+  /(?:что\s+(?:мне\s+)?(?:лучше\s+)?(?:делать|сыграть|пойти|сходить)|куда\s+(?:мне\s+)?(?:лучше\s+)?(?:по|с)?ход(?:ить|им)|куда\s+(?:мне\s+)?(?:лучше\s+)?пойти|как\s+(?:мне\s+)?(?:лучше\s+)?(?:по|с)?ход(?:ить|им)|как\s+(?:мне\s+)?(?:лучше\s+)?(?:сыграть|играть|ответить|отвечать|защитить|защищаться|атаковать|продолжить|продолжать)|а\s+если\s+(?:бы\s+)?(?:я\s+)?(?:пош[её]л|пойд[уё]|пойти|сыгра|сход|взять|побить|уйти|отступить)|что\s+(?:будет|было\s+бы|случится),?\s+если|помоги|помощь|подскажи|подсказк|посоветуй|какой\s+(?:тут\s+|здесь\s+|сейчас\s+)?(?:лучший\s+)?ход|какие\s+(?:тут\s+|здесь\s+|сейчас\s+)?(?:есть\s+)?(?:вариант|ход|продолжен|иде[ий])|лучший\s+ход|разбери\s+(?:позиц|вариант|ходы)|проанализируй\s+(?:позиц|вариант)?|какой\s+(?:тут\s+|здесь\s+)?план|\b(?:what\s+(?:should|can|do)\s+i\s+(?:do|play|move)|what\s+to\s+do|what\s+(?:if|happens\s+if|would\s+happen\s+if)|what'?s\s+(?:next|the\s+best\s+move|the\s+plan)|best\s+move|next\s+move|candidate\s+moves?|show\s+(?:me\s+)?(?:the\s+)?(?:best\s+|top\s+)?(?:lines|variations|options|moves)|suggest\s+(?:a\s+|the\s+)?(?:best\s+|top\s+)?(?:move|moves|lines|variations)|how\s+(?:should|can|do)\s+i\s+(?:play|respond|defend|attack|continue)|analyze\s+(?:this\s+)?position|give\s+(?:me\s+)?a\s+hint|help\s+me|^help\b|^hint\b))/iu;
 
 /**
  * Returns true when a user's free-form chat message is asking for help, next
- * move ideas, candidate variations, or a plan in the current position — so the
- * app can answer with a Stockfish-grounded interactive WalkthroughCard instead
- * of plain text.
+ * move ideas, candidate variations, what-if move evaluation, or a plan in the
+ * current position — so the app can answer with a Stockfish-grounded
+ * interactive WalkthroughCard instead of plain text.
  */
 export const shouldRouteToWalkthrough = (rawText) => {
   if (typeof rawText !== "string") return false;
@@ -686,4 +686,168 @@ export const shouldRouteToWalkthrough = (rawText) => {
   if (!text || text.length > 260) return false;
   if (NON_WALKTHROUGH_INTENT_RE.test(text)) return false;
   return WALKTHROUGH_INTENT_RE.test(text);
+};
+
+// ── Validated board session for AI tool calls (set_board_position / make_move)
+
+/**
+ * Stateful chess.js validator for AI tool loops so illegal moves (like Qb7
+ * through pawns) are rejected back to the model instead of corrupting the chat.
+ */
+export const createValidatedBoardSession = (initialFen) => {
+  let game = null;
+  try {
+    game = new Chess(initialFen);
+  } catch {
+    game = new Chess();
+  }
+
+  return {
+    getFen: () => game.fen(),
+    applySetPosition: (fen) => {
+      if (typeof fen !== "string" || !fen.trim()) {
+        return { ok: false, error: "Empty FEN string." };
+      }
+      try {
+        const next = new Chess(fen.trim());
+        game = next;
+        return { ok: true, fen: game.fen() };
+      } catch {
+        return { ok: false, error: `Invalid FEN string: "${fen}".` };
+      }
+    },
+    applyMakeMove: (san) => {
+      if (typeof san !== "string" || !san.trim()) {
+        return { ok: false, error: "Empty SAN move." };
+      }
+      const cleaned = san
+        .trim()
+        .replace(/^\d+\.{1,3}\s*/, "")
+        .replace(/[!?]+$/, "")
+        .replace(/^0-0(-0)?/, "O-O$1");
+      const fenBefore = game.fen();
+      const probe = new Chess(fenBefore);
+      try {
+        const moved = probe.move(cleaned);
+        if (!moved) {
+          return {
+            ok: false,
+            error: `Illegal move "${san}" in this position. Legal moves: ${game.moves().join(" ")}.`,
+          };
+        }
+        game = probe;
+        return {
+          ok: true,
+          san: moved.san,
+          from: moved.from,
+          to: moved.to,
+          fenBefore,
+          fenAfter: game.fen(),
+        };
+      } catch {
+        return {
+          ok: false,
+          error: `Illegal move "${san}" in this position. Legal moves: ${game.moves().join(" ")}.`,
+        };
+      }
+    },
+  };
+};
+
+// ── What-if move extraction ("А если бы я пошёл конём на g5?") ───────────────
+
+const WHAT_IF_PREFIX_RE =
+  /(?:а\s+если|что\s+(?:будет|было\s+бы|случится),?\s+если|если\s+(?:я\s+)?(?:пош[её]л|пойд|сыгра|сход|взять|побить)|what\s+(?:if|happens\s+if|would\s+happen\s+if))/iu;
+
+const WHAT_IF_PIECE_MAP = [
+  [/(?:кон[ьяюеё]|конем|knight)/iu, "n"],
+  [/(?:слон|bishop)/iu, "b"],
+  [/(?:ладь|rook)/iu, "r"],
+  [/(?:ферз|queen)/iu, "q"],
+  [/(?:корол|king)/iu, "k"],
+  [/(?:пешк|pawn)/iu, "p"],
+];
+
+const SAN_TOKEN_RE =
+  /(?<![\p{L}\p{N}])(O-O-O|O-O|0-0-0|0-0|[KQRBN][a-h]?[1-8]?x?[a-h][1-8](?:=[QRBN])?[+#]?|[a-h]x[a-h][1-8](?:=[QRBN])?[+#]?|[a-h][1-8](?:=[QRBN])?[+#]?)(?![\p{L}\p{N}])/gu;
+
+/**
+ * Extract a concrete legal move asked about in a "what-if" question
+ * (e.g. "А если бы я пошёл конём на g5?" → { san: "Ng5", uci: "f3g5", fenAfter }).
+ */
+export const extractWhatIfMove = (rawText, fen) => {
+  if (typeof rawText !== "string" || typeof fen !== "string") return null;
+  if (!WHAT_IF_PREFIX_RE.test(rawText)) return null;
+
+  let game;
+  try {
+    game = new Chess(fen);
+  } catch {
+    return null;
+  }
+
+  const legalVerbose = game.moves({ verbose: true });
+  const toResult = (move) => {
+    const next = new Chess(fen);
+    const applied = next.move({
+      from: move.from,
+      to: move.to,
+      promotion: move.promotion,
+    });
+    return {
+      san: applied.san,
+      uci: `${applied.from}${applied.to}${applied.promotion || ""}`,
+      from: applied.from,
+      to: applied.to,
+      fenAfter: next.fen(),
+    };
+  };
+
+  // 1. Check explicit Russian/English piece + square ("конём на g5", "слон b5").
+  let mentionedPiece = null;
+  for (const [re, pieceType] of WHAT_IF_PIECE_MAP) {
+    if (re.test(rawText)) {
+      mentionedPiece = pieceType;
+      break;
+    }
+  }
+
+  // 2. Check explicit SAN tokens (prefer piece/castling/capture SANs first).
+  const tokens = [...rawText.matchAll(SAN_TOKEN_RE)].map((m) =>
+    m[1].replace(/^0-0(-0)?/, "O-O$1"),
+  );
+  for (const token of tokens) {
+    if (/^[a-h][1-8]$/.test(token)) continue; // handle bare squares below
+    const probe = new Chess(fen);
+    try {
+      const moved = probe.move(token);
+      if (moved) return toResult(moved);
+    } catch {
+      // not legal directly
+    }
+  }
+
+  // 3. Match castling described in words ("рокировку").
+  if (/длинн\p{L}*\s+рокировк|queenside\s+castl/iu.test(rawText)) {
+    const castle = legalVerbose.find((m) => m.san === "O-O-O");
+    if (castle) return toResult(castle);
+  }
+  if (/рокировк|castl/iu.test(rawText)) {
+    const castle = legalVerbose.find(
+      (m) => m.san === "O-O" || m.san === "O-O-O",
+    );
+    if (castle) return toResult(castle);
+  }
+
+  // 4. Match bare target square ("на g5") filtered by mentioned piece type.
+  const squares = tokens.filter((t) => /^[a-h][1-8]$/.test(t));
+  for (const square of squares) {
+    const candidates = legalVerbose.filter(
+      (m) => m.to === square && (!mentionedPiece || m.piece === mentionedPiece),
+    );
+    if (candidates.length === 1) return toResult(candidates[0]);
+    if (candidates.length > 1 && mentionedPiece) return toResult(candidates[0]);
+  }
+
+  return null;
 };

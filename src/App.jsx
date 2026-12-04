@@ -24,6 +24,7 @@ import useDarkMode from "@/hooks/use-dark-mode";
 import useDisplayEval from "@/hooks/use-display-eval";
 import useEngineArrows from "@/hooks/use-engine-arrows";
 import useEngineCoach from "@/hooks/use-engine-coach";
+import { computeStepVisuals } from "@/lib/board-attack-visuals";
 import { migrateMoveHistory } from "@/lib/chess-helpers";
 import { autoSave, clearAutoSave, loadAutoSave } from "@/lib/db";
 import { getBestMove } from "@/lib/engine";
@@ -868,6 +869,53 @@ const App = () => {
     setVariationPreviewState(null);
   }, []);
 
+  // Highlight a square (+ chess.js pressure arrows) directly on whatever
+  // position is currently displayed on the board — never rewinding moves.
+  const handleHighlightSquare = useCallback(
+    (square, { cardKey = null } = {}) => {
+      if (typeof square !== "string" || !/^[a-h][1-8]$/.test(square)) return;
+      const base = { fen, moveHistory, viewIndex, isLiveMode };
+      setVariationPreviewState((previous) => {
+        if (previous && isVariationPreviewCurrent(previous, base)) {
+          const frame = getVariationFrame(previous);
+          const currentFen = frame?.fen || previous.startFen;
+          const visuals = computeStepVisuals({
+            startFen: currentFen,
+            moves: [],
+            ply: 0,
+            focusSquares: [square],
+            showAttacks: true,
+          });
+          return {
+            ...previous,
+            overlayStep: frame?.step ?? previous.step,
+            overlaySquares: [square],
+            overlayArrows: visuals.overlayArrows,
+          };
+        }
+        const currentFen = displayGame.fen();
+        const visuals = computeStepVisuals({
+          startFen: currentFen,
+          moves: [],
+          ply: 0,
+          focusSquares: [square],
+          showAttacks: true,
+        });
+        return (
+          createPositionPreview({
+            cardKey: cardKey || `square-highlight-${square}`,
+            kind: "ai",
+            startFen: currentFen,
+            base,
+            overlayArrows: visuals.overlayArrows,
+            overlaySquares: [square],
+          }) || previous
+        );
+      });
+    },
+    [displayGame, fen, moveHistory, viewIndex, isLiveMode],
+  );
+
   // A new lesson position replaces whatever preview was shown over it.
   useEffect(() => {
     setVariationPreviewState(null);
@@ -1437,6 +1485,7 @@ const App = () => {
               onLearnWithAI={handleLearnWithAI}
               onExplainOpening={handleExplainOpening}
               onPreviewVariation={handlePreviewVariation}
+              onHighlightSquare={handleHighlightSquare}
               activeVariation={
                 variationPreview
                   ? {
@@ -1486,6 +1535,7 @@ const App = () => {
                   : null
               }
               onPreviewVariation={handlePreviewVariation}
+              onHighlightSquare={handleHighlightSquare}
               onClearChat={() => {
                 setVariationPreviewState(null);
                 bumpGameEpoch();

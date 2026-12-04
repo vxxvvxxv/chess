@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 
 import {
   buildFallbackWalkthrough,
+  createValidatedBoardSession,
   extractPositionFacts,
+  extractWhatIfMove,
   formatLineEval,
   normalizeWalkthroughPayload,
   shouldRouteToWalkthrough,
@@ -148,7 +150,10 @@ describe("coach-grounding", () => {
       "Подскажи ход",
       "Как защититься от этой угрозы?",
       "Разбери позицию",
+      "А если бы я пошёл конём на g5? Что было бы тогда?",
+      "Что будет если сыграть d4?",
       "What should I do next?",
+      "What if I play Ng5?",
       "Show me the best variations",
       "Help me here",
     ]) {
@@ -165,5 +170,43 @@ describe("coach-grounding", () => {
     ]) {
       expect(shouldRouteToWalkthrough(q), q).toBe(false);
     }
+  });
+
+  it("extracts hypothetical moves from Russian and English what-if questions", () => {
+    // Position after 1. e4 c6 2. Nf3 d5 3. c3 dxe4 (White to move 4.)
+    const caroKannFen =
+      "rnbqkbnr/pp2pppp/2p5/8/4p3/2P2N2/PP1P1PPP/RNBQKB1R w KQkq - 0 4";
+
+    const ng5 = extractWhatIfMove(
+      "А если бы я пошёл конём на g5? Что было бы тогда?",
+      caroKannFen,
+    );
+    expect(ng5).toMatchObject({ san: "Ng5", uci: "f3g5", from: "f3", to: "g5" });
+
+    const qa4 = extractWhatIfMove("What if I play Qa4?", caroKannFen);
+    expect(qa4).toMatchObject({ san: "Qa4", uci: "d1a4" });
+
+    const nonWhatIf = extractWhatIfMove("Конь на g5 стоит активно", caroKannFen);
+    expect(nonWhatIf).toBeNull();
+  });
+
+  it("validates AI board tool calls and rejects illegal moves like Qb7", () => {
+    const caroKannFen =
+      "rnbqkbnr/pp2pppp/2p5/8/4p3/2P2N2/PP1P1PPP/RNBQKB1R w KQkq - 0 4";
+    const session = createValidatedBoardSession(caroKannFen);
+
+    const m1 = session.applyMakeMove("Ng5");
+    expect(m1.ok).toBe(true);
+    expect(m1.san).toBe("Ng5");
+    expect(m1.fenBefore).toBe(caroKannFen);
+
+    const m2 = session.applyMakeMove("Nf6");
+    expect(m2.ok).toBe(true);
+
+    // Illegal hallucinated move Qb7 must be rejected without corrupting state
+    const bad = session.applyMakeMove("Qb7");
+    expect(bad.ok).toBe(false);
+    expect(bad.error).toContain("Illegal move");
+    expect(session.getFen()).toBe(m2.fenAfter);
   });
 });

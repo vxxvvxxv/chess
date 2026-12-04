@@ -1752,6 +1752,7 @@ const TrainingAIChat = ({
   tokenStats,
   onClearChat,
   onPreviewVariation,
+  onHighlightSquare,
   activeVariation,
 }) => {
   const { t } = useI18n();
@@ -1826,6 +1827,7 @@ const TrainingAIChat = ({
                       linkKey={message.id || `train-msg-${index}`}
                       activeVariation={activeVariation}
                       onPreviewVariation={onPreviewVariation}
+                      onHighlightSquare={onHighlightSquare}
                     />
                   </div>
                   <div className="flex justify-end pt-1 border-t border-white/10">
@@ -1981,6 +1983,7 @@ export default function TrainingPanel({
   onLearnWithAI,
   onExplainOpening,
   onPreviewVariation,
+  onHighlightSquare,
   activeVariation,
   tokenStats,
   setMessages,
@@ -2272,6 +2275,7 @@ export default function TrainingPanel({
             <TrainingAIChat
               messages={messages}
               onPreviewVariation={onPreviewVariation}
+              onHighlightSquare={onHighlightSquare}
               activeVariation={activeVariation}
               onSendMessage={onSendMessage}
               isLoading={isLoading}

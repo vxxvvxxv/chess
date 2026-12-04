@@ -3,6 +3,7 @@ import { GoogleGenAI, createPartFromFunctionResponse } from "@google/genai";
 import { BOARD_MARKER_RULE } from "@/lib/board-annotations";
 import {
   buildWalkthroughPrompt,
+  createValidatedBoardSession,
   WALKTHROUGH_RESPONSE_SCHEMA,
 } from "@/lib/coach-grounding";
 
@@ -215,6 +216,7 @@ Student ELO: ~${elo}`;
 
   let contents = toGoogleContents(messages);
   const actions = [];
+  const boardSession = createValidatedBoardSession(fen);
   let toolTurns = 0;
 
   // ── Agentic loop: run until no more function calls ────────────────────────
@@ -239,31 +241,50 @@ Student ELO: ~${elo}`;
     for (const [index, call] of functionCalls.entries()) {
       const { name, args: functionArguments = {}, id } = call;
       let actionResult = "Action executed.";
+      let actionOk = true;
 
       if (name === "set_board_position") {
-        const action = {
-          type: "SET_POSITION",
-          fen: asString(functionArguments.fen),
-          explanation: asString(
-            functionArguments.explanation,
-            "Teaching position loaded.",
-          ),
-        };
-        actions.push(action);
-        onAction?.(action);
-        actionResult = `Position loaded: ${action.fen}`;
+        const checked = boardSession.applySetPosition(
+          asString(functionArguments.fen),
+        );
+        if (checked.ok) {
+          const action = {
+            type: "SET_POSITION",
+            fen: checked.fen,
+            explanation: asString(
+              functionArguments.explanation,
+              "Teaching position loaded.",
+            ),
+          };
+          actions.push(action);
+          onAction?.(action);
+          actionResult = `Position loaded: ${action.fen}`;
+        } else {
+          actionOk = false;
+          actionResult = checked.error;
+        }
       } else if (name === "make_move") {
-        const action = {
-          type: "MAKE_MOVE",
-          san: asString(functionArguments.san),
-          explanation: asString(
-            functionArguments.explanation,
-            "Demonstration move played.",
-          ),
-        };
-        actions.push(action);
-        onAction?.(action);
-        actionResult = `Move ${action.san} played on the board.`;
+        const checked = boardSession.applyMakeMove(
+          asString(functionArguments.san),
+        );
+        if (checked.ok) {
+          const action = {
+            type: "MAKE_MOVE",
+            san: checked.san,
+            fenBefore: checked.fenBefore,
+            fenAfter: checked.fenAfter,
+            explanation: asString(
+              functionArguments.explanation,
+              "Demonstration move played.",
+            ),
+          };
+          actions.push(action);
+          onAction?.(action);
+          actionResult = `Move ${action.san} played on the board. New FEN: ${action.fenAfter}`;
+        } else {
+          actionOk = false;
+          actionResult = checked.error;
+        }
       } else if (name === "flip_board") {
         const action = {
           type: "FLIP_BOARD",
@@ -273,13 +294,14 @@ Student ELO: ~${elo}`;
         onAction?.(action);
         actionResult = `Board flipped to ${action.orientation} view.`;
       } else {
+        actionOk = false;
         actionResult = `Unknown action requested: ${name}`;
       }
 
       functionResponseParts.push(
         createPartFromFunctionResponse(id || `${name}-${index + 1}`, name, {
           result: actionResult,
-          ok: !actionResult.startsWith("Unknown"),
+          ok: actionOk,
         }),
       );
     }

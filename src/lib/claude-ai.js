@@ -3,6 +3,7 @@
 import { BOARD_MARKER_RULE } from "@/lib/board-annotations";
 import {
   buildWalkthroughPrompt,
+  createValidatedBoardSession,
   WALKTHROUGH_RESPONSE_SCHEMA,
 } from "@/lib/coach-grounding";
 
@@ -245,6 +246,7 @@ export const sendClaudeChatMessage = async ({
   const system = buildSystemPrompt({ fen, elo, language });
   let apiMessages = toClaudeMessages(messages);
   const actions = [];
+  const boardSession = createValidatedBoardSession(fen);
   let toolTurns = 0;
 
   let data = await callClaudeEndpoint({
@@ -268,31 +270,50 @@ export const sendClaudeChatMessage = async ({
     for (const call of toolUses) {
       const { name, input = {}, id } = call;
       let resultText = "Action executed.";
+      let isError = false;
 
       if (name === "set_board_position") {
-        const action = {
-          type: "SET_POSITION",
-          fen: typeof input.fen === "string" ? input.fen : "",
-          explanation:
-            typeof input.explanation === "string"
-              ? input.explanation
-              : "Position loaded.",
-        };
-        actions.push(action);
-        onAction?.(action);
-        resultText = `Position loaded: ${action.fen}`;
+        const checked = boardSession.applySetPosition(
+          typeof input.fen === "string" ? input.fen : "",
+        );
+        if (checked.ok) {
+          const action = {
+            type: "SET_POSITION",
+            fen: checked.fen,
+            explanation:
+              typeof input.explanation === "string"
+                ? input.explanation
+                : "Position loaded.",
+          };
+          actions.push(action);
+          onAction?.(action);
+          resultText = `Position loaded: ${action.fen}`;
+        } else {
+          isError = true;
+          resultText = checked.error;
+        }
       } else if (name === "make_move") {
-        const action = {
-          type: "MAKE_MOVE",
-          san: typeof input.san === "string" ? input.san : "",
-          explanation:
-            typeof input.explanation === "string"
-              ? input.explanation
-              : "Demonstration move played.",
-        };
-        actions.push(action);
-        onAction?.(action);
-        resultText = `Move ${action.san} played on the board.`;
+        const checked = boardSession.applyMakeMove(
+          typeof input.san === "string" ? input.san : "",
+        );
+        if (checked.ok) {
+          const action = {
+            type: "MAKE_MOVE",
+            san: checked.san,
+            fenBefore: checked.fenBefore,
+            fenAfter: checked.fenAfter,
+            explanation:
+              typeof input.explanation === "string"
+                ? input.explanation
+                : "Demonstration move played.",
+          };
+          actions.push(action);
+          onAction?.(action);
+          resultText = `Move ${action.san} played on the board. New FEN: ${action.fenAfter}`;
+        } else {
+          isError = true;
+          resultText = checked.error;
+        }
       } else if (name === "flip_board") {
         const action = {
           type: "FLIP_BOARD",
@@ -302,6 +323,7 @@ export const sendClaudeChatMessage = async ({
         onAction?.(action);
         resultText = `Board flipped to ${action.orientation}.`;
       } else {
+        isError = true;
         resultText = `Unknown tool: ${name}`;
       }
 
@@ -309,6 +331,7 @@ export const sendClaudeChatMessage = async ({
         type: "tool_result",
         tool_use_id: id,
         content: resultText,
+        ...(isError ? { is_error: true } : {}),
       });
     }
 
