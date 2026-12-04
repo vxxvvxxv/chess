@@ -603,7 +603,7 @@ const findHangingPieces = (game, victimColor) => {
  * Detect if opponent's last move created a fork (one piece attacks 2+ enemy pieces).
  * Returns the forking piece info if found.
  */
-const detectFork = (game, opponentColor, lastMoveTo) => {
+export const detectFork = (game, opponentColor, lastMoveTo) => {
   if (!lastMoveTo) return null;
   const victimColor = opponentColor === "w" ? "b" : "w";
   const PIECE_VALUES = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 };
@@ -673,7 +673,7 @@ const PIN_VALUES = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 };
  *
  * Returns { pins: PinInfo[], skewers: SkewInfo[] }
  */
-const detectPinsAndSkewers = (game, opponentColor) => {
+export const detectPinsAndSkewers = (game, opponentColor) => {
   const playerColor = opponentColor === "w" ? "b" : "w";
   const board = game.board();
   const pins = [];

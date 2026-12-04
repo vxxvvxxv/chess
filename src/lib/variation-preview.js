@@ -94,19 +94,27 @@ export const createVariationPreview = ({
   base,
   overlayArrows = null,
   overlaySquares = null,
+  overlayStep = null,
 }) => {
   const built = buildVariationPositions(startFen, moves);
   if (!built.startFen || built.positions.length === 0) return null;
+  const clampedStep = clampStep(step, built.positions.length);
   return {
     cardKey,
     kind,
     startFen: built.startFen,
     positions: built.positions,
     failedAt: built.failedAt,
-    step: clampStep(step, built.positions.length),
+    step: clampedStep,
     base,
-    // Extra arrows (e.g. a pin's geometry) drawn on the line's last position;
-    // dropped if some move of the line could not be applied.
+    // Step on which overlays apply (defaults to the line's last position when
+    // omitted, keeping full backward compatibility with threat/speech overlays).
+    overlayStep:
+      overlayStep === null || overlayStep === undefined
+        ? null
+        : clampStep(overlayStep, built.positions.length),
+    // Extra arrows (e.g. a pin's geometry or attack lines); dropped if some
+    // move of the line could not be applied.
     overlayArrows:
       Array.isArray(overlayArrows) && built.failedAt === null
         ? overlayArrows
@@ -323,11 +331,16 @@ export const selectProgrammaticArrows = ({
   if (trainingBoard?.isTrainingActive) return trainingBoard.arrows || [];
   if (variationPreview) {
     const arrow = getVariationArrow(variationPreview);
-    const atLastStep =
-      clampStep(variationPreview.step, variationPreview.positions.length) ===
-      variationPreview.positions.length;
+    const total = variationPreview.positions.length;
+    const targetOverlayStep =
+      variationPreview.overlayStep === null ||
+      variationPreview.overlayStep === undefined
+        ? total
+        : variationPreview.overlayStep;
+    const atOverlayStep =
+      clampStep(variationPreview.step, total) === targetOverlayStep;
     const overlay =
-      atLastStep && Array.isArray(variationPreview.overlayArrows)
+      atOverlayStep && Array.isArray(variationPreview.overlayArrows)
         ? variationPreview.overlayArrows
         : [];
     return [...(arrow ? [arrow] : []), ...overlay];
@@ -336,15 +349,20 @@ export const selectProgrammaticArrows = ({
 };
 
 /**
- * Squares to outline on the board for a preview: only on the line's last
- * position, where its overlay belongs.
+ * Squares to outline on the board for a preview: shown on `overlayStep`
+ * (or the line's last position when `overlayStep` is not set).
  */
 export const selectOverlaySquares = (variationPreview) => {
   if (!variationPreview || !Array.isArray(variationPreview.overlaySquares)) {
     return [];
   }
   const total = variationPreview.positions.length;
-  return clampStep(variationPreview.step, total) === total
+  const targetOverlayStep =
+    variationPreview.overlayStep === null ||
+    variationPreview.overlayStep === undefined
+      ? total
+      : variationPreview.overlayStep;
+  return clampStep(variationPreview.step, total) === targetOverlayStep
     ? variationPreview.overlaySquares
     : [];
 };

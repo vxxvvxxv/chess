@@ -417,3 +417,36 @@ describe("numbered move label in the preview bar", () => {
     expect(getVariationMoveLabel(stepVariationPreview(preview, -2))).toBeNull();
   });
 });
+
+describe("overlayStep for mid-line walkthrough overlays", () => {
+  it("shows overlayArrows and overlaySquares on the specified step and hides them on other steps", async () => {
+    const { selectOverlaySquares } = await import("./variation-preview");
+    const overlayArrow = {
+      startSquare: "c4",
+      endSquare: "f7",
+      color: "rgba(239, 68, 68, 0.85)",
+    };
+    const preview = createVariationPreview({
+      cardKey: "walk",
+      kind: "best",
+      startFen: START,
+      moves: ["e4", "e5", "Nf3", "Nc6"],
+      step: 1,
+      overlayStep: 1,
+      overlayArrows: [overlayArrow],
+      overlaySquares: ["f7"],
+      base: {},
+    });
+
+    expect(
+      selectProgrammaticArrows({ variationPreview: preview }),
+    ).toContainEqual(overlayArrow);
+    expect(selectOverlaySquares(preview)).toEqual(["f7"]);
+
+    const stepped = stepVariationPreview(preview, 1);
+    expect(
+      selectProgrammaticArrows({ variationPreview: stepped }),
+    ).not.toContainEqual(overlayArrow);
+    expect(selectOverlaySquares(stepped)).toEqual([]);
+  });
+});
