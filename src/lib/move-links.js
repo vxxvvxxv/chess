@@ -458,10 +458,21 @@ export const remarkMoveLinks =
       const localEnd = token.end - segment.offset;
       const value = segment.node.value;
       const leading = value.length - value.trimStart().length;
+      const trailingEnd = value.trimEnd().length;
       const wholeNode =
-        localStart === leading && localEnd === value.trimEnd().length;
-      // Inline code is linked only when it is exactly one move, e.g. `Nxc6`.
-      if (segment.node.type === "inlineCode" && !wholeNode) continue;
+        localStart === leading && localEnd === trailingEnd;
+      const numberedInlineMove =
+        localEnd === trailingEnd &&
+        /^\s*\d+\s*(?:\.\.\.|…|\.)\s*$/.test(value.slice(0, localStart));
+      // Inline code is linked when it is one move (`Nxc6`) or a single
+      // numbered move (`3... dxe4`, `4. Nxe4`), ignoring FENs / longer code.
+      if (
+        segment.node.type === "inlineCode" &&
+        !wholeNode &&
+        !numberedInlineMove
+      ) {
+        continue;
+      }
       const parentType = segment.parent.type;
       tokens.push({
         ...token,
@@ -469,7 +480,7 @@ export const remarkMoveLinks =
         localStart,
         localEnd,
         marked:
-          wholeNode &&
+          (wholeNode || numberedInlineMove) &&
           (segment.node.type === "inlineCode" ||
             ((parentType === "strong" || parentType === "emphasis") &&
               segment.parent.children.length === 1)),

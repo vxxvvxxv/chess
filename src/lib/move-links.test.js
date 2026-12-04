@@ -355,4 +355,26 @@ describe("side-to-move ambiguity (user report: Qxd5 shown as White's move)", () 
       linked("1. e4 e5 2. Кf3 Кc6 3. Сc4 Сc5 4. О-О", [start]).slice(0, 7),
     ).toEqual(["e4@0.1", "e5@0.2", "Nf3@0.3", "Nc6@0.4", "Bc4@0.5", "Bc5@0.6"]);
   });
+
+  it("links numbered moves inside inline code and earlier game positions", () => {
+    const before3 = fenAfter(["e4", "c6", "Nf3", "d5"]);
+    const after3 = fenAfter(["c3", "dxe4"], before3);
+    const md =
+      "Если бы мы сыграли **3. Nc3**, черные бьют `3... dxe4`, ответ белых: `4. Nxe4`.";
+    const registry = { lines: [] };
+    const html = renderToStaticMarkup(
+      createElement(
+        ReactMarkdown,
+        { remarkPlugins: [remarkMoveLinks({ fens: [after3, before3], registry })] },
+        md,
+      ),
+    );
+    expect(html).toContain('href="#move-link-0-1"');
+    expect(html).toContain('href="#move-link-0-2"');
+    expect(html).toContain('href="#move-link-0-3"');
+    expect(registry.lines[0]).toEqual({
+      startFen: before3,
+      moves: ["Nc3", "dxe4", "Nxe4"],
+    });
+  });
 });

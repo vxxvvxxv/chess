@@ -42,7 +42,8 @@ const buildSystemPrompt = ({ fen, elo, language = "ru" }) =>
 Core rules:
 - ${buildLanguageRule(language)}
 - Be concise and structured by default. Go deeper when asked.
-- NEVER move pieces or change the board unless the student explicitly asks to demonstrate moves on the board.
+- Board tools (set_board_position, make_move, flip_board) safely show a non-destructive preview on the board (never altering the real game) and create separate clickable, voice-ready move cards in the chat. Every move is validated by chess.js.
+- When the student asks to explain a concrete continuation, variation, alternative line, or earlier move, demonstrate 2-4 key moves step-by-step using set_board_position (picking an exact FEN from the prompt when revisiting an earlier move) and make_move calls with a concise explanation for each move. Skip board tools for pure rules/definitions/summary questions.
 - Never invent or hallucinate tactics that contradict Stockfish lines when Stockfish analysis is provided; always trust the Stockfish calculation as ground truth and explain its logic in human terms.
 - When explaining a bad move or blunder, always cover: 1) why the move is bad, 2) what the opponent can play next (punishment), 3) what move was better and what tactic/plan follows.
 - Write every chess move in English SAN (never Russian piece letters, never only in words), with its real move number from the current game: a White move as "12. Bf3", a Black move as "11... Qxd5" (lichess style). The chat turns such moves into clickable board previews.
@@ -50,8 +51,6 @@ Core rules:
 - Match vocabulary and depth to the student's ELO (~${elo}).
 - Encourage the student and frame mistakes as learning opportunities.
 ${BOARD_MARKER_RULE}
-
-Board tools (set_board_position, make_move, flip_board) are available ONLY when the student explicitly asks for a live demonstration on the board.
 
 Current board position (FEN): ${fen}
 Student ELO: ~${elo}`;

@@ -151,6 +151,20 @@ const createTokenStats = () => ({
   summaryEnabled: false,
 });
 
+const getRecentHistoryEntries = (game, maxPlies = 6) => {
+  try {
+    const verbose = game.history({ verbose: true });
+    if (!Array.isArray(verbose) || verbose.length === 0) return [];
+    return verbose.slice(-maxPlies).map((mv) => ({
+      before: mv.before,
+      after: mv.after,
+      label: formatNumberedLine(mv.before, [mv.san]),
+    }));
+  } catch {
+    return [];
+  }
+};
+
 const buildPositionAwarePrompt = (
   game,
   userMessage,
@@ -163,6 +177,7 @@ const buildPositionAwarePrompt = (
 ) => {
   const moveHistorySan = game.history();
   const activeFen = fenOverride || game.fen();
+  const recentEntries = getRecentHistoryEntries(game, 6);
   const sideToMove =
     (activeFen.split(" ")[1] || game.turn()) === "w" ? "White" : "Black";
   const lastMove = moveHistorySan.at(-1) || "None";
@@ -213,6 +228,15 @@ const buildPositionAwarePrompt = (
           "",
           "Stockfish top lines for this position (ground truth):",
           stockfishSummary,
+        ]
+      : []),
+    ...(recentEntries.length > 0
+      ? [
+          "",
+          "Recent move FENs (use an exact FEN below with set_board_position if demonstrating an earlier move or alternative):",
+          ...recentEntries.map(
+            (entry) => `- Before ${entry.label}: ${entry.before}`,
+          ),
         ]
       : []),
     "",
@@ -627,13 +651,18 @@ const useAiChat = ({
         });
 
         const messageId = `ai-${Date.now()}`;
+        const recentHistoryFens = getRecentHistoryEntries(gameRef.current, 6)
+          .reverse()
+          .map((entry) => entry.before);
         // Positions the reply talks about, so moves in its text can be
         // linked to the board: positions the AI set up, then the request's
-        // position, then extra context (e.g. before/after the explained move).
+        // position, then extra context, then recent game positions (so past
+        // alternatives like "3. Nc3" also link to their exact move).
         const boardFens = [
           ...pendingActionMessages.map((m) => m.boardFen).filter(Boolean),
           activeFen,
           ...contextFens,
+          ...recentHistoryFens,
         ].filter((fen, index, all) => fen && all.indexOf(fen) === index);
         setMessages((previous) => [
           ...previous,
