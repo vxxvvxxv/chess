@@ -450,23 +450,40 @@ const clearCueTimers = () => {
   for (const timer of cueTimers) clearTimeout(timer);
   cueTimers.clear();
 };
+const runCueSafely = (run, seq) => {
+  if (!isCurrent(seq)) return;
+  try {
+    run();
+  } catch (error) {
+    console.warn("[tts] cue failed", error);
+  }
+};
+
 const scheduleCue = (delaySeconds, run, seq) => {
-  const timer = setTimeout(
-    () => {
-      cueTimers.delete(timer);
-      if (!isCurrent(seq)) return;
-      try {
-        run();
-      } catch (error) {
-        console.warn("[tts] cue failed", error);
-      }
-    },
-    Math.max(0, delaySeconds * 1000),
-  );
+  const ms = Math.round(delaySeconds * 1000);
+  if (ms <= 0) {
+    runCueSafely(run, seq);
+    return;
+  }
+  const timer = setTimeout(() => {
+    cueTimers.delete(timer);
+    runCueSafely(run, seq);
+  }, ms);
   cueTimers.add(timer);
 };
 
-export const stopSpeaking = () => {
+// External players (e.g. WalkthroughPlayer) register a stop hook so starting
+// regular speech stops any active walkthrough and vice versa.
+const externalStopHandlers = new Set();
+let isStoppingExternal = false;
+
+export const registerExternalStopHandler = (handler) => {
+  if (typeof handler !== "function") return () => {};
+  externalStopHandlers.add(handler);
+  return () => externalStopHandlers.delete(handler);
+};
+
+export const stopSpeaking = ({ notifyExternal = true } = {}) => {
   playbackSeq += 1;
   if (currentAbortController) {
     currentAbortController.abort();
@@ -492,6 +509,20 @@ export const stopSpeaking = () => {
   currentSpeakingId = null;
   currentStatus = null;
   notifyListeners();
+  if (notifyExternal && !isStoppingExternal) {
+    isStoppingExternal = true;
+    try {
+      for (const handler of externalStopHandlers) {
+        try {
+          handler();
+        } catch {
+          // ignore
+        }
+      }
+    } finally {
+      isStoppingExternal = false;
+    }
+  }
 };
 
 // Vite HMR replaces this module with a fresh copy; without this the old copy
@@ -576,6 +607,7 @@ const streamPcmInto = async ({
   signal,
   startAt,
   onFirstAudio,
+  onSegmentStart,
 }) => {
   const response = await fetch(url, { signal });
   if (!response.ok || !response.body)
@@ -628,6 +660,7 @@ const streamPcmInto = async ({
     if (startTime === null) {
       startTime = playHead;
       onFirstAudio?.();
+      onSegmentStart?.(startTime);
     }
     playHead += buffer.duration;
   }
@@ -708,6 +741,18 @@ const playPiperSegments = ({ segments, voice, rate, seq }) => {
             started = true;
             if (isCurrent(seq)) setStatus("speaking");
           },
+          onSegmentStart: (segStart) => {
+            // Schedule cues at the start of the segment immediately so the board
+            // updates right as the first PCM chunk starts, not after stream end.
+            for (const cue of segment.cues || []) {
+              if (cue.fraction > 0) continue;
+              scheduleCue(
+                segStart + (cue.delay || 0) / (rate || 1) - context.currentTime,
+                cue.run,
+                seq,
+              );
+            }
+          },
         });
         if (settled) return;
         if (!scheduled) continue;
@@ -715,6 +760,7 @@ const playPiperSegments = ({ segments, voice, rate, seq }) => {
         playHead = scheduled.endTime + (segment.pause || 0) / (rate || 1);
         const duration = scheduled.endTime - scheduled.startTime;
         for (const cue of segment.cues || []) {
+          if (cue.fraction <= 0) continue;
           scheduleCue(
             scheduled.startTime +
               duration * cue.fraction +
@@ -748,8 +794,26 @@ const playPiperSegments = ({ segments, voice, rate, seq }) => {
   });
 };
 
+const sleepCancelable = (seconds, signal, seq) =>
+  new Promise((resolve) => {
+    const ms = Math.max(0, Math.round(seconds * 1000));
+    if (ms === 0 || signal?.aborted || !isCurrent(seq)) {
+      resolve();
+      return;
+    }
+    const timer = setTimeout(() => {
+      signal?.removeEventListener("abort", onAbort);
+      resolve();
+    }, ms);
+    const onAbort = () => {
+      clearTimeout(timer);
+      resolve();
+    };
+    signal?.addEventListener("abort", onAbort, { once: true });
+  });
+
 /** Edge (MP3) / Piper without Web Audio: stream into an <audio> element. */
-const playOnServer = async ({ engine, voice, text, rate, seq }) => {
+const playOnServer = async ({ engine, voice, text, rate, seq, onStart }) => {
   const controller = new AbortController();
   currentAbortController = controller;
   const request = await requestServerTts({
@@ -761,10 +825,94 @@ const playOnServer = async ({ engine, voice, text, rate, seq }) => {
   });
   if (!isCurrent(seq)) return { status: "aborted" };
   if (!request.ok) return { status: request.status, reason: request.reason };
-  return playWithAudioElement({ url: request.url, seq });
+  return playWithAudioElement({ url: request.url, seq, onStart });
 };
 
-const playWithAudioElement = ({ url, seq }) =>
+/**
+ * Edge / server <audio> playback sentence-by-sentence with board cues and
+ * background prefetch of the next segment.
+ */
+const playServerSegments = async ({ engine, voice, segments, rate, seq }) => {
+  const controller = new AbortController();
+  currentAbortController = controller;
+  let started = false;
+  let nextRequestPromise = null;
+
+  const requestSegment = (segmentText) =>
+    requestServerTts({
+      engine,
+      voice,
+      text: segmentText,
+      rate,
+      signal: controller.signal,
+    });
+
+  for (let index = 0; index < segments.length; index += 1) {
+    if (!isCurrent(seq) || controller.signal.aborted) {
+      return { status: "aborted" };
+    }
+    const segment = segments[index];
+    const request = await (nextRequestPromise || requestSegment(segment.text));
+    nextRequestPromise = null;
+
+    if (!isCurrent(seq) || controller.signal.aborted) {
+      return { status: "aborted" };
+    }
+    if (!request.ok) {
+      return started
+        ? { status: "interrupted", reason: request.reason }
+        : { status: request.status, reason: request.reason };
+    }
+
+    // Prefetch the next segment while this one plays to avoid inter-sentence gaps.
+    const nextSegment = segments[index + 1];
+    if (nextSegment) {
+      nextRequestPromise = requestSegment(nextSegment.text);
+    }
+
+    const playResult = await playWithAudioElement({
+      url: request.url,
+      seq,
+      onStart: (audio) => {
+        started = true;
+        const estimatedDuration =
+          Number.isFinite(audio?.duration) && audio.duration > 0
+            ? audio.duration
+            : Math.max(0.6, segment.text.length / (14 * (rate || 1)));
+        for (const cue of segment.cues || []) {
+          const delaySeconds =
+            cue.fraction <= 0
+              ? (cue.delay || 0) / (rate || 1)
+              : estimatedDuration * cue.fraction +
+                (cue.delay || 0) / (rate || 1);
+          scheduleCue(delaySeconds, cue.run, seq);
+        }
+      },
+    });
+
+    if (!isCurrent(seq)) return { status: "aborted" };
+    if (playResult.status !== "played") {
+      if (started && playResult.status === "failed") {
+        return { status: "interrupted", reason: playResult.reason };
+      }
+      return playResult;
+    }
+
+    if (segment.pause > 0 && index < segments.length - 1) {
+      await sleepCancelable(
+        segment.pause / (rate || 1),
+        controller.signal,
+        seq,
+      );
+    }
+  }
+
+  return started
+    ? { status: "played" }
+    : { status: "failed", reason: "empty audio" };
+};
+
+const playWithAudioElement = ({ url, seq, onStart }) =>
   new Promise((resolve) => {
     const audio = new window.Audio();
     currentAudio = audio;
@@ -789,8 +937,11 @@ const playWithAudioElement = ({ url, seq }) =>
 
     audio.onplaying = () => {
       if (!isCurrent(seq)) return;
-      started = true;
-      setStatus("speaking");
+      if (!started) {
+        started = true;
+        setStatus("speaking");
+        onStart?.(audio);
+      }
     };
     audio.onended = () => settle({ status: "played" });
     audio.onerror = () =>
@@ -835,40 +986,123 @@ const findBrowserVoice = (voices, lang) =>
       .startsWith(lang),
   ) || null;
 
-const speakNowWithBrowser = (synth, voices, { text, lang, rate, seq }) => {
-  // Without a voice for the language Chrome/Firefox on Linux stay silent
-  // (no speech-dispatcher / no Russian voice), so say so instead.
-  const voice = findBrowserVoice(voices, lang);
-  if (!voice) {
-    notify("error", "tts.noBrowserVoice", { lang });
-    return Promise.resolve({ status: "failed", reason: "no voice" });
-  }
-
-  return new Promise((resolve) => {
+const speakOneBrowserUtterance = (
+  synth,
+  voice,
+  { text, lang, rate, seq, cues = [], onStart },
+) =>
+  new Promise((resolve) => {
     try {
-      synth.cancel();
       const utterance = new window.SpeechSynthesisUtterance(text);
       utterance.lang = voice.lang || (lang === "ru" ? "ru-RU" : "en-US");
       utterance.voice = voice;
       utterance.rate = rate;
-      utterance.onstart = () => {
-        if (isCurrent(seq)) setStatus("speaking");
+      const pending = (cues || []).map((cue) => ({ ...cue, fired: false }));
+      const fireCue = (cue) => {
+        if (cue.fired) return;
+        cue.fired = true;
+        scheduleCue((cue.delay || 0) / (rate || 1), cue.run, seq);
       };
-      utterance.onend = () => resolve({ status: "played" });
+      let started = false;
+      const handleStart = () => {
+        if (started || !isCurrent(seq)) return;
+        started = true;
+        setStatus("speaking");
+        onStart?.();
+        for (const cue of pending) {
+          if (cue.fraction <= 0) fireCue(cue);
+        }
+      };
+      utterance.onstart = handleStart;
+      utterance.onboundary = (event) => {
+        if (!isCurrent(seq)) return;
+        const fraction =
+          text.length > 0 && Number.isFinite(event?.charIndex)
+            ? event.charIndex / text.length
+            : 0;
+        for (const cue of pending) {
+          if (!cue.fired && fraction >= cue.fraction) fireCue(cue);
+        }
+      };
+      utterance.onend = () => {
+        if (isCurrent(seq)) {
+          // Ensure any cue whose browser did not emit onboundary still runs.
+          for (const cue of pending) {
+            if (!cue.fired) fireCue(cue);
+          }
+        }
+        resolve({ status: "played" });
+      };
       utterance.onerror = (event) =>
         resolve({
           status: event?.error === "interrupted" ? "aborted" : "failed",
           reason: event?.error,
         });
       synth.speak(utterance);
-      if (isCurrent(seq)) setStatus("speaking");
+      handleStart();
     } catch (error) {
       resolve({ status: "failed", reason: error?.message });
     }
   });
+
+const speakNowWithBrowser = async (
+  synth,
+  voices,
+  { rawText, text, cues = [], lang, rate, seq, onStart },
+) => {
+  // Without a voice for the language Chrome/Firefox on Linux stay silent
+  // (no speech-dispatcher / no Russian voice), so say so instead.
+  const voice = findBrowserVoice(voices, lang);
+  if (!voice) {
+    notify("error", "tts.noBrowserVoice", { lang });
+    return { status: "failed", reason: "no voice" };
+  }
+
+  try {
+    synth.cancel();
+  } catch {
+    // ignore
+  }
+
+  const hasCues = Array.isArray(cues) && cues.length > 0 && rawText;
+  if (!hasCues) {
+    return speakOneBrowserUtterance(synth, voice, {
+      text,
+      lang,
+      rate,
+      seq,
+      onStart,
+    });
+  }
+
+  const segments = buildSpeechSegments(rawText, cues, lang);
+  if (segments.length === 0) return { status: "played" };
+  for (let index = 0; index < segments.length; index += 1) {
+    if (!isCurrent(seq)) return { status: "aborted" };
+    const segment = segments[index];
+    const result = await speakOneBrowserUtterance(synth, voice, {
+      text: segment.text,
+      lang,
+      rate,
+      seq,
+      cues: segment.cues,
+      onStart: index === 0 ? onStart : undefined,
+    });
+    if (!isCurrent(seq)) return { status: "aborted" };
+    if (result.status !== "played") return result;
+  }
+  return { status: "played" };
 };
 
-const speakWithBrowser = ({ text, lang, rate, seq }) => {
+const speakWithBrowser = ({
+  rawText,
+  text,
+  cues = [],
+  lang,
+  rate,
+  seq,
+  onStart,
+}) => {
   if (
     typeof window === "undefined" ||
     !("speechSynthesis" in window) ||
@@ -881,11 +1115,27 @@ const speakWithBrowser = ({ text, lang, rate, seq }) => {
   const voices = synth.getVoices();
   // Voices often load asynchronously: wait for `voiceschanged` once.
   if (voices.length > 0) {
-    return speakNowWithBrowser(synth, voices, { text, lang, rate, seq });
+    return speakNowWithBrowser(synth, voices, {
+      rawText,
+      text,
+      cues,
+      lang,
+      rate,
+      seq,
+      onStart,
+    });
   }
   return waitForBrowserVoices(synth).then((loaded) =>
     isCurrent(seq)
-      ? speakNowWithBrowser(synth, loaded, { text, lang, rate, seq })
+      ? speakNowWithBrowser(synth, loaded, {
+          rawText,
+          text,
+          cues,
+          lang,
+          rate,
+          seq,
+          onStart,
+        })
       : { status: "aborted" },
   );
 };
@@ -953,13 +1203,34 @@ export const speakText = async (
 
     let result;
     if (engine === "browser") {
-      result = await speakWithBrowser({ text: spokenText, lang, rate, seq });
+      result = await speakWithBrowser({
+        rawText,
+        text: spokenText,
+        cues,
+        lang,
+        rate,
+        seq,
+      });
     } else if (engine === "piper" && getAudioContextClass()) {
       // Sentence by sentence: pauses between them, and cues (board sync).
       const segments = buildSpeechSegments(rawText, cues, lang);
       result = await playPiperSegments({
         segments,
         voice: pickVoice(PIPER_VOICES, settings.piperVoice, lang),
+        rate,
+        seq,
+      });
+    } else if (Array.isArray(cues) && cues.length > 0) {
+      // Edge (or Piper without Web Audio) with cues: sentence-by-sentence
+      // with background prefetch so board highlights sync on every engine.
+      const segments = buildSpeechSegments(rawText, cues, lang);
+      result = await playServerSegments({
+        engine,
+        voice:
+          engine === "piper"
+            ? pickVoice(PIPER_VOICES, settings.piperVoice, lang)
+            : pickVoice(EDGE_VOICES, settings.voice, lang),
+        segments,
         rate,
         seq,
       });
@@ -1037,4 +1308,192 @@ export const fetchTtsEngineStatus = async () => {
   } catch {
     return null;
   }
+};
+
+// ── Single-segment helpers for WalkthroughPlayer (Piper / Edge / Browser) ───
+
+/**
+ * Prefetch a server TTS stream URL for a single walkthrough step using the
+ * currently configured engine. Returns null when using browser speech or on failure.
+ */
+export const prefetchTtsSegment = async (
+  rawText,
+  { signal, overrideSettings = null } = {},
+) => {
+  const settings = overrideSettings
+    ? { ...getTtsSettings(), ...overrideSettings }
+    : getTtsSettings();
+  const engine = settings.engine;
+  if (engine !== "piper" && engine !== "edge") return null;
+  const lang = getTtsVoiceLang(settings) || getCoachLanguage() || "ru";
+  const text = normalizeChessTextForSpeech(rawText, lang);
+  if (!text) return null;
+  const rate = settings.rate || DEFAULT_TTS_SETTINGS.rate;
+  const voice =
+    engine === "piper"
+      ? pickVoice(PIPER_VOICES, settings.piperVoice, lang)
+      : pickVoice(EDGE_VOICES, settings.voice, lang);
+  const response = await requestServerTts({ engine, voice, text, rate, signal });
+  if (!response.ok) return null;
+  return { engine, voice, rate, text, url: response.url };
+};
+
+/**
+ * Speak a single walkthrough step using the full engine fallback chain
+ * (Piper → Edge → browser), optionally reusing a prefetched stream URL.
+ * Does NOT call external stop handlers so WalkthroughPlayer owns its lifecycle.
+ */
+export const playTtsSegment = async (
+  rawText,
+  {
+    id = "walkthrough",
+    prefetched = null,
+    overrideSettings = null,
+    onStart = null,
+  } = {},
+) => {
+  const settings = overrideSettings
+    ? { ...getTtsSettings(), ...overrideSettings }
+    : getTtsSettings();
+  const lang = getTtsVoiceLang(settings) || getCoachLanguage() || "ru";
+  const spokenText = normalizeChessTextForSpeech(rawText, lang);
+  if (!spokenText) return { status: "played" };
+
+  stopSpeaking({ notifyExternal: false });
+  const seq = playbackSeq;
+  currentSpeakingId = id;
+  setStatus("loading");
+
+  const rate = settings.rate || DEFAULT_TTS_SETTINGS.rate;
+  const chain = ENGINE_CHAINS[settings.engine] || ENGINE_CHAINS.piper;
+
+  for (let index = 0; index < chain.length; index += 1) {
+    const engine = chain[index];
+    if (!isCurrent(seq)) return { status: "aborted" };
+
+    const voice =
+      engine === "piper"
+        ? pickVoice(PIPER_VOICES, settings.piperVoice, lang)
+        : pickVoice(EDGE_VOICES, settings.voice, lang);
+
+    let result;
+    if (engine === "browser") {
+      result = await speakWithBrowser({
+        rawText,
+        text: spokenText,
+        lang,
+        rate,
+        seq,
+        onStart,
+      });
+    } else if (
+      prefetched &&
+      prefetched.engine === engine &&
+      prefetched.voice === voice &&
+      prefetched.url
+    ) {
+      if (engine === "piper" && getAudioContextClass()) {
+        const controller = new AbortController();
+        currentAbortController = controller;
+        const context = await getRunningAudioContext();
+        if (!isCurrent(seq)) return { status: "aborted" };
+        if (!context) {
+          result = { status: "blocked" };
+        } else {
+          try {
+            const scheduled = await streamPcmInto({
+              context,
+              url: prefetched.url,
+              signal: controller.signal,
+              startAt: 0,
+              onFirstAudio: () => {
+                if (isCurrent(seq)) {
+                  setStatus("speaking");
+                  onStart?.();
+                }
+              },
+            });
+            if (!isCurrent(seq)) return { status: "aborted" };
+            if (!scheduled) {
+              result = { status: "failed", reason: "empty audio" };
+            } else {
+              await sleepCancelable(
+                Math.max(0, scheduled.endTime - context.currentTime) + 0.05,
+                controller.signal,
+                seq,
+              );
+              result = isCurrent(seq)
+                ? { status: "played" }
+                : { status: "aborted" };
+            }
+          } catch (error) {
+            result =
+              !isCurrent(seq) || error?.name === "AbortError"
+                ? { status: "aborted" }
+                : { status: "failed", reason: error?.message || "stream error" };
+          }
+        }
+      } else {
+        result = await playWithAudioElement({
+          url: prefetched.url,
+          seq,
+          onStart,
+        });
+      }
+    } else if (engine === "piper" && getAudioContextClass()) {
+      const segments = [{ text: spokenText, pause: 0, cues: [] }];
+      let startedNotified = false;
+      const origSetStatus = () => {
+        if (!startedNotified) {
+          startedNotified = true;
+          onStart?.();
+        }
+      };
+      segments[0].cues = [{ fraction: 0, delay: 0, run: origSetStatus }];
+      result = await playPiperSegments({ segments, voice, rate, seq });
+    } else {
+      result = await playOnServer({
+        engine,
+        voice,
+        text: spokenText,
+        rate,
+        seq,
+        onStart,
+      });
+    }
+
+    if (!isCurrent(seq)) return { status: "aborted" };
+    if (result.status === "played") {
+      if (isCurrent(seq)) {
+        currentSpeakingId = null;
+        currentStatus = null;
+        notifyListeners();
+      }
+      return { status: "played", engine };
+    }
+    if (result.status === "aborted") return { status: "aborted" };
+    if (result.status === "blocked") {
+      notify("warning", "tts.autoplayBlocked");
+      stopSpeaking({ notifyExternal: false });
+      return { status: "blocked" };
+    }
+    if (result.status === "interrupted") {
+      notify("error", "tts.streamFailed", { reason: result.reason });
+      stopSpeaking({ notifyExternal: false });
+      return { status: "interrupted", reason: result.reason };
+    }
+
+    const next = chain[index + 1];
+    if (!next) break;
+    if (FALLBACK_MESSAGES[engine]) {
+      notify("warning", FALLBACK_MESSAGES[engine], {
+        reason: result.reason || "error",
+      });
+    }
+    currentAbortController = null;
+    setStatus("loading");
+  }
+
+  stopSpeaking({ notifyExternal: false });
+  return { status: "failed" };
 };

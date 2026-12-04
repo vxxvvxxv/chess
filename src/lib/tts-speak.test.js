@@ -251,6 +251,49 @@ describe("speakText", () => {
     expect(FakeAudio.instances).toHaveLength(0);
     expect(toastMock.warning).not.toHaveBeenCalled();
   });
+
+  it("runs board cues sentence-by-sentence on Edge TTS", async () => {
+    saveSettings({ engine: "edge", voice: "ru-RU-DmitryNeural" });
+    fetchMock
+      .mockResolvedValueOnce(jsonResponse(200, { url: "/api/tts/stream/e1" }))
+      .mockResolvedValueOnce(jsonResponse(200, { url: "/api/tts/stream/e2" }));
+
+    const text = "Ng5 атакует f7.\nd5 перекрывает диагональ.";
+    const fired = [];
+    const cues = [
+      { offset: text.indexOf("Ng5"), run: () => fired.push("Ng5") },
+      { offset: text.indexOf("d5"), run: () => fired.push("d5") },
+    ];
+
+    await expect(speakText(text, { id: "edge-cues", cues })).resolves.toBe(
+      true,
+    );
+
+    expect(fired).toEqual(["Ng5", "d5"]);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(FakeAudio.instances).toHaveLength(2);
+  });
+
+  it("runs board cues sentence-by-sentence on browser speechSynthesis", async () => {
+    saveSettings({ engine: "browser", voice: "ru-RU-DmitryNeural" });
+    speak.mockImplementation((utterance) => {
+      setTimeout(() => utterance.onend?.(), 0);
+    });
+
+    const text = "Ng5 атакует f7.\nd5 перекрывает диагональ.";
+    const fired = [];
+    const cues = [
+      { offset: text.indexOf("Ng5"), run: () => fired.push("Ng5") },
+      { offset: text.indexOf("d5"), run: () => fired.push("d5") },
+    ];
+
+    await expect(speakText(text, { id: "browser-cues", cues })).resolves.toBe(
+      true,
+    );
+
+    expect(fired).toEqual(["Ng5", "d5"]);
+    expect(speak).toHaveBeenCalledTimes(2);
+  });
 });
 
 describe("Piper through Web Audio with board cues", () => {

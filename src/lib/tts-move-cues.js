@@ -22,6 +22,8 @@ export const setMovePreviewHandler = (handler) => {
   };
 };
 
+export const getMovePreviewHandler = () => movePreviewHandler;
+
 // ── Heuristics for replies without markers ──────────────────────────────────
 
 const SQUARE_RE = /(?<![\p{L}\p{N}])([a-h][1-8])(?![\p{L}\p{N}])/gu;
