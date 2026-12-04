@@ -7,7 +7,7 @@ import { getEvalBarState } from "@/lib/eval-bar";
  * is seen from White's side; flipped together with the board otherwise.
  * The number sits at the edge of the side that is better.
  */
-const EvalBar = ({ score, orientation = "white", height, width = 22 }) => {
+const EvalBar = ({ score, orientation = "white", height, width = 30 }) => {
   const { t } = useI18n();
   const { whitePercent, label, leader } = getEvalBarState(score);
   const whiteAtBottom = orientation !== "black";
@@ -15,7 +15,8 @@ const EvalBar = ({ score, orientation = "white", height, width = 22 }) => {
   const labelAtBottom =
     (leader ?? "w") === "w" ? whiteAtBottom : !whiteAtBottom;
   const labelOnWhite = (leader ?? "w") === "w";
-  const narrow = width < 18;
+  const narrow = width < 24;
+  const isLongLabel = label.length >= 5;
 
   return (
     <div
@@ -38,9 +39,13 @@ const EvalBar = ({ score, orientation = "white", height, width = 22 }) => {
       {/* Centre line (0.0) */}
       <div className="absolute inset-x-0 top-1/2 h-px -translate-y-1/2 bg-neutral-500/60" />
       <span
-        className={`absolute inset-x-0 text-center font-bold tabular-nums leading-none select-none ${
-          narrow ? "text-[8px] tracking-tighter" : "text-[10px]"
-        } ${labelAtBottom ? "bottom-1" : "top-1"} ${
+        className={`absolute inset-x-0 text-center font-extrabold tabular-nums leading-none select-none ${
+          narrow
+            ? "text-[9px] tracking-tighter"
+            : isLongLabel
+              ? "text-[10px] tracking-tighter"
+              : "text-[12px] tracking-tight"
+        } ${labelAtBottom ? "bottom-1.5" : "top-1.5"} ${
           labelOnWhite ? "text-[#403d39]" : "text-[#f1f1ef]"
         }`}
       >

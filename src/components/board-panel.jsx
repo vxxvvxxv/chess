@@ -152,7 +152,7 @@ const CapturedRow = ({ pieces = [], adv = 0, lang = "ru" }) => {
       aria-label={tooltip || undefined}
     >
       {pieces.length > 0 && (
-        <div className="inline-flex items-center rounded-full bg-zinc-300/90 dark:bg-zinc-300/85 border border-zinc-400/60 dark:border-zinc-400/50 px-2 py-0.5 shadow-xs">
+        <div className="inline-flex items-center rounded-full bg-stone-300/70 dark:bg-[#666a64]/85 border border-stone-400/50 dark:border-white/10 px-2 py-0.5">
           {pieces.map((code, index) => {
             const key = `${code[0]}${code[1].toUpperCase()}`;
             const PieceSvg = defaultPieces[key];
@@ -308,7 +308,7 @@ const VariationPreviewBar = ({ preview, maxWidth }) => {
  *
  */
 /** Horizontal room taken by the eval bar plus its gap to the board. */
-const getEvalBarSpace = (narrow) => (narrow ? 14 + 4 : 22 + 8);
+const getEvalBarSpace = (narrow) => (narrow ? 20 + 4 : 30 + 8);
 
 const BoardPanel = ({
   game,
@@ -391,7 +391,7 @@ const BoardPanel = ({
     };
   }, [showEvalBar]);
 
-  const evalBarWidth = isNarrowBoard ? 14 : 22;
+  const evalBarWidth = isNarrowBoard ? 20 : 30;
   const evalBarGap = isNarrowBoard ? 4 : 8;
   // Rows above / below the board span the eval bar too.
   const rowWidth = showEvalBar
