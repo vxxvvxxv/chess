@@ -6,6 +6,7 @@ import {
   sendChatMessage,
   summarizeConversation,
 } from "@/lib/ai";
+import { parseAiError } from "@/lib/ai-errors";
 import { describePositionForAi } from "@/lib/board-annotations";
 import { computeStepVisuals } from "@/lib/board-attack-visuals";
 import {
@@ -53,6 +54,7 @@ const NON_CHAT_MESSAGE_TYPES = new Set([
   "best-move-card",
   "hint-card",
   "gm-thought",
+  "ai-error",
 ]);
 
 const SUMMARY_REQUEST_PATTERN =
@@ -656,12 +658,16 @@ const useAiChat = ({
         return replyText;
       } catch (error) {
         if (isStale()) return null;
+        const parsedError = parseAiError(error, language);
         setMessages((previous) => [
           ...previous,
           {
             ...messageFields,
+            id: `ai-err-${Date.now()}`,
             role: "assistant",
-            content: t("ai.errorPrefix", { message: error?.message ?? "" }),
+            type: "ai-error",
+            content: parsedError.title,
+            aiError: parsedError,
           },
         ]);
         return null;
@@ -1033,6 +1039,7 @@ const useAiChat = ({
 
         let walkthrough;
         let notice = null;
+        let aiError = null;
 
         if (!apiKey) {
           walkthrough = buildFallbackWalkthrough(
@@ -1087,16 +1094,7 @@ const useAiChat = ({
               facts.lines,
               language,
             );
-            let errorMessage = error?.message ?? "";
-            try {
-              const parsedError = JSON.parse(errorMessage);
-              if (parsedError?.error?.message) {
-                errorMessage = parsedError.error.message;
-              }
-            } catch {
-              // plain string error
-            }
-            notice = t("ai.errorPrefix", { message: errorMessage });
+            aiError = parseAiError(error, language);
           }
         }
 
@@ -1110,6 +1108,7 @@ const useAiChat = ({
             content: walkthrough.summary,
             walkthrough,
             notice,
+            aiError,
             boardFens: [activeFen],
           },
         ]);

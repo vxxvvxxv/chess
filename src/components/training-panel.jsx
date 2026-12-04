@@ -34,7 +34,9 @@ import {
 } from "lucide-react";
 import { useState, useCallback, useEffect, useRef, useMemo } from "react";
 
+import AiErrorCard from "@/components/ai-error-card";
 import { AiMarkdown } from "@/components/chat-panel";
+import { parseLegacyAiErrorMessage } from "@/lib/ai-errors";
 import TrainingOpeningTutorialPanel from "@/components/training-opening-tutorial-panel";
 import TrainingPuzzleQuizPanel from "@/components/training-puzzle-quiz-panel";
 import { Button } from "@/components/ui/button";
@@ -1755,7 +1757,7 @@ const TrainingAIChat = ({
   onHighlightSquare,
   activeVariation,
 }) => {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const [input, setInput] = useState("");
   const messagesEndReference = useRef(null);
   const { speakingId, loadingId, speak } = useTts();
@@ -1798,9 +1800,27 @@ const TrainingAIChat = ({
           </div>
         )}
 
-        {chatMessages.map((message, index) => (
+        {chatMessages.map((message, index) => {
+          const parsedErr =
+            (message.type === "ai-error" && message.aiError) ||
+            (message.role === "assistant" && typeof message.content === "string"
+              ? parseLegacyAiErrorMessage(message.content, lang)
+              : null);
+          if (parsedErr) {
+            return (
+              <div key={message.id || index} className="flex gap-2.5 justify-start">
+                <div className="shrink-0 h-7 w-7 rounded-full bg-amber-500/15 flex items-center justify-center">
+                  <Bot className="h-3.5 w-3.5 text-amber-400" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <AiErrorCard error={parsedErr} />
+                </div>
+              </div>
+            );
+          }
+          return (
           <div
-            key={index}
+            key={message.id || index}
             className={`flex gap-2.5 ${message.role === "user" ? "justify-end" : "justify-start"}`}
           >
             {message.role !== "user" && (
@@ -1880,7 +1900,8 @@ const TrainingAIChat = ({
               </div>
             )}
           </div>
-        ))}
+          );
+        })}
 
         {isLoading && (
           <div className="flex gap-2.5 justify-start">

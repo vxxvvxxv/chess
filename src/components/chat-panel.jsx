@@ -38,6 +38,7 @@ import {
 } from "react";
 import ReactMarkdown from "react-markdown";
 
+import AiErrorCard from "@/components/ai-error-card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import WalkthroughCard from "@/components/walkthrough-card";
@@ -45,6 +46,7 @@ import useEngineArrows from "@/hooks/use-engine-arrows";
 import useI18n from "@/hooks/use-i18n";
 import useTts from "@/hooks/use-tts";
 import { AUTO_ANALYSIS_DEPTH } from "@/hooks/use-auto-analysis";
+import { parseLegacyAiErrorMessage } from "@/lib/ai-errors";
 import { computeStepVisuals } from "@/lib/board-attack-visuals";
 import { buildAnalysisLines } from "@/lib/chess-helpers";
 import {
@@ -1866,7 +1868,7 @@ const MessageBubble = ({
   onHighlightSquare,
   boardFens,
 }) => {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   // Special structured cards
   if (msg.type === "my-move-analysis" && typeof msg.content === "object") {
     return (
@@ -1960,10 +1962,30 @@ const MessageBubble = ({
           <WalkthroughCard
             walkthrough={msg.walkthrough}
             notice={msg.notice}
+            aiError={msg.aiError}
             linkKey={msg.id || msgKey}
             activeVariation={activeVariation}
             onPreviewVariation={onPreviewVariation}
           />
+        </div>
+      </div>
+    );
+  }
+
+  const structuredAiError =
+    (msg.type === "ai-error" && msg.aiError) ||
+    (msg.role === "assistant" && typeof msg.content === "string"
+      ? parseLegacyAiErrorMessage(msg.content, lang)
+      : null);
+
+  if (structuredAiError) {
+    return (
+      <div className="flex gap-2.5 justify-start">
+        <div className="shrink-0 h-7 w-7 rounded-full flex items-center justify-center bg-amber-500/15">
+          <AlertTriangle className="h-3.5 w-3.5 text-amber-400" />
+        </div>
+        <div className="flex-1 min-w-0">
+          <AiErrorCard error={structuredAiError} />
         </div>
       </div>
     );

@@ -11,7 +11,9 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
+import AiErrorCard from "@/components/ai-error-card";
 import useI18n from "@/hooks/use-i18n";
+import { parseLegacyAiErrorMessage } from "@/lib/ai-errors";
 import { computeStepVisuals } from "@/lib/board-attack-visuals";
 import { formatMoveWithNumber, prefixForMove } from "@/lib/move-notation";
 import { walkthroughPlayer } from "@/lib/walkthrough-player";
@@ -27,11 +29,12 @@ const TAG_BADGE_STYLES = {
 const WalkthroughCard = ({
   walkthrough,
   notice = null,
+  aiError = null,
   linkKey,
   activeVariation = null,
   onPreviewVariation = null,
 }) => {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const variants = useMemo(
     () => (Array.isArray(walkthrough?.variants) ? walkthrough.variants : []),
     [walkthrough?.variants],
@@ -262,11 +265,21 @@ const WalkthroughCard = ({
         </p>
       )}
 
-      {notice && (
-        <p className="text-[11px] text-amber-300/90 bg-amber-500/10 border border-amber-500/25 rounded-md px-2 py-1">
-          {notice}
-        </p>
-      )}
+      {(() => {
+        const resolvedError =
+          aiError || parseLegacyAiErrorMessage(notice, lang);
+        if (resolvedError) {
+          return <AiErrorCard error={resolvedError} compact />;
+        }
+        if (notice) {
+          return (
+            <p className="text-[11px] text-amber-300/90 bg-amber-500/10 border border-amber-500/25 rounded-md px-2 py-1">
+              {notice}
+            </p>
+          );
+        }
+        return null;
+      })()}
 
       {/* Variant switcher tabs */}
       <div className="flex flex-wrap gap-1.5">
