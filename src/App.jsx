@@ -529,6 +529,9 @@ const App = () => {
           if (saved.gameReport !== undefined) {
             setGameReport(saved.gameReport);
           }
+          if (saved.resignedSide !== undefined) {
+            setResignedSide(saved.resignedSide ?? null);
+          }
           if (saved.annotations && typeof saved.annotations === "object") {
             setAnnotations(saved.annotations);
           }
@@ -592,6 +595,7 @@ const App = () => {
         evalScore,
         moveQuality,
         gameReport,
+        resignedSide,
         annotations,
         isLiveMode,
         coachMode,
@@ -610,6 +614,7 @@ const App = () => {
     evalScore,
     moveQuality,
     gameReport,
+    resignedSide,
     annotations,
     isLiveMode,
     coachMode,
@@ -637,7 +642,7 @@ const App = () => {
         setIsAIThinking(false);
         setEvalScore(saved.evalScore ?? null);
         setGameReport(saved.gameReport ?? null);
-      setResignedSide(null);
+      setResignedSide(saved.resignedSide ?? null);
         setIsAnalyzing(false);
         setAnalysisProgress(0);
         setBlunderReviewOpen(false);

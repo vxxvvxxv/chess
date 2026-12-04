@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { classifyMove, estimateGameElo } from "./analyzer";
+import {
+  classifyMove,
+  cpToWinPercent,
+  estimateGameElo,
+  moveAccuracyFromWinDiff,
+} from "./analyzer";
 
 describe("estimateGameElo", () => {
   it("scales monotonically with accuracy and rounds to nearest 50", () => {
@@ -74,5 +79,27 @@ describe("estimateGameElo", () => {
     expect(classifyMove(120).label).toBe("Inaccuracy");
     expect(classifyMove(250).label).toBe("Mistake");
     expect(classifyMove(500).label).toBe("Blunder");
+  });
+
+  it("computes Lichess/Chess.com Win% and accuracy realistically for centipawn drops", () => {
+    expect(cpToWinPercent(0)).toBeCloseTo(50, 2);
+    expect(cpToWinPercent(300)).toBeGreaterThan(70);
+    expect(cpToWinPercent(-300)).toBeLessThan(30);
+    expect(cpToWinPercent(30_000)).toBeCloseTo(100, 1);
+    expect(cpToWinPercent(-30_000)).toBeCloseTo(0, 1);
+
+    // 25 cp loss from equal position -> ~90% accuracy (NOT ~31% from raw-cp bug)
+    const drop25 = cpToWinPercent(0) - cpToWinPercent(-25);
+    expect(moveAccuracyFromWinDiff(drop25)).toBeGreaterThan(85);
+    expect(moveAccuracyFromWinDiff(drop25)).toBeLessThan(95);
+
+    // 50 cp loss from equal position -> ~81% accuracy
+    const drop50 = cpToWinPercent(0) - cpToWinPercent(-50);
+    expect(moveAccuracyFromWinDiff(drop50)).toBeGreaterThan(75);
+
+    // 100 cp loss from equal position -> ~66% accuracy
+    const drop100 = cpToWinPercent(0) - cpToWinPercent(-100);
+    expect(moveAccuracyFromWinDiff(drop100)).toBeGreaterThan(60);
+    expect(moveAccuracyFromWinDiff(drop100)).toBeLessThan(72);
   });
 });

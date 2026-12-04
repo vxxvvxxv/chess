@@ -237,10 +237,11 @@ export class StockfishEngine {
    * @param {number} [multiPV]   number of top lines to return
    * @returns {Promise<{ lines, bestMove, scoreCp, isMate, mateIn, pv }>} analysis result with multiple lines and best move
    */
-  analyze(fen, depth = 18, multiPV = 3) {
+  analyze(fen, depth = 18, multiPV = 3, { clearHash = false } = {}) {
     return this._schedule(
       "analyze",
       [
+        ...(clearHash ? ["ucinewgame"] : []),
         `setoption name MultiPV value ${multiPV}`,
         "setoption name Skill Level value 20", // full strength for analysis
         `position fen ${fen}`,

@@ -99,21 +99,44 @@ const countQualities = (moves) => {
 };
 
 /**
- * Chess.com–inspired accuracy formula:
- * accuracy(cpLost) = 103.1668 × e^(−0.04354 × cpLost) − 3.1669
+ * Lichess / Chess.com winning-chances curve: converts White-perspective
+ * centipawns into White's expected winning percentage in [0, 100].
+ */
+export const cpToWinPercent = (scoreWhiteCp) => {
+  if (
+    scoreWhiteCp === null ||
+    scoreWhiteCp === undefined ||
+    Number.isNaN(scoreWhiteCp)
+  ) {
+    return 50;
+  }
+  const clamped = Math.max(-10_000, Math.min(10_000, scoreWhiteCp));
+  return 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * clamped)) - 1);
+};
+
+/**
+ * Official Lichess / Chess.com move accuracy formula applied to WIN% DROP
+ * (`winDiff` in [0, 100]), NOT raw centipawns:
+ * accuracy(winDiff) = 103.1668 × e^(−0.04354 × winDiff) − 3.1669
  * Clamped to [0, 100].
  */
-const moveAccuracy = (cpLost) =>
-  Math.max(0, Math.min(100, 103.1668 * Math.exp(-0.04354 * cpLost) - 3.1669));
+export const moveAccuracyFromWinDiff = (winDiff) => {
+  const diff = Math.max(0, Number(winDiff) || 0);
+  return Math.max(
+    0,
+    Math.min(100, 103.1668 * Math.exp(-0.04354 * diff) - 3.1669),
+  );
+};
 
 /**
  *
  */
 const calcAccuracy = (moves) => {
-  const valid = moves.filter((m) => m.cpLost !== null);
+  const valid = moves.filter((m) => m.winDiff !== null && m.winDiff !== undefined);
   if (!valid.length) return 100;
   const avg =
-    valid.reduce((s, m) => s + moveAccuracy(m.cpLost), 0) / valid.length;
+    valid.reduce((s, m) => s + moveAccuracyFromWinDiff(m.winDiff), 0) /
+    valid.length;
   return Math.round(Math.max(0, Math.min(100, avg)));
 };
 
@@ -238,11 +261,15 @@ export const analyzeFullGame = async (
   const fens = [STARTING_FEN, ...moveHistory.map((m) => m.fen)];
   const total = fens.length;
 
-  // Analyze each FEN sequentially (engine is single-threaded)
+  // Analyze each FEN sequentially (engine is single-threaded).
+  // Clear Stockfish's hash table on the first position so repeated analyses
+  // of the same game produce consistent, deterministic evaluations.
   const engineResults = [];
   for (let index = 0; index < fens.length; index++) {
     try {
-      const r = await sf.analyze(fens[index], depth, 1);
+      const r = await sf.analyze(fens[index], depth, 1, {
+        clearHash: index === 0,
+      });
       engineResults.push(r);
     } catch {
       engineResults.push(null);
@@ -296,14 +323,21 @@ export const analyzeFullGame = async (
         )
       : null;
 
-    // cpLost from the player's perspective
+    // cpLost & Win% drop from the player's perspective
     let cpLost = null;
+    let winDiff = null;
     if (scoreBeforeWhiteCp !== null && scoreAfterWhiteCp !== null) {
       const delta =
         side === "w"
           ? scoreBeforeWhiteCp - scoreAfterWhiteCp // white wants positive
           : scoreAfterWhiteCp - scoreBeforeWhiteCp; // black wants negative (i.e. after > before is bad for black)
       cpLost = Math.min(1000, Math.max(0, delta));
+
+      const winBeforeWhite = cpToWinPercent(scoreBeforeWhiteCp);
+      const winAfterWhite = cpToWinPercent(scoreAfterWhiteCp);
+      const winBefore = side === "w" ? winBeforeWhite : 100 - winBeforeWhite;
+      const winAfter = side === "w" ? winAfterWhite : 100 - winAfterWhite;
+      winDiff = Math.max(0, winBefore - winAfter);
     }
 
     const isWinningMate = Boolean(postResult?.isMate && postResult.mateIn < 0);
@@ -366,6 +400,7 @@ export const analyzeFullGame = async (
       qualityEmoji: quality.emoji,
       qualityColor: quality.color,
       cpLost,
+      winDiff,
       evalAfter: evalAfterStr,
       bestSan,
       bestUci,
