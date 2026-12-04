@@ -152,14 +152,14 @@ const CapturedRow = ({ pieces = [], adv = 0, lang = "ru" }) => {
       aria-label={tooltip || undefined}
     >
       {pieces.length > 0 && (
-        <div className="inline-flex items-center rounded-md bg-secondary/45 border border-border/50 px-1.5 py-0.5">
+        <div className="inline-flex items-center rounded-full bg-zinc-300/90 dark:bg-zinc-300/85 border border-zinc-400/60 dark:border-zinc-400/50 px-2 py-0.5 shadow-xs">
           {pieces.map((code, index) => {
             const key = `${code[0]}${code[1].toUpperCase()}`;
             const PieceSvg = defaultPieces[key];
             if (!PieceSvg) return null;
             const prevType = index > 0 ? pieces[index - 1][1] : null;
             const sameGroup = prevType === code[1];
-            const isBlackPiece = code[0] === "b";
+            const isWhitePiece = code[0] === "w";
             return (
               <span
                 key={`${code}-${index}`}
@@ -167,9 +167,9 @@ const CapturedRow = ({ pieces = [], adv = 0, lang = "ru" }) => {
                   index === 0 ? "" : sameGroup ? "-ml-2" : "ml-0.5"
                 }`}
                 style={{
-                  filter: isBlackPiece
-                    ? "drop-shadow(0 0 1.4px rgba(255, 255, 255, 0.7))"
-                    : "drop-shadow(0 1px 1.2px rgba(0, 0, 0, 0.45))",
+                  filter: isWhitePiece
+                    ? "drop-shadow(0 1px 1.2px rgba(0, 0, 0, 0.35))"
+                    : "none",
                 }}
               >
                 <PieceSvg />
@@ -723,38 +723,37 @@ const BoardPanel = ({
 
       {/* Captured pieces — opponent (top) */}
       <div
-        className="w-full h-8 shrink-0 flex justify-between items-center px-1"
+        className="w-full h-8 shrink-0 flex justify-between items-center gap-2 px-1"
         style={{ maxWidth: rowWidth }}
       >
-        {showPlayerColor ? (
-          <Dropdown
-            label={t("board.playAs")}
-            icon={playerColor === "white" ? Crown : CircleUser}
-            options={[
-              { value: "white", label: t("common.white"), icon: Crown },
-              { value: "black", label: t("common.black"), icon: CircleUser },
-            ]}
-            value={playerColor}
-            onChange={onPlayerColorChange}
-            disabled={isGameInProgress}
+        <div className="flex items-center gap-2 min-w-0">
+          {showPlayerColor && !isGameInProgress && (
+            <Dropdown
+              label={t("board.playAs")}
+              icon={playerColor === "white" ? Crown : CircleUser}
+              options={[
+                { value: "white", label: t("common.white"), icon: Crown },
+                { value: "black", label: t("common.black"), icon: CircleUser },
+              ]}
+              value={playerColor}
+              onChange={onPlayerColorChange}
+            />
+          )}
+          <CapturedRow
+            lang={lang}
+            pieces={boardOrientation === "white" ? captured.w : captured.b}
+            adv={
+              boardOrientation === "white"
+                ? advantage < 0
+                  ? -advantage
+                  : 0
+                : advantage > 0
+                  ? advantage
+                  : 0
+            }
           />
-        ) : (
-          <span />
-        )}
-        <CapturedRow
-          lang={lang}
-          pieces={boardOrientation === "white" ? captured.w : captured.b}
-          adv={
-            boardOrientation === "white"
-              ? advantage < 0
-                ? -advantage
-                : 0
-              : advantage > 0
-                ? advantage
-                : 0
-          }
-        />
-        <div className="flex items-center gap-1">
+        </div>
+        <div className="flex items-center gap-1 shrink-0">
           <div
             className={`h-2.5 w-2.5 rounded-full ${
               (boardOrientation === "white" ? "b" : "w") === turn && !isGameOver
