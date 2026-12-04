@@ -1967,10 +1967,13 @@ const MODULES = [
  * Props:
  * - onBoardUpdate({ fen, orientation, arrows, isTrainingActive }) — updates main board
  * - onRegisterMoveHandler(fn | null) — registers/unregisters training move handler
+ * - onRegisterNavHandler(fn | null) — registers the lesson's ←/→/Esc handler
+ *   (fn(key) returns true when it handled the key)
  */
 export default function TrainingPanel({
   onBoardUpdate,
   onRegisterMoveHandler,
+  onRegisterNavHandler,
   messages = [],
   onSendMessage,
   isLoading = false,
@@ -2030,6 +2033,7 @@ export default function TrainingPanel({
 
   const handleBack = () => {
     onRegisterMoveHandler(null);
+    onRegisterNavHandler?.(null);
     onBoardUpdate({
       fen: null,
       orientation: "white",
@@ -2284,6 +2288,7 @@ export default function TrainingPanel({
           {activeModule === "opening" && (
             <TrainingOpeningTutorialPanel
               {...sharedProperties}
+              onRegisterNavHandler={onRegisterNavHandler}
               initialStudy={initialStudy}
             />
           )}

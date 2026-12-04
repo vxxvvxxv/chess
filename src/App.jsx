@@ -114,16 +114,24 @@ const App = () => {
   }, [viewIndex, moveHistory, lastMoveSquares]);
 
   // ── Training board state (declared early — used in displayBoardGame memo) ───
-  // Shape: { fen: string|null, orientation: string, arrows: [], isTrainingActive: bool }
+  // Shape: { fen: string|null, orientation: string, arrows: [],
+  //   isTrainingActive: bool, lastMove: {from,to}|null,
+  //   highlightSquares: string[], isReviewing: bool }
+  // (lastMove / highlightSquares / isReviewing are set by opening lessons.)
   const [bestMoveArrows, setBestMoveArrows] = useState([]);
   const [trainingBoard, setTrainingBoard] = useState({
     fen: null,
     orientation: "white",
     arrows: [],
     isTrainingActive: false,
+    lastMove: null,
+    highlightSquares: [],
+    isReviewing: false,
   });
   // Ref to training move handler set by TrainingPanel
   const trainingHandlerReference = useRef(null);
+  // Ref to a lesson's ←/→/Esc handler (fn(key) → true when handled)
+  const trainingNavReference = useRef(null);
 
   // ── Training display overrides ────────────────────────────────────────────
   // When learning mode is on and a training scenario is loaded, override the
@@ -206,7 +214,7 @@ const App = () => {
   const displayBoardLastMove = variationFrame
     ? variationFrame.lastMove
     : trainingBoard.isTrainingActive
-      ? null
+      ? (trainingBoard.lastMove ?? null)
       : displayLastMoveSquares;
 
   const aiTimeoutReference = useRef(null);
@@ -868,6 +876,11 @@ const App = () => {
         }
         return;
       }
+      // An open lesson walks through its own played moves.
+      if (trainingNavReference.current?.(event.key)) {
+        event.preventDefault();
+        return;
+      }
       if (event.key === "ArrowLeft") {
         event.preventDefault();
         handleNavigateBack();
@@ -895,11 +908,15 @@ const App = () => {
   useEffect(() => {
     if (isLiveMode) {
       trainingHandlerReference.current = null;
+      trainingNavReference.current = null;
       setTrainingBoard({
         fen: null,
         orientation: "white",
         arrows: [],
         isTrainingActive: false,
+        lastMove: null,
+        highlightSquares: [],
+        isReviewing: false,
       });
     }
   }, [isLiveMode]);
@@ -911,11 +928,18 @@ const App = () => {
       orientation: state.orientation ?? "white",
       arrows: state.arrows ?? [],
       isTrainingActive: state.isTrainingActive ?? false,
+      lastMove: state.lastMove ?? null,
+      highlightSquares: state.highlightSquares ?? [],
+      isReviewing: Boolean(state.isReviewing),
     });
   }, []);
 
   const handleRegisterMoveHandler = useCallback((function_) => {
     trainingHandlerReference.current = function_ ?? null;
+  }, []);
+
+  const handleRegisterNavHandler = useCallback((function_) => {
+    trainingNavReference.current = function_ ?? null;
   }, []);
 
   // ── Make a board move ────────────────────────────────────────────────────
@@ -1300,7 +1324,11 @@ const App = () => {
             boardOrientation={displayBoardOrientation}
             evalScore={displayEvalScore}
             showEvalBar={!trainingBoard.isTrainingActive}
-            isReviewMode={viewIndex !== null && !trainingBoard.isTrainingActive}
+            isReviewMode={
+              trainingBoard.isTrainingActive
+                ? trainingBoard.isReviewing
+                : viewIndex !== null
+            }
             variationPreview={
               variationFrame
                 ? {
@@ -1316,9 +1344,12 @@ const App = () => {
             }
             arrows={displayBoardArrows}
             highlightSquares={
-              isLessonBoardShown ? [] : selectOverlaySquares(variationPreview)
+              isLessonBoardShown
+                ? trainingBoard.highlightSquares
+                : selectOverlaySquares(variationPreview)
             }
             premove={variationFrame ? null : premove}
+            showPlayerColor={!trainingBoard.isTrainingActive}
             playerColor={playerColor}
             onPlayerColorChange={handlePlayerColorChange}
             isGameInProgress={moveHistory.length > 0}
@@ -1347,6 +1378,7 @@ const App = () => {
               initialStudy={STUDY_REQUEST}
               onBoardUpdate={handleTrainingBoardUpdate}
               onRegisterMoveHandler={handleRegisterMoveHandler}
+              onRegisterNavHandler={handleRegisterNavHandler}
               messages={messages}
               onSendMessage={handleSendMessage}
               isLoading={isLoading}

@@ -226,6 +226,9 @@ const BoardPanel = ({
   playerColor,
   onPlayerColorChange,
   isGameInProgress,
+  // The "Play as" picker belongs to the game; lessons and quizzes set the
+  // side themselves, so they hide it.
+  showPlayerColor = true,
   isAIThinking = false,
   boardOrientation = "white",
   arrows = [],
@@ -611,17 +614,21 @@ const BoardPanel = ({
         className="w-full flex justify-between items-center px-1"
         style={{ maxWidth: rowWidth }}
       >
-        <Dropdown
-          label={t("board.playAs")}
-          icon={playerColor === "white" ? Crown : CircleUser}
-          options={[
-            { value: "white", label: t("common.white"), icon: Crown },
-            { value: "black", label: t("common.black"), icon: CircleUser },
-          ]}
-          value={playerColor}
-          onChange={onPlayerColorChange}
-          disabled={isGameInProgress}
-        />
+        {showPlayerColor ? (
+          <Dropdown
+            label={t("board.playAs")}
+            icon={playerColor === "white" ? Crown : CircleUser}
+            options={[
+              { value: "white", label: t("common.white"), icon: Crown },
+              { value: "black", label: t("common.black"), icon: CircleUser },
+            ]}
+            value={playerColor}
+            onChange={onPlayerColorChange}
+            disabled={isGameInProgress}
+          />
+        ) : (
+          <span />
+        )}
         <CapturedRow
           ptsLabel={t("common.pts")}
           totalPts={
