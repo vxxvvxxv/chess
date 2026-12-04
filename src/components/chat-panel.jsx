@@ -25,6 +25,7 @@ import {
   Trash2,
   ExternalLink,
   Eye,
+  MoveUpRight,
 } from "lucide-react";
 import {
   useState,
@@ -39,8 +40,11 @@ import ReactMarkdown from "react-markdown";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import useEngineArrows from "@/hooks/use-engine-arrows";
 import useI18n from "@/hooks/use-i18n";
 import useTts from "@/hooks/use-tts";
+import { AUTO_ANALYSIS_DEPTH } from "@/hooks/use-auto-analysis";
+import { buildAnalysisLines } from "@/lib/chess-helpers";
 import {
   AI_LINE_LINK_PREFIX,
   renderLineMarkers,
@@ -385,6 +389,87 @@ const EngineText = ({
       </span>
     );
   });
+};
+
+// ── Continuous analysis panel ("Анализ" mode) ─────────────────────────────
+// Pinned above the engine buttons: eval + top lines of the current position,
+// refreshed on every move. Moves are clickable like in analysis messages.
+const formatShortEval = (result, fen) => {
+  const sign = String(fen).split(" ")[1] === "b" ? -1 : 1;
+  if (result?.isMate && result.mateIn !== null && result.mateIn !== undefined) {
+    return `#${sign * result.mateIn}`;
+  }
+  if (result?.scoreCp === null || result?.scoreCp === undefined) return "";
+  const value = (sign * result.scoreCp) / 100;
+  return value >= 0 ? `+${value.toFixed(2)}` : value.toFixed(2);
+};
+
+const AutoAnalysisPanel = ({
+  autoAnalysis,
+  activeVariation,
+  onPreviewVariation,
+}) => {
+  const { t } = useI18n();
+  const { status, fen, result } = autoAnalysis;
+  const content = useMemo(
+    () =>
+      status === "ready" && result
+        ? buildAnalysisLines(result, fen).join("\n")
+        : "",
+    [status, result, fen],
+  );
+
+  return (
+    <div
+      className="rounded-md border border-cyan-500/50 bg-cyan-950/30 px-2.5 py-2 text-[11px]"
+      aria-live="polite"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <span className="flex items-center gap-1.5 font-semibold text-cyan-200">
+          <span className="relative flex h-2 w-2" aria-hidden="true">
+            {status !== "gameover" && (
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-cyan-400 opacity-60" />
+            )}
+            <span className="relative inline-flex h-2 w-2 rounded-full bg-cyan-400" />
+          </span>
+          {t("analysis.panelTitle")}
+          <span className="font-normal text-cyan-400/80">
+            · {t("analysis.depth", { depth: AUTO_ANALYSIS_DEPTH })}
+          </span>
+        </span>
+        {status === "ready" && result ? (
+          <span className="font-mono font-semibold tabular-nums text-cyan-100">
+            {formatShortEval(result, fen)}
+          </span>
+        ) : status === "running" ? (
+          <Loader2 className="h-3 w-3 animate-spin text-cyan-400" />
+        ) : null}
+      </div>
+      <div className="mt-1 min-h-[3.75rem] font-mono leading-5 whitespace-pre-wrap text-cyan-50">
+        {status === "ready" && content ? (
+          onPreviewVariation ? (
+            <EngineText
+              content={content}
+              fens={[fen]}
+              linkKey={`auto-analysis-${fen}`}
+              activeVariation={activeVariation}
+              onPreviewVariation={onPreviewVariation}
+            />
+          ) : (
+            content
+          )
+        ) : (
+          <span className="font-sans text-muted-foreground">
+            {status === "running"
+              ? t("analysis.running")
+              : status === "gameover"
+                ? t("analysis.gameOver")
+                : t("analysis.waiting")}
+          </span>
+        )}
+      </div>
+    </div>
+  );
 };
 
 const AI_MARKDOWN_WITH_MOVE_LINKS = {
@@ -1962,7 +2047,8 @@ const ChatPanel = ({
   coachMode = "engine",
   onCoachModeChange,
   isLiveMode = false,
-  onEngineAnalyze,
+  autoAnalysis = null,
+  onToggleAutoAnalysis,
   onEngineBestMove,
   onEngineHint,
   onThinkLikeGM,
@@ -1987,6 +2073,10 @@ const ChatPanel = ({
     speak,
     stop,
   } = useTts();
+  const { showEngineArrows, toggleEngineArrows } = useEngineArrows();
+  const isAutoAnalysisOn = Boolean(
+    autoAnalysis && autoAnalysis.status !== "off",
+  );
 
   const activeTab = coachMode === "ai" ? "ai" : "engine";
 
@@ -2240,16 +2330,42 @@ const ChatPanel = ({
       {/* Bottom action area */}
       {activeTab === "engine" ? (
         <div className="p-3 border-t border-border space-y-2">
+          {isAutoAnalysisOn && (
+            <AutoAnalysisPanel
+              autoAnalysis={autoAnalysis}
+              activeVariation={activeVariation}
+              onPreviewVariation={onPreviewVariation}
+            />
+          )}
           <div className="grid grid-cols-3 gap-2">
+            {/* "Анализ" is a mode switch: on = arrows + variants every move */}
             <Button
               variant="outline"
               size="sm"
-              onClick={onEngineAnalyze}
-              disabled={isLoading}
-              className="flex flex-col h-auto py-2 gap-1 border-cyan-800/40 hover:bg-cyan-950/40 hover:border-cyan-600/60"
+              onClick={onToggleAutoAnalysis}
+              aria-pressed={isAutoAnalysisOn}
+              title={t(
+                isAutoAnalysisOn
+                  ? "analysis.toggleOnTitle"
+                  : "analysis.toggleOffTitle",
+              )}
+              className={`relative flex flex-col h-auto py-2 gap-1 transition-colors ${
+                isAutoAnalysisOn
+                  ? "border-cyan-400 bg-cyan-500/20 ring-1 ring-cyan-400/60 hover:bg-cyan-500/25"
+                  : "border-cyan-800/40 hover:bg-cyan-950/40 hover:border-cyan-600/60"
+              }`}
             >
-              <Search className="h-4 w-4 text-cyan-400" />
-              <span className="text-[11px] text-cyan-300">
+              {isAutoAnalysisOn && (
+                <span className="absolute right-1.5 top-1.5 rounded-sm bg-cyan-400 px-1 text-[9px] font-bold uppercase leading-3 text-cyan-950">
+                  {t("analysis.onBadge")}
+                </span>
+              )}
+              <Search
+                className={`h-4 w-4 ${isAutoAnalysisOn ? "text-cyan-200" : "text-cyan-400"}`}
+              />
+              <span
+                className={`text-[11px] ${isAutoAnalysisOn ? "font-semibold text-cyan-100" : "text-cyan-300"}`}
+              >
                 {t("chat.analyze")}
               </span>
             </Button>
@@ -2278,6 +2394,34 @@ const ChatPanel = ({
               </span>
             </Button>
           </div>
+          {/* Engine arrows toggle — shows/hides analysis & best-move arrows */}
+          <button
+            type="button"
+            role="switch"
+            aria-checked={showEngineArrows}
+            onClick={toggleEngineArrows}
+            title={t(
+              showEngineArrows ? "chat.engineArrowsOn" : "chat.engineArrowsOff",
+            )}
+            className="w-full flex items-center justify-between gap-2 rounded-md border border-cyan-800/40 px-3 py-1.5 text-[11px] text-cyan-300 transition-colors hover:bg-cyan-950/40 hover:border-cyan-600/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70"
+          >
+            <span className="flex items-center gap-1.5">
+              <MoveUpRight className="h-3.5 w-3.5 text-cyan-400" />
+              {t("chat.engineArrows")}
+            </span>
+            <span
+              aria-hidden="true"
+              className={`relative inline-flex h-4 w-7 shrink-0 items-center rounded-full transition-colors ${
+                showEngineArrows ? "bg-cyan-500" : "bg-muted"
+              }`}
+            >
+              <span
+                className={`inline-block h-3 w-3 rounded-full bg-white shadow transition-transform ${
+                  showEngineArrows ? "translate-x-3.5" : "translate-x-0.5"
+                }`}
+              />
+            </span>
+          </button>
           {/* Think Like a GM — full-width premium button */}
           <Button
             variant="outline"

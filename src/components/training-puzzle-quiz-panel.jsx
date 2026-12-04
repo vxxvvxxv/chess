@@ -7,10 +7,10 @@ import {
   ChevronRight,
   Info,
   Lightbulb,
+  LoaderCircle,
   Puzzle,
   RotateCcw,
   SkipForward,
-  Target,
   Trophy,
   XCircle,
 } from "lucide-react";
@@ -25,7 +25,16 @@ import {
   translateSide,
   translateTheme,
 } from "@/lib/i18n";
+import { formatMoveWithNumber, moveNumberPrefix } from "@/lib/move-notation";
+import { HINT_LEVEL_MAX } from "@/lib/opening-lesson";
 import { TYPE_QUIZ } from "@/lib/progress";
+import {
+  isExpectedMove,
+  numberedSolution,
+  quizHintMarks,
+  solutionArrows,
+  solutionToUci,
+} from "@/lib/puzzle-quiz";
 import { loadQuizByFile, loadQuizCatalog } from "@/lib/puzzle-quizzes";
 import useProgressStore from "@/store/use-progress-store";
 
@@ -82,6 +91,8 @@ const Badge = ({ label, className }) => (
   </span>
 );
 
+const EMPTY_MARKS = { squares: [], arrows: [] };
+
 const TrainingPuzzleQuizPanel = ({
   onBoardUpdate,
   onRegisterMoveHandler,
@@ -99,10 +110,15 @@ const TrainingPuzzleQuizPanel = ({
   const [selectedQuiz, setSelectedQuiz] = useState(null);
   const [solutionStep, setSolutionStep] = useState(0);
   const [status, setStatus] = useState("idle");
-  const [feedback, setFeedback] = useState(null);
   const [quizError, setQuizError] = useState("");
-  const [, setArrows] = useState([]);
   const [wrongCount, setWrongCount] = useState(0);
+  // Everything the board shows is derived from this state by one effect.
+  const [liveFen, setLiveFen] = useState(null);
+  const [lastMove, setLastMove] = useState(null);
+  const [hintLevel, setHintLevel] = useState(0);
+  const [wrongMove, setWrongMove] = useState(null);
+  const [notice, setNotice] = useState(null);
+  const [showGuide, setShowGuide] = useState(false);
 
   const { fetchProgress, isSolved, solveItem, getSolvedCount } =
     useProgressStore();
@@ -110,6 +126,7 @@ const TrainingPuzzleQuizPanel = ({
   const chessReference = useRef(null);
   const orientationReference = useRef("white");
   const engineTimerReference = useRef(null);
+  const scrollReference = useRef(null);
 
   useEffect(() => {
     const loadProgress = async () => {
@@ -134,7 +151,7 @@ const TrainingPuzzleQuizPanel = ({
         if (cancelled) return;
         setCatalogState("error");
         setCatalogError(
-          error instanceof Error ? error.message : "Failed to load quizzes.",
+          error instanceof Error ? error.message : t("quiz.loadFailed"),
         );
       }
     };
@@ -145,49 +162,36 @@ const TrainingPuzzleQuizPanel = ({
       cancelled = true;
       clearTimeout(engineTimerReference.current);
     };
-  }, [lang]);
-
-  const pushBoardState = useCallback(
-    (nextArrows = []) => {
-      if (!chessReference.current) return;
-
-      onBoardUpdate({
-        fen: chessReference.current.fen(),
-        orientation: orientationReference.current,
-        arrows: nextArrows,
-        isTrainingActive: true,
-      });
-    },
-    [onBoardUpdate],
-  );
+  }, [lang, t]);
 
   const initializeQuiz = useCallback(
     (quiz, entry) => {
       clearTimeout(engineTimerReference.current);
+      // Solutions may be written in SAN; play on with canonical UCI.
+      const solution = solutionToUci(quiz.fen, quiz.solution);
+      if (solution.length === 0) {
+        setQuizError(t("quiz.openFailed"));
+        return;
+      }
+
       const game = new Chess(quiz.fen);
       chessReference.current = game;
       orientationReference.current = game.turn() === "b" ? "black" : "white";
       setSelectedEntry(entry);
-      setSelectedQuiz(quiz);
+      setSelectedQuiz({ ...quiz, solution });
       setSolutionStep(0);
       setStatus("idle");
       setWrongCount(0);
-      setArrows([]);
       setQuizError("");
-      setFeedback({
-        type: "info",
-        text: quiz.description || "Find the tactical solution.",
-      });
+      setLiveFen(game.fen());
+      setLastMove(null);
+      setHintLevel(0);
+      setWrongMove(null);
+      setNotice(null);
+      setShowGuide(false);
       setPhase("training");
-
-      onBoardUpdate({
-        fen: game.fen(),
-        orientation: orientationReference.current,
-        arrows: [],
-        isTrainingActive: true,
-      });
     },
-    [onBoardUpdate],
+    [t],
   );
 
   const openQuiz = useCallback(
@@ -197,20 +201,29 @@ const TrainingPuzzleQuizPanel = ({
         initializeQuiz(quiz, entry);
       } catch (error) {
         setQuizError(
-          error instanceof Error ? error.message : "Failed to open quiz.",
+          error instanceof Error ? error.message : t("quiz.openFailed"),
         );
       }
     },
-    [initializeQuiz],
+    [initializeQuiz, t],
   );
 
   const guide = useMemo(
     () => THEME_GUIDE[selectedQuiz?.theme] || {},
     [selectedQuiz],
   );
+  const themeGuide = isRu ? THEME_GUIDE_RU[selectedQuiz?.theme] : guide;
+  const themeHint = themeGuide?.hint || t("quiz.defaultHint");
+
+  const finishSolved = useCallback(() => {
+    setStatus("solved");
+    if (selectedEntry?.id) {
+      solveItem(selectedEntry.id, TYPE_QUIZ);
+    }
+  }, [selectedEntry?.id, solveItem]);
 
   const playEngineStep = useCallback(
-    (step) => {
+    (step, playerMove) => {
       const quiz = selectedQuiz;
       const game = chessReference.current;
       if (!quiz || !game || step >= quiz.solution.length) return;
@@ -218,6 +231,7 @@ const TrainingPuzzleQuizPanel = ({
       const uci = quiz.solution[step];
       engineTimerReference.current = setTimeout(() => {
         try {
+          const fenBefore = game.fen();
           const move = game.move({
             from: uci.slice(0, 2),
             to: uci.slice(2, 4),
@@ -227,32 +241,25 @@ const TrainingPuzzleQuizPanel = ({
 
           const nextStep = step + 1;
           setSolutionStep(nextStep);
-          setArrows([]);
-          pushBoardState([]);
+          setLiveFen(game.fen());
+          setLastMove({ from: move.from, to: move.to });
+          setNotice({
+            move: playerMove,
+            reply: formatMoveWithNumber(fenBefore, move.san),
+          });
 
           if (nextStep >= quiz.solution.length) {
-            setStatus("solved");
-            setFeedback({
-              type: "success",
-              text: "Puzzle solved. You completed the full tactical line.",
-            });
-            if (selectedEntry?.id) {
-              solveItem(selectedEntry.id, TYPE_QUIZ);
-            }
+            finishSolved();
             return;
           }
 
           setStatus("idle");
-          setFeedback({
-            type: "info",
-            text: `Good. ${guide.hint || "Keep the tactic going."}`,
-          });
         } catch {
           /* ignore */
         }
       }, 700);
     },
-    [guide.hint, pushBoardState, selectedQuiz, selectedEntry?.id, solveItem],
+    [finishSolved, selectedQuiz],
   );
 
   const handleTrainingMove = useCallback(
@@ -268,62 +275,43 @@ const TrainingPuzzleQuizPanel = ({
       if (!expectedUci) return false;
 
       try {
+        const fenBefore = game.fen();
         const move = game.move({ from, to, promotion: expectedUci[4] || "q" });
         if (!move) return false;
+        const label = formatMoveWithNumber(fenBefore, move.san);
 
-        if (
-          from === expectedUci.slice(0, 2) &&
-          to === expectedUci.slice(2, 4)
-        ) {
+        if (isExpectedMove(expectedUci, from, to)) {
           const nextStep = solutionStep + 1;
           setSolutionStep(nextStep);
-          setArrows([]);
-          pushBoardState([]);
+          setLiveFen(game.fen());
+          setLastMove({ from: move.from, to: move.to });
+          setHintLevel(0);
+          setWrongMove(null);
+          setNotice({ move: label, reply: null });
 
           if (nextStep >= quiz.solution.length) {
-            setStatus("solved");
-            setFeedback({
-              type: "success",
-              text: "Puzzle solved. You found the complete winning line.",
-            });
-            if (selectedEntry?.id) {
-              solveItem(selectedEntry.id, TYPE_QUIZ);
-            }
+            finishSolved();
           } else {
             setStatus("correct-step");
-            playEngineStep(nextStep);
+            playEngineStep(nextStep, label);
           }
 
           return true;
         }
 
+        // Wrong move: take it back and give the next level of help
+        // (1st — the theme hint, 2nd — the piece, 3rd — the arrow).
         game.undo();
-        const nextWrongCount = wrongCount + 1;
-        setWrongCount(nextWrongCount);
+        setWrongCount((count) => count + 1);
         setStatus("wrong");
-        setFeedback({
-          type: "error",
-          text:
-            nextWrongCount >= 2
-              ? guide.hint || "Try to identify the forcing move first."
-              : "That is not the tactical move here. Try again.",
-        });
+        setWrongMove({ san: label });
+        setHintLevel((level) => Math.min(level + 1, HINT_LEVEL_MAX));
         return false;
       } catch {
         return false;
       }
     },
-    [
-      guide.hint,
-      playEngineStep,
-      pushBoardState,
-      selectedQuiz,
-      solutionStep,
-      status,
-      wrongCount,
-      selectedEntry?.id,
-      solveItem,
-    ],
+    [finishSolved, playEngineStep, selectedQuiz, solutionStep, status],
   );
 
   useEffect(() => {
@@ -336,46 +324,62 @@ const TrainingPuzzleQuizPanel = ({
     return () => onRegisterMoveHandler(null);
   }, [handleTrainingMove, onRegisterMoveHandler, phase]);
 
-  const handleHint = () => {
-    if (!selectedQuiz || !chessReference.current) return;
+  const isPlayerTurn = status === "idle" || status === "wrong";
+  const expectedUci = selectedQuiz?.solution[solutionStep];
 
-    const uci = selectedQuiz.solution[solutionStep];
-    if (!uci) return;
+  // The board is derived from the puzzle state: the live position with the
+  // current hint marks, or the whole remaining line once it is revealed.
+  useEffect(() => {
+    if (phase !== "training" || !selectedQuiz || !liveFen) return;
 
-    const hintArrows = [
-      {
-        startSquare: uci.slice(0, 2),
-        endSquare: uci.slice(2, 4),
-        color: "#f59e0b",
-      },
-    ];
-
-    setArrows(hintArrows);
-    setFeedback({
-      type: "info",
-      text: `Hint: ${uci.slice(0, 2).toUpperCase()} to ${uci.slice(2, 4).toUpperCase()}.`,
+    const marks =
+      isPlayerTurn && expectedUci
+        ? quizHintMarks(liveFen, expectedUci, hintLevel)
+        : EMPTY_MARKS;
+    onBoardUpdate({
+      fen: liveFen,
+      orientation: orientationReference.current,
+      arrows:
+        status === "revealed"
+          ? solutionArrows(selectedQuiz.solution, solutionStep)
+          : marks.arrows,
+      lastMove,
+      highlightSquares: marks.squares,
+      isReviewing: false,
+      isTrainingActive: true,
     });
-    pushBoardState(hintArrows);
+  }, [
+    phase,
+    selectedQuiz,
+    liveFen,
+    lastMove,
+    status,
+    solutionStep,
+    isPlayerTurn,
+    expectedUci,
+    hintLevel,
+    onBoardUpdate,
+  ]);
+
+  // A new step or state starts at the top: the task and the feedback must
+  // stay in view (important on a narrow screen).
+  useEffect(() => {
+    if (scrollReference.current) scrollReference.current.scrollTop = 0;
+  }, [phase, selectedQuiz, solutionStep, status]);
+
+  const handleHint = () => {
+    if (!isPlayerTurn || !expectedUci) return;
+    setHintLevel((level) => Math.min(level + 1, HINT_LEVEL_MAX));
   };
 
   const handleReveal = () => {
     if (!selectedQuiz || !chessReference.current) return;
 
-    const revealArrows = selectedQuiz.solution
-      .slice(solutionStep)
-      .map((uci, index) => ({
-        startSquare: uci.slice(0, 2),
-        endSquare: uci.slice(2, 4),
-        color: index % 2 === 0 ? "#22c55e" : "#ef4444",
-      }));
-
+    clearTimeout(engineTimerReference.current);
     setStatus("revealed");
-    setArrows(revealArrows);
-    setFeedback({
-      type: "info",
-      text: "Solution revealed. Follow the arrows and study the sequence.",
-    });
-    pushBoardState(revealArrows);
+    setHintLevel(0);
+    setWrongMove(null);
+    setNotice(null);
   };
 
   const handleRetry = () => {
@@ -400,6 +404,9 @@ const TrainingPuzzleQuizPanel = ({
       fen: null,
       orientation: "white",
       arrows: [],
+      lastMove: null,
+      highlightSquares: [],
+      isReviewing: false,
       isTrainingActive: false,
     });
     setPhase("list");
@@ -407,7 +414,11 @@ const TrainingPuzzleQuizPanel = ({
     setSelectedQuiz(null);
     setSolutionStep(0);
     setStatus("idle");
-    setArrows([]);
+    setLiveFen(null);
+    setLastMove(null);
+    setHintLevel(0);
+    setWrongMove(null);
+    setNotice(null);
     setQuizError("");
   };
 
@@ -583,6 +594,139 @@ const TrainingPuzzleQuizPanel = ({
 
   const totalMoves = selectedQuiz?.solution.length ?? 1;
   const progressPct = Math.round((solutionStep / totalMoves) * 100);
+  const isFinished = status === "solved" || status === "revealed";
+  const numberedLine = selectedQuiz
+    ? numberedSolution(selectedQuiz.fen, selectedQuiz.solution)
+    : [];
+  const playedLine = numberedLine.slice(0, solutionStep);
+  const guideOpen = showGuide || wrongCount > 0 || isFinished;
+
+  const hintButtonLabel =
+    hintLevel === 0
+      ? t("quiz.hintBtn")
+      : hintLevel === HINT_LEVEL_MAX - 1
+        ? t("quiz.showMove")
+        : t("quiz.moreHint");
+
+  const renderNowCard = () => {
+    if (status === "solved") {
+      return (
+        <div className="space-y-1.5">
+          <div className="flex items-center gap-1.5">
+            <Trophy className="h-3.5 w-3.5 text-yellow-400" />
+            <span className="text-[11px] font-semibold text-yellow-400">
+              {t("quiz.solvedTitle")}
+            </span>
+          </div>
+          <p className="text-[11px] text-foreground/80 leading-relaxed">
+            {t("quiz.solvedFeedback")}
+          </p>
+          <p className="text-[11px] text-muted-foreground leading-relaxed">
+            {t("quiz.solvedDesc", {
+              theme: translateTheme(selectedQuiz?.theme, lang),
+            })}
+          </p>
+        </div>
+      );
+    }
+
+    if (status === "revealed") {
+      return (
+        <div className="space-y-1.5">
+          <div className="flex items-center gap-1.5">
+            <Info className="h-3.5 w-3.5 text-amber-300" />
+            <span className="text-[11px] font-semibold text-amber-300">
+              {t("quiz.revealedTitle")}
+            </span>
+          </div>
+          <p className="text-[11px] text-foreground/80 leading-relaxed">
+            {t("quiz.revealedFeedback")}
+          </p>
+        </div>
+      );
+    }
+
+    if (status === "correct-step") {
+      return (
+        <div className="space-y-1">
+          {notice?.move && (
+            <p className="text-[11px] text-emerald-300 leading-relaxed flex items-start gap-1.5">
+              <CheckCircle2 className="h-3.5 w-3.5 shrink-0 mt-px" />
+              {t("quiz.correctMove", { move: notice.move })}
+            </p>
+          )}
+          <div className="flex items-center gap-1.5">
+            <LoaderCircle className="h-3.5 w-3.5 text-muted-foreground animate-spin" />
+            <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide">
+              {t("quiz.opponentMove")}
+            </span>
+          </div>
+          <p className="text-[11px] text-muted-foreground">
+            {t("quiz.opponentThinking")}
+          </p>
+        </div>
+      );
+    }
+
+    return (
+      <div className="space-y-1.5">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[11px] font-semibold text-primary uppercase tracking-wide">
+            {t("quiz.yourMove")}
+          </span>
+          <span className="text-[10px] font-mono text-muted-foreground">
+            {moveNumberPrefix(liveFen)}?
+          </span>
+        </div>
+        {notice?.reply && !wrongMove && (
+          <p className="text-[11px] text-emerald-300 leading-relaxed flex items-start gap-1.5">
+            <CheckCircle2 className="h-3.5 w-3.5 shrink-0 mt-px" />
+            {t("quiz.correctReply", {
+              move: notice.move,
+              reply: notice.reply,
+            })}
+          </p>
+        )}
+        <p className="text-[11px] text-foreground/80 leading-relaxed">
+          {selectedQuiz?.description || t("quiz.findSolution")}
+        </p>
+        {wrongMove && (
+          <p className="text-[11px] text-red-300 leading-relaxed flex items-start gap-1.5">
+            <XCircle className="h-3.5 w-3.5 shrink-0 mt-px" />
+            {t("quiz.notTheMove", { san: wrongMove.san })}
+          </p>
+        )}
+        {hintLevel >= 1 && (
+          <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-2 py-1.5 text-[11px] text-amber-200 leading-relaxed space-y-0.5">
+            <p>{themeHint}</p>
+            {hintLevel === 2 && <p>{t("quiz.hintPiece")}</p>}
+            {hintLevel >= 3 && <p>{t("quiz.hintArrow")}</p>}
+          </div>
+        )}
+        {hintLevel < HINT_LEVEL_MAX && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="h-7 text-[11px] gap-1.5"
+            onClick={handleHint}
+          >
+            <Lightbulb className="h-3.5 w-3.5" />
+            {hintButtonLabel}
+          </Button>
+        )}
+      </div>
+    );
+  };
+
+  const nowCardTone =
+    status === "solved"
+      ? "border-emerald-500/40 bg-emerald-950/30"
+      : status === "revealed"
+        ? "border-amber-500/40 bg-amber-500/5"
+        : wrongMove && isPlayerTurn
+          ? "border-red-500/40 bg-red-950/20"
+          : "border-primary/40 bg-primary/5";
 
   return (
     <div className="flex flex-col h-full animate-in fade-in slide-in-from-right-2 duration-200">
@@ -590,6 +734,7 @@ const TrainingPuzzleQuizPanel = ({
         <button
           onClick={handleBackToList}
           className="text-muted-foreground hover:text-foreground"
+          aria-label={t("quiz.title")}
         >
           <ChevronLeft className="h-4 w-4" />
         </button>
@@ -609,10 +754,23 @@ const TrainingPuzzleQuizPanel = ({
           label={translateDifficulty(selectedQuiz?.difficulty, lang)}
           className={DIFF_STYLE[selectedQuiz?.difficulty]}
         />
+        {!isFinished && (
+          <button
+            onClick={() => setShowGuide((value) => !value)}
+            className={`hover:text-foreground ${
+              guideOpen ? "text-cyan-400" : "text-muted-foreground"
+            }`}
+            title={t("quiz.whatToLookFor")}
+            aria-label={t("quiz.whatToLookFor")}
+            aria-pressed={guideOpen}
+          >
+            <Info className="h-4 w-4" />
+          </button>
+        )}
       </div>
 
-      <div className="px-3 py-2 border-b border-border shrink-0">
-        <div className="flex items-center justify-between text-[11px] text-muted-foreground mb-1.5">
+      <div className="px-3 py-2 border-b border-border shrink-0 space-y-1.5">
+        <div className="flex items-center justify-between text-[11px] text-muted-foreground">
           <span>
             {t("quiz.moveOf", { cur: solutionStep, total: totalMoves })}
           </span>
@@ -624,126 +782,93 @@ const TrainingPuzzleQuizPanel = ({
             style={{ width: `${progressPct}%` }}
           />
         </div>
-      </div>
-
-      <div className="flex-1 overflow-y-auto px-3 py-3 space-y-3">
-        {feedback && (
+        {!isFinished && playedLine.length > 0 && (
           <div
-            className={`rounded-xl p-3 text-xs leading-relaxed border ${
-              feedback.type === "success"
-                ? "bg-emerald-950/40 border-emerald-500/40 text-emerald-300"
-                : feedback.type === "error"
-                  ? "bg-red-950/40 border-red-500/40 text-red-300"
-                  : "bg-muted/40 border-border text-foreground/80"
-            }`}
+            className="flex flex-wrap gap-x-1.5 gap-y-1 pt-0.5"
+            aria-label={t("opening.scriptProgress")}
           >
-            {feedback.type === "success" && (
-              <CheckCircle2 className="h-3.5 w-3.5 inline mr-1.5 shrink-0" />
-            )}
-            {feedback.type === "error" && (
-              <XCircle className="h-3.5 w-3.5 inline mr-1.5 shrink-0" />
-            )}
-            {feedback.type === "info" && (
-              <Info className="h-3.5 w-3.5 inline mr-1.5 shrink-0" />
-            )}
-            {feedback.text}
+            {playedLine.map(({ san, prefix }, index) => (
+              <span
+                key={`${san}-${index}`}
+                className={`text-[11px] font-mono px-1.5 py-0.5 rounded border ${
+                  index % 2 === 0
+                    ? "bg-primary/10 border-primary/30 text-primary"
+                    : "bg-muted/40 border-border text-foreground/80"
+                }`}
+              >
+                {prefix}
+                {san}
+              </span>
+            ))}
           </div>
         )}
+      </div>
 
-        <div className="rounded-xl p-3 bg-muted/30 border border-border space-y-1.5">
-          <div className="flex items-center gap-1.5">
-            <Target className="h-3.5 w-3.5 text-primary" />
-            <span className="text-[11px] font-semibold text-primary uppercase tracking-wide">
-              {t("quiz.prompt")}
-            </span>
-          </div>
-          <p className="text-[11px] text-muted-foreground leading-relaxed">
-            {selectedQuiz?.description}
-          </p>
-        </div>
-
-        <div className="rounded-xl p-3 bg-muted/30 border border-border space-y-1.5">
-          <div className="flex items-center gap-1.5">
-            <Brain className="h-3.5 w-3.5 text-cyan-400" />
-            <span className="text-[11px] font-semibold text-cyan-400">
-              {t("quiz.whatToLookFor")}
-            </span>
-          </div>
-          <p className="text-[11px] text-muted-foreground leading-relaxed">
-            {(isRu
-              ? THEME_GUIDE_RU[selectedQuiz?.theme]?.intro
-              : guide.intro) || t("quiz.defaultHint")}
-          </p>
-          {(isRu ? THEME_GUIDE_RU[selectedQuiz?.theme]?.hint : guide.hint) && (
-            <p className="text-[11px] text-muted-foreground leading-relaxed">
-              {isRu ? THEME_GUIDE_RU[selectedQuiz?.theme]?.hint : guide.hint}
-            </p>
-          )}
-        </div>
-
-        {(status === "revealed" || status === "solved") &&
-          selectedQuiz?.solution && (
-            <div className="rounded-xl p-3 bg-muted/30 border border-border space-y-1.5">
-              <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide">
-                {t("quiz.solutionLine")}
-              </p>
-              <div className="flex flex-wrap gap-1">
-                {selectedQuiz.solution.map((uci, index) => (
-                  <span
-                    key={`${uci}-${index}`}
-                    className={`text-[11px] font-mono px-1.5 py-0.5 rounded border ${
-                      index % 2 === 0
-                        ? "bg-primary/10 border-primary/30 text-primary"
-                        : "bg-red-500/10 border-red-500/30 text-red-400"
-                    }`}
-                  >
-                    {uci.slice(0, 2).toUpperCase()}→
-                    {uci.slice(2, 4).toUpperCase()}
-                  </span>
-                ))}
-              </div>
-            </div>
-          )}
-
-        {status === "solved" && (
-          <div className="rounded-xl p-3 bg-emerald-950/30 border border-emerald-500/30 space-y-1.5">
+      <div
+        ref={scrollReference}
+        className="flex-1 overflow-y-auto px-3 py-3 space-y-3"
+      >
+        {guideOpen && (
+          <div className="rounded-xl p-3 bg-muted/30 border border-border space-y-1.5">
             <div className="flex items-center gap-1.5">
-              <Trophy className="h-3.5 w-3.5 text-yellow-400" />
-              <span className="text-[11px] font-semibold text-yellow-400">
-                {t("quiz.solvedTitle")}
+              <Brain className="h-3.5 w-3.5 text-cyan-400" />
+              <span className="text-[11px] font-semibold text-cyan-400">
+                {t("quiz.whatToLookFor")}
               </span>
             </div>
             <p className="text-[11px] text-muted-foreground leading-relaxed">
-              {t("quiz.solvedDesc", {
-                theme: translateTheme(selectedQuiz?.theme, lang),
-              })}
+              {themeGuide?.intro || t("quiz.defaultHint")}
             </p>
+            {themeGuide?.hint && (
+              <p className="text-[11px] text-muted-foreground leading-relaxed">
+                {themeGuide.hint}
+              </p>
+            )}
+          </div>
+        )}
+
+        {isFinished && numberedLine.length > 0 && (
+          <div className="rounded-xl p-3 bg-muted/30 border border-border space-y-1.5">
+            <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide">
+              {t("quiz.solutionLine")}
+            </p>
+            <div className="flex flex-wrap gap-x-1.5 gap-y-1">
+              {numberedLine.map(({ san, prefix }, index) => (
+                <span
+                  key={`${san}-${index}`}
+                  className={`text-[11px] font-mono px-1.5 py-0.5 rounded border ${
+                    index % 2 === 0
+                      ? "bg-primary/10 border-primary/30 text-primary"
+                      : "bg-red-500/10 border-red-500/30 text-red-400"
+                  }`}
+                >
+                  {prefix}
+                  {san}
+                </span>
+              ))}
+            </div>
           </div>
         )}
       </div>
 
+      <div
+        className={`mx-3 mb-2 rounded-xl border p-3 shrink-0 ${nowCardTone}`}
+        aria-live="polite"
+      >
+        {renderNowCard()}
+      </div>
+
       <div className="px-3 py-2.5 border-t border-border shrink-0 space-y-2">
-        {status !== "solved" && status !== "revealed" && (
-          <div className="flex gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              className="flex-1 text-xs h-7"
-              onClick={handleHint}
-            >
-              <Lightbulb className="h-3 w-3 mr-1" />
-              {t("quiz.hintBtn")}
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              className="flex-1 text-xs h-7"
-              onClick={handleReveal}
-            >
-              <SkipForward className="h-3 w-3 mr-1" />
-              {t("quiz.revealBtn")}
-            </Button>
-          </div>
+        {!isFinished && (
+          <Button
+            variant="outline"
+            size="sm"
+            className="w-full text-xs h-7"
+            onClick={handleReveal}
+          >
+            <SkipForward className="h-3 w-3 mr-1" />
+            {t("quiz.revealBtn")}
+          </Button>
         )}
         <div className="flex gap-2">
           <Button

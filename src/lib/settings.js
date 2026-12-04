@@ -109,6 +109,50 @@ export const getAutoExplainBlunders = () => {
   return raw === null ? true : raw === "true";
 };
 
+// ── Engine arrows on the board (analysis / best move / blunder arrows) ──────
+export const ENGINE_ARROWS_CHANGED_EVENT = "chess-engine-arrows-changed";
+
+export const getShowEngineArrows = () => {
+  try {
+    const raw = localStorage.getItem("chess-show-engine-arrows");
+    return raw === null ? true : raw === "true";
+  } catch {
+    return true;
+  }
+};
+
+export const saveShowEngineArrows = (enabled) => {
+  const next = Boolean(enabled);
+  try {
+    localStorage.setItem("chess-show-engine-arrows", String(next));
+  } catch {
+    // storage unavailable — the toggle still works for this session
+  }
+  window.dispatchEvent(
+    new window.CustomEvent(ENGINE_ARROWS_CHANGED_EVENT, { detail: next }),
+  );
+  return next;
+};
+
+// ── Continuous analysis mode (the "Анализ" button) ──────────────────────────
+export const getAutoAnalysis = () => {
+  try {
+    return localStorage.getItem("chess-auto-analysis") === "true";
+  } catch {
+    return false;
+  }
+};
+
+export const saveAutoAnalysis = (enabled) => {
+  const next = Boolean(enabled);
+  try {
+    localStorage.setItem("chess-auto-analysis", String(next));
+  } catch {
+    // storage unavailable — the mode still works for this session
+  }
+  return next;
+};
+
 export const getTtsSettings = () => {
   try {
     const raw = localStorage.getItem("chess-tts-settings");

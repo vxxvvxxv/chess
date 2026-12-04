@@ -2,10 +2,12 @@ import { withBaseUrl } from "./base-url.js";
 
 const QUIZ_INDEX_PATH = withBaseUrl("quiz/index.json");
 
-const normalizeUci = (move) =>
-  String(move ?? "")
-    .trim()
-    .toLowerCase();
+// Solutions are UCI ("e2e4", "a7a8q"); some quizzes ship SAN ("Rxf7",
+// "Nfxe5"), whose letter case is meaningful, so only UCI is lowercased.
+const normalizeUci = (move) => {
+  const text = String(move ?? "").trim();
+  return /^[a-h][1-8][a-h][1-8][qrbn]?$/i.test(text) ? text.toLowerCase() : text;
+};
 
 const normalizeFilePath = (file) => {
   if (typeof file !== "string" || file.trim().length === 0) {

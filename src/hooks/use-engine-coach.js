@@ -4,7 +4,6 @@ import { useRef, useCallback } from "react";
 import { getGMThoughtProcess } from "@/lib/ai";
 import { analyzeFullGame } from "@/lib/analyzer";
 import {
-  buildAnalysisMessage,
   buildBestMoveCard,
   buildHintCard,
   buildLiveAnalysisMessage,
@@ -400,38 +399,6 @@ const useEngineCoach = ({
     [setMessages],
   );
 
-  const handleEngineAnalyze = useCallback(async () => {
-    const epoch = getEpoch();
-    setMessages((previous) => [
-      ...previous,
-      { role: "user", content: t("engine.queryAnalyze"), type: "engine-query" },
-    ]);
-    setIsLoading(true);
-    try {
-      const sf = getStockfishEngine();
-      const fen = gameRef.current.fen();
-      const result = await sf.analyze(fen, 18, 3);
-      if (getEpoch() !== epoch) return;
-      applyEvalScore(result, fen);
-      const content = buildAnalysisMessage(result, fen);
-      setMessages((previous) => [
-        ...previous,
-        { role: "assistant", content, type: "engine", boardFens: [fen] },
-      ]);
-    } catch (error) {
-      if (getEpoch() === epoch) pushEngineError(error);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [
-    gameRef,
-    applyEvalScore,
-    getEpoch,
-    pushEngineError,
-    setMessages,
-    setIsLoading,
-  ]);
-
   // ── Manual: Best Move ────────────────────────────────────────────────
   const handleEngineBestMove = useCallback(async () => {
     const epoch = getEpoch();
@@ -698,7 +665,6 @@ const useEngineCoach = ({
     engineLiveAnalyze,
     engineLiveAnalyzePlayerMove,
     runThreatDetection,
-    handleEngineAnalyze,
     handleEngineBestMove,
     handleEngineHint,
     handleThinkLikeGM,

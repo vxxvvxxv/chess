@@ -1,5 +1,6 @@
 import { Chess } from "chess.js";
 
+import { ANALYSIS_LINE_MARKERS } from "@/lib/engine-arrows";
 import { getLanguage } from "@/lib/i18n";
 import { formatLine } from "@/lib/move-notation";
 
@@ -61,33 +62,45 @@ export const fmtScore = (scoreCp, isMate, mateIn, isWhiteToMove) => {
   return `${raw} (${desc})`;
 };
 
-// ── Build multi-line analysis message ────────────────────────────────────────
-export const buildAnalysisMessage = (result, fen) => {
-  const isRu = getLanguage() === "ru";
-  const { lines, scoreCp, isMate, mateIn } = result;
-  const isWhite = new Chess(fen).turn() === "w";
-  const scoreString = fmtScore(scoreCp, isMate, mateIn, isWhite);
-  let out = isRu
-    ? `🔍 Анализ позиции\n\nОценка: ${scoreString}\n`
-    : `🔍 Position Analysis\n\nEvaluation: ${scoreString}\n`;
-  if (lines.length > 0) {
-    out += isRu
-      ? `\nЛучшие линии:\n`
-      : `\nTop line${lines.length > 1 ? "s" : ""}:\n`;
-    const nums = ["①", "②", "③"];
-    lines.slice(0, 3).forEach((l, index) => {
-      const san = pvToSan(fen, l.pv);
-      const sc = l.isMate
-        ? `M${Math.abs(l.mateIn)}`
-        : l.scoreCp !== null
-          ? l.scoreCp >= 0
-            ? `+${(l.scoreCp / 100).toFixed(1)}`
-            : (l.scoreCp / 100).toFixed(1)
-          : "";
-      out += `${nums[index]}  ${san.slice(0, 4).join(" ")}  ${sc}\n`;
-    });
+// ── Top engine lines, one per text row ───────────────────────────────────────
+/**
+ * "🟢①  d4 d5 c4 e6  +0.3" rows for the top MultiPV lines. The marker colour
+ * matches the line's arrow on the board; scores are from White's point of
+ * view (like the eval bar): "+0.3" = White is better, "#3" / "#-3" = mate.
+ */
+export const buildAnalysisLines = (
+  result,
+  fen,
+  { maxLines = 3, plies = 4 } = {},
+) => {
+  const lines = Array.isArray(result?.lines) ? result.lines : [];
+  let isWhite = true;
+  try {
+    isWhite = new Chess(fen).turn() === "w";
+  } catch {
+    return [];
   }
-  return out.trim();
+  const nums = ["①", "②", "③", "④", "⑤"];
+  return lines
+    .slice(0, maxLines)
+    .map((l, index) => {
+      const san = pvToSan(fen, l.pv || []);
+      if (san.length === 0) return null;
+      const sign = isWhite ? 1 : -1;
+      const sc = l.isMate
+        ? `#${sign * l.mateIn}`
+        : l.scoreCp !== null && l.scoreCp !== undefined
+          ? (() => {
+              const value = (sign * l.scoreCp) / 100;
+              return value >= 0 ? `+${value.toFixed(1)}` : value.toFixed(1);
+            })()
+          : "";
+      const marker = ANALYSIS_LINE_MARKERS[index] ?? "";
+      // lichess / chess.com numbering: "1. e4 e5 2. Nf3", "11... Qxd5 12. Bf3"
+      const moves = formatLine(fen, san.slice(0, plies));
+      return `${marker}${nums[index]}  ${moves}  ${sc}`.trim();
+    })
+    .filter(Boolean);
 };
 
 // ── Hint messages and piece context ──────────────────────────────────────────

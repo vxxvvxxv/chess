@@ -19,8 +19,10 @@ import SettingsDialog from "@/components/settings-dialog";
 import TrainingPanel from "@/components/training-panel";
 import useAiChat from "@/hooks/use-ai-chat";
 import { useChessClock, TIME_CONTROLS } from "@/hooks/use-chess-clock";
+import useAutoAnalysis from "@/hooks/use-auto-analysis";
 import useDarkMode from "@/hooks/use-dark-mode";
 import useDisplayEval from "@/hooks/use-display-eval";
+import useEngineArrows from "@/hooks/use-engine-arrows";
 import useEngineCoach from "@/hooks/use-engine-coach";
 import { migrateMoveHistory } from "@/lib/chess-helpers";
 import { autoSave, clearAutoSave, loadAutoSave } from "@/lib/db";
@@ -28,7 +30,11 @@ import { getBestMove } from "@/lib/engine";
 import { recordOpeningResult, detectOpening } from "@/lib/opening-stats";
 import { OPENINGS } from "@/lib/openings";
 import { revealOnNarrowScreen } from "@/lib/scroll";
-import { getActiveApiKey } from "@/lib/settings";
+import {
+  getActiveApiKey,
+  getAutoAnalysis,
+  saveAutoAnalysis,
+} from "@/lib/settings";
 import {
   getStockfishEngine,
   destroyStockfishEngine,
@@ -119,6 +125,7 @@ const App = () => {
   //   highlightSquares: string[], isReviewing: bool }
   // (lastMove / highlightSquares / isReviewing are set by opening lessons.)
   const [bestMoveArrows, setBestMoveArrows] = useState([]);
+  const { showEngineArrows } = useEngineArrows();
   const [trainingBoard, setTrainingBoard] = useState({
     fen: null,
     orientation: "white",
@@ -205,10 +212,12 @@ const App = () => {
     : boardOrientation;
 
   // Programmatic arrows only — user right-click arrows live inside the board.
+  // The "engine arrows" toggle hides analysis / best-move / blunder arrows
+  // (kept in state, so they come back when the toggle is switched on again).
   const displayBoardArrows = selectProgrammaticArrows({
     trainingBoard: variationFrame ? null : trainingBoard,
     variationPreview,
-    bestMoveArrows,
+    bestMoveArrows: showEngineArrows ? bestMoveArrows : [],
   });
 
   const displayBoardLastMove = variationFrame
@@ -300,7 +309,6 @@ const App = () => {
     updateEvalBar,
     engineLiveAnalyzePlayerMove,
     runThreatDetection,
-    handleEngineAnalyze,
     handleEngineBestMove,
     handleEngineHint,
     handleThinkLikeGM,
@@ -320,6 +328,41 @@ const App = () => {
       autoExplainMoveReference.current?.(card, { auto: true }),
     gameEpochRef: gameEpochReference,
   });
+
+  // ── Continuous analysis ("Анализ" mode) ─────────────────────────────────
+  // While on, the top engine lines (arrows + variants panel) are recomputed
+  // for every position where it is the player's turn — and for every
+  // position when you play both sides. Never during the engine opponent's
+  // turn, so its move search keeps the single Stockfish worker.
+  const [isAutoAnalysis, setIsAutoAnalysis] = useState(getAutoAnalysis);
+  const isLiveGameOver = useMemo(() => {
+    try {
+      return new Chess(fen).isGameOver();
+    } catch {
+      return true;
+    }
+  }, [fen]);
+  const isPlayersTurn =
+    opponent === "manual" || fen.split(" ")[1] === playerColor[0];
+  const { analysis: autoAnalysis, status: autoAnalysisStatus } =
+    useAutoAnalysis({
+      enabled: isAutoAnalysis && isLiveMode,
+      fen,
+      canAnalyze:
+        isPlayersTurn &&
+        !isAIThinking &&
+        !isLiveGameOver &&
+        viewIndex === null &&
+        !trainingBoard.isTrainingActive,
+      gameRef: gameReference,
+      setBestMoveArrows,
+      applyEvalScore,
+    });
+  const handleToggleAutoAnalysis = useCallback(() => {
+    const next = saveAutoAnalysis(!isAutoAnalysis);
+    setIsAutoAnalysis(next);
+    if (!next) setBestMoveArrows([]);
+  }, [isAutoAnalysis]);
 
   // ── AI board action callbacks (Claude / Gemini board tools) ─────────────
   // AI demonstrations are shown as a variation preview and never touch the
@@ -1406,7 +1449,15 @@ const App = () => {
               coachMode={coachMode}
               onCoachModeChange={setCoachMode}
               isLiveMode={isLiveMode}
-              onEngineAnalyze={handleEngineAnalyze}
+              autoAnalysis={{
+                status:
+                  autoAnalysisStatus !== "off" && isLiveGameOver
+                    ? "gameover"
+                    : autoAnalysisStatus,
+                fen,
+                result: autoAnalysis?.result ?? null,
+              }}
+              onToggleAutoAnalysis={handleToggleAutoAnalysis}
               onEngineBestMove={handleEngineBestMove}
               onEngineHint={handleEngineHint}
               onThinkLikeGM={() => {
