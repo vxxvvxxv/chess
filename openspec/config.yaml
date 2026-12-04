@@ -1,0 +1,17 @@
+schema: spec-driven
+
+context: |
+  Language: Russian
+  All artifacts must be written in Russian.
+  Keep OpenSpec structural headings and SHALL/MUST keywords in English.
+
+  Project: Local-first AI chess trainer (fork of Iamsdt/chess).
+  Stack: React 19, Vite 7, chess.js, react-chessboard v5, Stockfish 18 WASM, IndexedDB, local Vite API middleware (Piper via sherpa-onnx-node + Edge Neural via msedge-tts + Claude CORS proxy).
+  Verification commands:
+    - npx vitest run
+    - npx eslint --quiet src server vite-local-api-plugin.js vite.config.js
+    - npm run build
+  Key invariants:
+    - msedge-tts uses rawToStream() with canonical Edge SSML (volume='+0%', xml:lang='en-US'), never toStream().
+    - react-chessboard v5 passes { square, piece } to onPieceDrag and object pieceType to onPieceDrop.
+    - Variation previews never mutate the live gameRef in App.jsx.
