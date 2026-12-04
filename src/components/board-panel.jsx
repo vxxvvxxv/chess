@@ -140,8 +140,8 @@ const formatCapturedTooltip = (pieces, lang) => {
 };
 
 // ── Captured piece row — defined outside BoardPanel to avoid React warnings ──
-const CapturedRow = ({ pieces = [], adv = 0, lang = "ru" }) => {
-  if (pieces.length === 0 && adv <= 0) {
+const CapturedRow = ({ pieces = [], diff = 0, lang = "ru" }) => {
+  if (pieces.length === 0 && diff === 0) {
     return <div className="min-h-6" />;
   }
   const tooltip = formatCapturedTooltip(pieces, lang);
@@ -178,12 +178,15 @@ const CapturedRow = ({ pieces = [], adv = 0, lang = "ru" }) => {
           })}
         </div>
       )}
-      {adv > 0 && (
+      {diff !== 0 && (
         <span
-          className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[11px] font-bold tabular-nums
-            bg-emerald-500/15 text-emerald-400 border border-emerald-500/25"
+          className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[11px] font-bold tabular-nums border ${
+            diff > 0
+              ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/25"
+              : "bg-red-500/15 text-red-400 border-red-500/25"
+          }`}
         >
-          +{adv}
+          {diff > 0 ? `+${diff}` : `−${Math.abs(diff)}`}
         </span>
       )}
     </div>
@@ -742,15 +745,7 @@ const BoardPanel = ({
           <CapturedRow
             lang={lang}
             pieces={boardOrientation === "white" ? captured.w : captured.b}
-            adv={
-              boardOrientation === "white"
-                ? advantage < 0
-                  ? -advantage
-                  : 0
-                : advantage > 0
-                  ? advantage
-                  : 0
-            }
+            diff={boardOrientation === "white" ? -advantage : advantage}
           />
         </div>
         <div className="flex items-center gap-1 shrink-0">
@@ -880,15 +875,7 @@ const BoardPanel = ({
         <CapturedRow
           lang={lang}
           pieces={boardOrientation === "white" ? captured.b : captured.w}
-          adv={
-            boardOrientation === "white"
-              ? advantage > 0
-                ? advantage
-                : 0
-              : advantage < 0
-                ? -advantage
-                : 0
-          }
+          diff={boardOrientation === "white" ? advantage : -advantage}
         />
         <div className="flex items-center gap-1">
           <div
