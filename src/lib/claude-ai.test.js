@@ -1,6 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { callClaudeEndpoint, shouldUseLocalClaudeProxy } from "./claude-ai";
+import {
+  callClaudeEndpoint,
+  getClaudeWalkthrough,
+  shouldUseLocalClaudeProxy,
+} from "./claude-ai";
 
 const jsonResponse = (status, payload, headers = {}) => ({
   status,
@@ -104,5 +108,47 @@ describe("callClaudeEndpoint", () => {
         useProxy: true,
       }),
     ).resolves.toEqual({ id: "msg" });
+  });
+});
+
+describe("getClaudeWalkthrough", () => {
+  it("requests structured output via present_chess_walkthrough tool_use and extracts its input", async () => {
+    const payload = {
+      summary: "Белые атакуют f7.",
+      variants: [
+        {
+          title: "Атака",
+          tag: "best",
+          lineId: 0,
+          steps: [{ ply: 1, say: "Ng5 атакует f7.", focusSquares: ["f7"] }],
+        },
+      ],
+    };
+    const fetchImpl = vi.fn(async () =>
+      jsonResponse(200, {
+        content: [
+          {
+            type: "tool_use",
+            id: "toolu_1",
+            name: "present_chess_walkthrough",
+            input: payload,
+          },
+        ],
+      }),
+    );
+
+    const result = await getClaudeWalkthrough({
+      factsPromptText: "FEN: ...",
+      apiKey: "sk-test",
+      fetchImpl,
+      useProxy: false,
+    });
+
+    expect(result).toEqual(payload);
+    const body = JSON.parse(fetchImpl.mock.calls[0][1].body);
+    expect(body.tool_choice).toEqual({
+      type: "tool",
+      name: "present_chess_walkthrough",
+    });
   });
 });

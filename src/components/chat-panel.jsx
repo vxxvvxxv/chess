@@ -40,6 +40,7 @@ import ReactMarkdown from "react-markdown";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import WalkthroughCard from "@/components/walkthrough-card";
 import useEngineArrows from "@/hooks/use-engine-arrows";
 import useI18n from "@/hooks/use-i18n";
 import useTts from "@/hooks/use-tts";
@@ -1916,6 +1917,25 @@ const MessageBubble = ({
     );
   }
 
+  if (msg.type === "ai-walkthrough" && msg.walkthrough) {
+    return (
+      <div className="flex gap-2.5 justify-start">
+        <div className="shrink-0 h-7 w-7 rounded-full flex items-center justify-center bg-cyan-500/15">
+          <Sparkles className="h-3.5 w-3.5 text-cyan-400" />
+        </div>
+        <div className="flex-1 min-w-0">
+          <WalkthroughCard
+            walkthrough={msg.walkthrough}
+            notice={msg.notice}
+            linkKey={msg.id || msgKey}
+            activeVariation={activeVariation}
+            onPreviewVariation={onPreviewVariation}
+          />
+        </div>
+      </div>
+    );
+  }
+
   const isEngine = msg.type === "engine" || msg.type === "engine-query";
   const isUser = msg.role === "user";
   const isMarkdownAssistantMessage =
@@ -2052,6 +2072,7 @@ const ChatPanel = ({
   onEngineBestMove,
   onEngineHint,
   onThinkLikeGM,
+  onRequestWalkthrough,
   onAskAI,
   onLearnWithAI,
   onExplainMove,
@@ -2422,23 +2443,39 @@ const ChatPanel = ({
               />
             </span>
           </button>
-          {/* Think Like a GM — full-width premium button */}
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={onThinkLikeGM}
-            disabled={isLoading}
-            className="w-full flex items-center justify-center gap-2 py-2 border-amber-700/40 bg-amber-950/20 hover:bg-amber-950/40 hover:border-amber-600/60 text-amber-300"
-          >
-            <Crown className="h-4 w-4 text-amber-400" />
-            <span className="text-[11px] font-semibold">
-              {t("chat.thinkLikeGm")}
-            </span>
-          </Button>
+          {/* Think Like a GM & Stockfish+AI Walkthrough */}
+          <div className="grid grid-cols-2 gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={onThinkLikeGM}
+              disabled={isLoading}
+              className="w-full flex items-center justify-center gap-1.5 py-2 border-amber-700/40 bg-amber-950/20 hover:bg-amber-950/40 hover:border-amber-600/60 text-amber-300"
+            >
+              <Crown className="h-3.5 w-3.5 text-amber-400 shrink-0" />
+              <span className="text-[11px] font-semibold truncate">
+                {t("chat.thinkLikeGm")}
+              </span>
+            </Button>
+            {onRequestWalkthrough && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => onRequestWalkthrough("")}
+                disabled={isLoading}
+                className="w-full flex items-center justify-center gap-1.5 py-2 border-cyan-600/50 bg-cyan-950/30 hover:bg-cyan-950/50 hover:border-cyan-400/70 text-cyan-200"
+              >
+                <Sparkles className="h-3.5 w-3.5 text-cyan-400 shrink-0" />
+                <span className="text-[11px] font-semibold truncate">
+                  {t("walkthrough.button")}
+                </span>
+              </Button>
+            )}
+          </div>
         </div>
       ) : (
-        <div className="p-3 border-t border-border">
-          <div className="mb-2 flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
+        <div className="p-3 border-t border-border space-y-2">
+          <div className="flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
             <div className="flex items-center gap-2">
               <span className="inline-flex items-center gap-1 rounded-full border border-border/70 bg-secondary/50 px-2 py-0.5">
                 <BrainCircuit className="h-3 w-3" />
@@ -2457,6 +2494,25 @@ const ChatPanel = ({
               {tokenStats?.isApproximate ? t("chat.approx") : t("chat.exact")}
             </span>
           </div>
+          {onRequestWalkthrough && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                const question = input.trim();
+                if (question) setInput("");
+                onRequestWalkthrough(question);
+              }}
+              disabled={isLoading}
+              className="w-full flex items-center justify-center gap-1.5 py-1.5 border-cyan-600/50 bg-cyan-950/25 hover:bg-cyan-950/45 hover:border-cyan-400/70 text-cyan-200"
+            >
+              <Sparkles className="h-3.5 w-3.5 text-cyan-400 shrink-0" />
+              <span className="text-[11px] font-semibold">
+                {t("walkthrough.button")}
+              </span>
+              <Volume2 className="h-3 w-3 text-cyan-400/80 ml-0.5 shrink-0" />
+            </Button>
+          )}
           <div className="flex gap-2">
             <Input
               value={input}

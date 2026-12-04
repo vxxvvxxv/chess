@@ -1,4 +1,5 @@
 import { BOARD_MARKER_RULE } from "@/lib/board-annotations";
+import { buildWalkthroughPrompt } from "@/lib/coach-grounding";
 
 const SYSTEM_PROMPT = `You are a patient, encouraging chess teacher working one-on-one with a student.
 
@@ -299,4 +300,58 @@ Rules:
   } catch {
     throw new Error("AI returned invalid JSON. Please try again.");
   }
+};
+
+export const getOpenAiWalkthrough = async ({
+  factsPromptText,
+  userQuestion = "",
+  elo = 1000,
+  language = "ru",
+  apiKey,
+  model = "gpt-4o-mini",
+}) => {
+  if (!apiKey) {
+    throw new Error(
+      language === "ru"
+        ? "Укажите ваш API-ключ OpenAI в Настройках."
+        : "Please set your API key in Settings first.",
+    );
+  }
+
+  const prompt = buildWalkthroughPrompt({
+    factsPromptText,
+    userQuestion,
+    elo,
+    language,
+  });
+
+  const response = await fetch("https://api.openai.com/v1/chat/completions", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${apiKey}`,
+    },
+    body: JSON.stringify({
+      model,
+      messages: [
+        {
+          role: "system",
+          content:
+            "You are a Grandmaster chess coach. Output strictly valid JSON matching the requested schema.",
+        },
+        { role: "user", content: prompt },
+      ],
+      response_format: { type: "json_object" },
+      temperature: 0.3,
+      max_tokens: 1500,
+    }),
+  });
+
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({}));
+    throw new Error(error.error?.message || `API error: ${response.status}`);
+  }
+
+  const data = await response.json();
+  return data.choices?.[0]?.message?.content || "";
 };

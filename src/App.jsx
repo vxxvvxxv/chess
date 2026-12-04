@@ -406,6 +406,7 @@ const App = () => {
   // ── AI chat ──────────────────────────────────────────────────────────────
   const {
     handleSendMessage,
+    handleRequestWalkthrough,
     evaluateLastMove,
     handleAskAI,
     handleLearnWithAI,
@@ -425,6 +426,11 @@ const App = () => {
       flipBoard: handleAIFlipBoard,
     },
     gameEpochRef: gameEpochReference,
+    autoAnalysis: {
+      status: autoAnalysisStatus,
+      fen,
+      result: autoAnalysis?.result ?? null,
+    },
   });
 
   useEffect(() => {
@@ -824,6 +830,7 @@ const App = () => {
       step,
       overlayArrows = null,
       overlaySquares = null,
+      overlayStep = null,
     }) => {
       const base = { fen, moveHistory, viewIndex, isLiveMode };
       // No moves → just show the position (e.g. one the AI coach set up).
@@ -838,6 +845,7 @@ const App = () => {
               base,
               overlayArrows,
               overlaySquares,
+              overlayStep,
             })
           : createPositionPreview({
               cardKey,
@@ -1464,6 +1472,7 @@ const App = () => {
                 setCoachMode("ai");
                 handleThinkLikeGM(moveHistory.map((m) => m.san));
               }}
+              onRequestWalkthrough={handleRequestWalkthrough}
               onAskAI={handleAskAI}
               onLearnWithAI={handleLearnWithAI}
               onExplainMove={handleExplainMoveError}

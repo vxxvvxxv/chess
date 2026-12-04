@@ -1,6 +1,10 @@
 import { GoogleGenAI, createPartFromFunctionResponse } from "@google/genai";
 
 import { BOARD_MARKER_RULE } from "@/lib/board-annotations";
+import {
+  buildWalkthroughPrompt,
+  WALKTHROUGH_RESPONSE_SCHEMA,
+} from "@/lib/coach-grounding";
 
 // ── System prompt ────────────────────────────────────────────────────────────
 const GM_SYSTEM_PROMPT = `You are a patient, encouraging chess teacher at Grandmaster level working one-on-one with a student.
@@ -114,7 +118,7 @@ export const summarizeGoogleConversation = async ({
   messages,
   existingSummary = "",
   apiKey,
-  model = "gemini-2.5-flash",
+  model = "gemini-3.5-flash-lite",
 }) => {
   if (!apiKey) {
     throw new Error("Please set your Google API key in Settings.");
@@ -176,7 +180,7 @@ export const sendGoogleChatMessage = async ({
   elo = 1000,
   language = "ru",
   apiKey,
-  model = "gemini-2.5-flash",
+  model = "gemini-3.5-flash-lite",
   onAction,
 }) => {
   if (!apiKey) {
@@ -318,7 +322,7 @@ export const getGoogleGMThoughtProcess = async ({
   elo = 1000,
   language = "ru",
   apiKey,
-  model = "gemini-2.5-flash",
+  model = "gemini-3.5-flash-lite",
 }) => {
   if (!apiKey) {
     throw new Error("Please set your Google API key in Settings.");
@@ -403,29 +407,62 @@ Return ONLY valid JSON with this exact shape:
   return JSON.parse(raw);
 };
 
+export const getGoogleWalkthrough = async ({
+  factsPromptText,
+  userQuestion = "",
+  elo = 1000,
+  language = "ru",
+  apiKey,
+  model = "gemini-3.5-flash-lite",
+}) => {
+  if (!apiKey) {
+    throw new Error(
+      language === "ru"
+        ? "Укажите ваш Google Gemini API-ключ в Настройках."
+        : "Please set your Google API key in Settings.",
+    );
+  }
+
+  const ai = createGoogleClient(apiKey);
+  const prompt = buildWalkthroughPrompt({
+    factsPromptText,
+    userQuestion,
+    elo,
+    language,
+  });
+
+  const response = await ai.models.generateContent({
+    model,
+    config: {
+      responseMimeType: "application/json",
+      responseSchema: WALKTHROUGH_RESPONSE_SCHEMA,
+      temperature: 0.3,
+    },
+    contents: [{ role: "user", parts: [{ text: prompt }] }],
+  });
+
+  return response.text || "";
+};
+
 // ── Available Gemini models ───────────────────────────────────────────────────
 export const GEMINI_MODELS = [
   {
-    id: "gemini-2.5-pro",
-    label: "Gemini 2.5 Pro",
-    description: "Most capable — deep reasoning & complex analysis",
-  },
-  {
-    id: "gemini-2.5-flash",
-    label: "Gemini 2.5 Flash",
+    id: "gemini-3.5-flash-lite",
+    label: "Gemini 3.5 Flash-Lite",
     description:
-      "Best price/performance — fast with strong reasoning (recommended)",
+      "Fast, current default with strong reasoning (recommended)",
   },
   {
-    id: "gemini-2.5-flash-lite",
-    label: "Gemini 2.5 Flash-Lite",
-    description: "Fastest & cheapest — great for quick hints",
+    id: "gemini-3-flash-preview",
+    label: "Gemini 3 Flash Preview",
+    description:
+      "Preview of the Gemini 3 Flash model offering balance of speed and power",
   },
   {
     id: "gemini-3.1-pro-preview",
     label: "Gemini 3.1 Pro Preview",
     description:
-      "Preview of the upcoming Gemini 3.1 Pro model; highest reasoning capability",
+      "Preview of the Gemini 3.1 Pro model; highest reasoning capability",
   },
   {
     id: "gemini-3.1-flash-lite-preview",
@@ -439,9 +476,8 @@ export const GEMINI_MODELS = [
       "Early access to Gemini 3 Pro with improved general performance",
   },
   {
-    id: "gemini-3-flash-preview",
-    label: "Gemini 3 Flash Preview",
-    description:
-      "Preview of the Gemini 3 Flash model offering balance of speed and power",
+    id: "gemini-2.5-pro",
+    label: "Gemini 2.5 Pro",
+    description: "Deep reasoning & complex analysis",
   },
 ];

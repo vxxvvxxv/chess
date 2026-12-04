@@ -1,6 +1,10 @@
 // ── Anthropic Claude AI Chess Coach ──────────────────────────────────────────
 
 import { BOARD_MARKER_RULE } from "@/lib/board-annotations";
+import {
+  buildWalkthroughPrompt,
+  WALKTHROUGH_RESPONSE_SCHEMA,
+} from "@/lib/coach-grounding";
 
 export const CLAUDE_MODELS = [
   {
@@ -467,4 +471,63 @@ Return ONLY valid raw JSON (no markdown fences, no commentary outside JSON):
     .trim();
 
   return JSON.parse(raw);
+};
+
+export const getClaudeWalkthrough = async ({
+  factsPromptText,
+  userQuestion = "",
+  elo = 1000,
+  language = "ru",
+  apiKey,
+  model = "claude-sonnet-4-6",
+  fetchImpl = fetch,
+  useProxy = shouldUseLocalClaudeProxy(),
+}) => {
+  if (!apiKey) {
+    throw new Error(
+      language === "ru"
+        ? "Укажите ваш API-ключ Anthropic Claude в Настройках."
+        : "Please set your Anthropic Claude API key in Settings.",
+    );
+  }
+
+  const prompt = buildWalkthroughPrompt({
+    factsPromptText,
+    userQuestion,
+    elo,
+    language,
+  });
+
+  const data = await callClaudeEndpoint({
+    apiKey,
+    fetchImpl,
+    useProxy,
+    body: {
+      model,
+      max_tokens: 1600,
+      temperature: 0.3,
+      system:
+        "You are a Grandmaster chess coach. Always deliver the structured walkthrough using the present_chess_walkthrough tool.",
+      tools: [
+        {
+          name: "present_chess_walkthrough",
+          description:
+            "Return a structured step-by-step chess walkthrough grounded in Stockfish lines.",
+          input_schema: WALKTHROUGH_RESPONSE_SCHEMA,
+        },
+      ],
+      tool_choice: { type: "tool", name: "present_chess_walkthrough" },
+      messages: [{ role: "user", content: prompt }],
+    },
+  });
+
+  const toolBlock = (data.content || []).find(
+    (block) =>
+      block?.type === "tool_use" && block.name === "present_chess_walkthrough",
+  );
+  if (toolBlock?.input && typeof toolBlock.input === "object") {
+    return toolBlock.input;
+  }
+
+  return extractTextBlocks(data.content);
 };

@@ -1,12 +1,25 @@
 import { DEFAULT_POSITION } from "chess.js";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { sendChatMessage, summarizeConversation } from "@/lib/ai";
 import {
+  getOpenAiWalkthrough,
+  sendChatMessage,
+  summarizeConversation,
+} from "@/lib/ai";
+import { describePositionForAi } from "@/lib/board-annotations";
+import { computeStepVisuals } from "@/lib/board-attack-visuals";
+import {
+  getClaudeWalkthrough,
   sendClaudeChatMessage,
   summarizeClaudeConversation,
 } from "@/lib/claude-ai";
 import {
+  buildFallbackWalkthrough,
+  extractPositionFacts,
+  normalizeWalkthroughPayload,
+} from "@/lib/coach-grounding";
+import {
+  getGoogleWalkthrough,
   sendGoogleChatMessage,
   summarizeGoogleConversation,
 } from "@/lib/google-ai";
@@ -25,9 +38,10 @@ import {
   getProvider,
   getTtsSettings,
 } from "@/lib/settings";
-import { describePositionForAi } from "@/lib/board-annotations";
+import { getStockfishEngine } from "@/lib/stockfish";
 import { speakText } from "@/lib/tts";
-import { buildMoveCues } from "@/lib/tts-move-cues";
+import { buildMoveCues, getMovePreviewHandler } from "@/lib/tts-move-cues";
+import { walkthroughPlayer } from "@/lib/walkthrough-player";
 
 const NON_CHAT_MESSAGE_TYPES = new Set([
   "engine",
@@ -140,6 +154,7 @@ const buildPositionAwarePrompt = (
     conversationSummary = "",
     isSummaryRequest = false,
     fenOverride = null,
+    stockfishSummary = "",
   } = {},
 ) => {
   const moveHistorySan = game.history();
@@ -189,6 +204,13 @@ const buildPositionAwarePrompt = (
     // Pieces and legal moves spelled out: the model reads them far more
     // reliably than the FEN and stops inventing moves like "Nxf7".
     describePositionForAi(activeFen),
+    ...(stockfishSummary
+      ? [
+          "",
+          "Stockfish top lines for this position (ground truth):",
+          stockfishSummary,
+        ]
+      : []),
     "",
     "User request:",
     userMessage,
@@ -229,6 +251,30 @@ const maybeAutoSpeak = (text, messageId, boardFens) => {
  * Handles all AI chat interactions across Gemini, Claude, and OpenAI,
  * with Stockfish-grounded blunder explanation, opening coaching, and TTS voiceover.
  */
+const getGroundedStockfishLines = async (fen, autoAnalysis, depth = 13) => {
+  if (
+    autoAnalysis?.status === "ready" &&
+    autoAnalysis.fen === fen &&
+    Array.isArray(autoAnalysis.result?.lines) &&
+    autoAnalysis.result.lines.length > 0
+  ) {
+    return autoAnalysis.result.lines;
+  }
+  try {
+    const sf = getStockfishEngine();
+    const result = await sf.analyze(fen, depth, 3);
+    if (Array.isArray(result?.lines) && result.lines.length > 0) {
+      return result.lines;
+    }
+    if (Array.isArray(result?.pv) && result.pv.length > 0) {
+      return [result];
+    }
+  } catch {
+    // Stockfish busy or unavailable — proceed gracefully
+  }
+  return [];
+};
+
 const useAiChat = ({
   gameRef,
   messages,
@@ -238,6 +284,8 @@ const useAiChat = ({
   setCoachMode,
   boardActions,
   gameEpochRef = null,
+  autoAnalysis = null,
+  onPreviewVariation = null,
 }) => {
   const [conversationSummary, setConversationSummary] = useState("");
   const [tokenStats, setTokenStats] = useState(createTokenStats);
@@ -311,6 +359,7 @@ const useAiChat = ({
       model,
       rawUserMessage,
       fenOverride = null,
+      stockfishSummary = "",
       isStale = () => false,
     }) => {
       const history = getConversationHistory(messages);
@@ -324,6 +373,7 @@ const useAiChat = ({
           conversationSummary: summaryText,
           isSummaryRequest,
           fenOverride,
+          stockfishSummary,
         });
 
       let prompt = buildPromptWithSummary(nextSummary);
@@ -468,6 +518,24 @@ const useAiChat = ({
       };
 
       try {
+        const activeFen = fenOverride || gameRef.current.fen();
+        // Ground free-form AI chat with Stockfish MultiPV lines to avoid
+        // hallucinated variations.
+        let stockfishSummary = "";
+        if (!promptOverride) {
+          const sfLines = await getGroundedStockfishLines(
+            activeFen,
+            autoAnalysis,
+            11,
+          );
+          if (isStale()) return null;
+          if (sfLines.length > 0) {
+            stockfishSummary = extractPositionFacts(
+              activeFen,
+              sfLines,
+            ).compactSummary;
+          }
+        }
         const { recentHistory, prompt, estimatedTokens, summaryEnabled } =
           await compactConversation({
             provider,
@@ -475,6 +543,7 @@ const useAiChat = ({
             model,
             rawUserMessage,
             fenOverride,
+            stockfishSummary,
             isStale,
           });
         if (isStale()) return null;
@@ -483,7 +552,6 @@ const useAiChat = ({
           { role: "user", content: prompt },
         ];
 
-        const activeFen = fenOverride || gameRef.current.fen();
         const pendingActionMessages = [];
         let replyText = "";
         let usageMetadata = null;
@@ -581,6 +649,7 @@ const useAiChat = ({
       }
     },
     [
+      autoAnalysis,
       beginRequest,
       compactConversation,
       endRequest,
@@ -862,8 +931,222 @@ const useAiChat = ({
     [dispatchToProvider, gameRef, setCoachMode, setMessages],
   );
 
+  // ── Stockfish-grounded structured AI walkthrough (variants + synced voice) ─
+  const handleRequestWalkthrough = useCallback(
+    async (userQuestion = "") => {
+      const epoch = getEpoch();
+      const isStale = () => getEpoch() !== epoch;
+      const language = getCoachLanguage();
+      const isRu = language === "ru";
+      const elo = getElo();
+      const provider = getProvider();
+      const activeFen = gameRef.current.fen();
+
+      setCoachMode("ai");
+
+      const userLabel = userQuestion.trim()
+        ? userQuestion.trim()
+        : isRu
+          ? "✨ Подскажи варианты ходов (Stockfish + ИИ)"
+          : "✨ Show candidate variations (Stockfish + AI)";
+
+      setMessages((previous) => [
+        ...previous,
+        { role: "user", content: userLabel },
+      ]);
+
+      const apiKey =
+        provider === "google"
+          ? getGoogleApiKey()
+          : provider === "claude"
+            ? getClaudeApiKey()
+            : getApiKey();
+      const model =
+        provider === "google"
+          ? getGoogleModel()
+          : provider === "claude"
+            ? getClaudeModel()
+            : getModel();
+
+      beginRequest();
+      try {
+        const sfLines = await getGroundedStockfishLines(
+          activeFen,
+          autoAnalysis,
+          13,
+        );
+        if (isStale()) return null;
+
+        const facts = extractPositionFacts(activeFen, sfLines, {
+          maxLines: 3,
+          maxPlies: 6,
+        });
+
+        let walkthrough;
+        let notice = null;
+
+        if (!apiKey) {
+          walkthrough = buildFallbackWalkthrough(
+            activeFen,
+            facts.lines,
+            language,
+          );
+          notice = isRu
+            ? "Показаны варианты Stockfish (укажите API-ключ ИИ в Настройках для подробных объяснений)."
+            : "Showing Stockfish lines (add an AI API key in Settings for rich coaching explanations).";
+        } else {
+          try {
+            let raw;
+            if (provider === "google") {
+              raw = await getGoogleWalkthrough({
+                factsPromptText: facts.promptText,
+                userQuestion,
+                elo,
+                language,
+                apiKey,
+                model,
+              });
+            } else if (provider === "claude") {
+              raw = await getClaudeWalkthrough({
+                factsPromptText: facts.promptText,
+                userQuestion,
+                elo,
+                language,
+                apiKey,
+                model,
+              });
+            } else {
+              raw = await getOpenAiWalkthrough({
+                factsPromptText: facts.promptText,
+                userQuestion,
+                elo,
+                language,
+                apiKey,
+                model,
+              });
+            }
+            if (isStale()) return null;
+            walkthrough = normalizeWalkthroughPayload(raw, {
+              fen: activeFen,
+              groundedLines: facts.lines,
+              language,
+            });
+          } catch (error) {
+            if (isStale()) return null;
+            walkthrough = buildFallbackWalkthrough(
+              activeFen,
+              facts.lines,
+              language,
+            );
+            let errorMessage = error?.message ?? "";
+            try {
+              const parsedError = JSON.parse(errorMessage);
+              if (parsedError?.error?.message) {
+                errorMessage = parsedError.error.message;
+              }
+            } catch {
+              // plain string error
+            }
+            notice = t("ai.errorPrefix", { message: errorMessage });
+          }
+        }
+
+        const messageId = `walkthrough-${Date.now()}`;
+        setMessages((previous) => [
+          ...previous,
+          {
+            id: messageId,
+            role: "assistant",
+            type: "ai-walkthrough",
+            content: walkthrough.summary,
+            walkthrough,
+            notice,
+            boardFens: [activeFen],
+          },
+        ]);
+
+        // Auto-start synced voice & board walkthrough when auto-speak is on.
+        const tts = getTtsSettings();
+        const firstVariant = walkthrough.variants?.[0];
+        if (
+          tts.enabled &&
+          tts.autoSpeak &&
+          firstVariant &&
+          firstVariant.steps.length > 0
+        ) {
+          const playSteps = [
+            ...(walkthrough.summary
+              ? [
+                  {
+                    id: `${messageId}-summary`,
+                    text: walkthrough.summary,
+                    ply: 0,
+                    focusSquares: firstVariant.steps[0]?.focusSquares || [],
+                    extraArrows: [],
+                    showAttacks: true,
+                  },
+                ]
+              : []),
+            ...firstVariant.steps.map((step, index) => ({
+              id: `${messageId}-v0-s${index}`,
+              text: step.say,
+              ply: step.ply,
+              focusSquares: step.focusSquares || [],
+              extraArrows: step.extraArrows || [],
+              showAttacks: step.showAttacks !== false,
+            })),
+          ];
+          walkthroughPlayer
+            .play(playSteps, {
+              walkthroughId: `${messageId}:${firstVariant.id}`,
+              startIndex: 0,
+              onStepChange: (_idx, step) => {
+                const preview = onPreviewVariation || getMovePreviewHandler();
+                if (typeof preview !== "function") return;
+                const visuals = computeStepVisuals({
+                  startFen: walkthrough.fen,
+                  moves: firstVariant.moves,
+                  ply: step.ply,
+                  focusSquares: step.focusSquares,
+                  extraArrows: step.extraArrows,
+                  showAttacks: step.showAttacks,
+                  kind: firstVariant.tag === "trap" ? "punishment" : "best",
+                });
+                preview({
+                  cardKey: `${messageId}#${firstVariant.id}`,
+                  kind: firstVariant.tag === "trap" ? "punishment" : "ai",
+                  startFen: walkthrough.fen,
+                  moves: firstVariant.moves,
+                  step: step.ply,
+                  overlayStep: step.ply,
+                  overlayArrows: visuals.overlayArrows,
+                  overlaySquares: visuals.highlightSquares,
+                });
+              },
+            })
+            .catch(() => {});
+        }
+
+        return walkthrough;
+      } finally {
+        endRequest();
+      }
+    },
+    [
+      autoAnalysis,
+      beginRequest,
+      endRequest,
+      gameRef,
+      getEpoch,
+      onPreviewVariation,
+      setCoachMode,
+      setMessages,
+    ],
+  );
+
   return {
     handleSendMessage,
+    handleRequestWalkthrough,
     evaluateLastMove,
     handleAskAI,
     handleLearnWithAI,

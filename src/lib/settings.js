@@ -81,8 +81,18 @@ export const getGoogleApiKey = () =>
   getStoredGoogleApiKey() ||
   (import.meta.env.DEV ? import.meta.env.VITE_GOOGLE_AI_API_KEY || "" : "");
 
-export const getGoogleModel = () =>
-  localStorage.getItem("chess-google-model") || "gemini-2.5-flash";
+const DEPRECATED_GEMINI_MODELS = new Set([
+  "gemini-2.5-flash",
+  "gemini-2.5-flash-lite",
+]);
+
+export const getGoogleModel = () => {
+  const stored = localStorage.getItem("chess-google-model");
+  if (!stored || DEPRECATED_GEMINI_MODELS.has(stored)) {
+    return "gemini-3.5-flash-lite";
+  }
+  return stored;
+};
 
 export const getClaudeApiKey = () =>
   getStoredClaudeApiKey() ||
