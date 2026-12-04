@@ -31,11 +31,7 @@ import { getBestMove } from "@/lib/engine";
 import { recordOpeningResult, detectOpening } from "@/lib/opening-stats";
 import { OPENINGS } from "@/lib/openings";
 import { revealOnNarrowScreen } from "@/lib/scroll";
-import {
-  getActiveApiKey,
-  getAutoAnalysis,
-  saveAutoAnalysis,
-} from "@/lib/settings";
+import { getAutoAnalysis, saveAutoAnalysis } from "@/lib/settings";
 import {
   getStockfishEngine,
   destroyStockfishEngine,
@@ -274,10 +270,6 @@ const App = () => {
 
   // ── Coach mode ───────────────────────────────────────────────────────────
   const [coachMode, setCoachMode] = useState("engine");
-  const coachModeReference = useRef(coachMode);
-  useEffect(() => {
-    coachModeReference.current = coachMode;
-  }, [coachMode]);
   const isLiveModeReference = useRef(isLiveMode);
   useEffect(() => {
     isLiveModeReference.current = isLiveMode;
@@ -319,6 +311,7 @@ const App = () => {
     gameRef: gameReference,
     setMessages,
     setEvalScore,
+    setMoveQuality,
     setIsLoading,
     setBestMoveArrows,
     setIsAnalyzing,
@@ -408,7 +401,6 @@ const App = () => {
   const {
     handleSendMessage,
     handleRequestWalkthrough,
-    evaluateLastMove,
     handleAskAI,
     handleLearnWithAI,
     handleExplainMoveError,
@@ -723,11 +715,10 @@ const App = () => {
             playSound("move");
           }
 
-          if (
-            isLiveModeReference.current &&
-            coachModeReference.current === "engine"
-          ) {
-            updateEvalBar(game.fen());
+          updateEvalBar(game.fen());
+          if (isLiveModeReference.current) {
+            // Always record Stockfish threat cards asynchronously in Live mode,
+            // even while the user is viewing the AI Coach tab.
             runThreatDetection(
               game,
               move.color,
@@ -735,19 +726,6 @@ const App = () => {
               move.san,
               newHistory.map((m) => m.san),
             );
-          } else {
-            updateEvalBar(game.fen());
-            if (
-              isLiveModeReference.current &&
-              coachModeReference.current === "ai" &&
-              getActiveApiKey()
-            ) {
-              evaluateLastMove(
-                move.san,
-                game.fen(),
-                newHistory.map((m) => m.san),
-              );
-            }
           }
         } catch (error) {
           console.error("Engine move error:", error);
@@ -778,7 +756,6 @@ const App = () => {
       triggerPostGameAnalysis,
       updateEvalBar,
       runThreatDetection,
-      evaluateLastMove,
     ],
   );
 
@@ -1160,7 +1137,10 @@ const App = () => {
 
       const postFen = game.fen();
 
-      if (isLiveMode && coachMode === "engine") {
+      if (isLiveMode) {
+        // Always run Stockfish move evaluation asynchronously in Live mode
+        // (recorded into the Engine tab even when the AI Coach tab is active),
+        // without burning AI API quota on every move.
         const playerAnalysis = engineLiveAnalyzePlayerMove(
           preFen,
           move.san,
@@ -1173,13 +1153,6 @@ const App = () => {
         }
       } else {
         updateEvalBar(postFen);
-        if (isLiveMode && coachMode === "ai" && getActiveApiKey()) {
-          evaluateLastMove(
-            move.san,
-            postFen,
-            newMoveHistory.map((m) => m.san),
-          );
-        }
         if (opponent !== "manual" && !game.isGameOver()) {
           triggerAIMove(postFen, newMoveHistory);
         }
@@ -1190,14 +1163,12 @@ const App = () => {
 
     [
       isLiveMode,
-      coachMode,
       moveHistory,
       opponent,
       triggerAIMove,
       triggerPostGameAnalysis,
       updateEvalBar,
       engineLiveAnalyzePlayerMove,
-      evaluateLastMove,
     ],
   );
 

@@ -231,6 +231,7 @@ const useEngineCoach = ({
   gameRef,
   setMessages,
   setEvalScore,
+  setMoveQuality = null,
   setIsLoading,
   setBestMoveArrows,
   setIsAnalyzing,
@@ -304,7 +305,11 @@ const useEngineCoach = ({
         const preResult = await sf.analyze(preFen, 14, 1);
         const postResult = await sf.analyze(postFen, 10, 1);
         if (isStale()) return;
-        applyEvalScore(postResult, postFen);
+        const stillOnMovePosition =
+          !gameRef?.current || gameRef.current.fen() === postFen;
+        if (stillOnMovePosition) {
+          applyEvalScore(postResult, postFen);
+        }
         const card = buildMyMoveCard(
           preFen,
           moveSan,
@@ -314,6 +319,9 @@ const useEngineCoach = ({
           seed,
           postFen,
         );
+        if (stillOnMovePosition && card.quality) {
+          setMoveQuality?.(card.quality);
+        }
         setMessages((previous) => [
           ...previous,
           { role: "assistant", content: card, type: "my-move-analysis" },
@@ -336,7 +344,7 @@ const useEngineCoach = ({
               color: "#ef4444",
             });
           }
-          if (arrows.length > 0) {
+          if (arrows.length > 0 && stillOnMovePosition) {
             setBestMoveArrows(arrows);
           }
 
@@ -351,10 +359,12 @@ const useEngineCoach = ({
     },
     [
       applyEvalScore,
+      gameRef,
       getEpoch,
       onAutoExplainMove,
       setBestMoveArrows,
       setMessages,
+      setMoveQuality,
       updateEvalBar,
     ],
   );
