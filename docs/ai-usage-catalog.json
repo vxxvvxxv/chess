@@ -1,0 +1,186 @@
+{
+  "title": "Карта вызовов ИИ и расхода токенов",
+  "description": "Единый реестр всех точек в приложении, которые отправляют запросы в Gemini / Claude / OpenAI. Отредактируйте этот файл и выполните `npm run docs:ai-diagram`, чтобы мгновенно перегенерировать Mermaid-диаграмму и таблицу в `docs/ai-token-usage.md`.",
+  "providers": [
+    {
+      "id": "chat_api",
+      "label": "Chat API (Gemini / Claude / OpenAI)",
+      "detail": "sendGoogleChatMessage / sendClaudeChatMessage / sendChatMessage"
+    },
+    {
+      "id": "walkthrough_api",
+      "label": "Walkthrough JSON API",
+      "detail": "getGoogleWalkthrough / getClaudeWalkthrough / getOpenAiWalkthrough"
+    },
+    {
+      "id": "gm_api",
+      "label": "Think Like a GM JSON API",
+      "detail": "getGoogleGMThoughtProcess / getClaudeGMThoughtProcess / getGMThoughtProcess"
+    },
+    {
+      "id": "summary_api",
+      "label": "Summary API (сжатие контекста)",
+      "detail": "summarizeGoogleConversation / summarizeClaudeConversation / summarizeConversation"
+    }
+  ],
+  "triggers": [
+    {
+      "id": "free_chat",
+      "mode": "manual",
+      "label": "Свободный вопрос в чате ИИ",
+      "uiSurface": "Вкладка ИИ-тренер (поле ввода)",
+      "file": "src/hooks/use-ai-chat.js",
+      "handler": "handleSendMessage -> dispatchToProvider",
+      "provider": "chat_api",
+      "usesStockfishFirst": true,
+      "costLevel": "medium",
+      "requestsPerTrigger": "1 запрос (+ до 8 шагов при board tools)",
+      "disableHint": "Отправляется только по нажатию Enter / Отправить",
+      "notes": "Перед запросом локально подмешивается краткая сводка Stockfish MultiPV и FEN последних 6 полуходов."
+    },
+    {
+      "id": "walkthrough_btn",
+      "mode": "manual",
+      "label": "Варианты ИИ с озвучкой / «Что делать?» / «А если…?»",
+      "uiSurface": "Кнопка «Варианты ИИ с озвучкой» или вопрос помощи / what-if в чате",
+      "file": "src/hooks/use-ai-chat.js",
+      "handler": "handleRequestWalkthrough",
+      "provider": "walkthrough_api",
+      "usesStockfishFirst": true,
+      "costLevel": "medium",
+      "requestsPerTrigger": "1 JSON-запрос",
+      "disableHint": "Отправляется по кнопке или вопросу помощи; без API-ключа работает локальный Stockfish-фолбэк",
+      "notes": "Stockfish локально считает топ-3 линии (и ответ соперника на what-if ход), затем ИИ возвращает структурированный разбор шагов."
+    },
+    {
+      "id": "think_like_gm",
+      "mode": "manual",
+      "label": "Думай как гроссмейстер",
+      "uiSurface": "Вкладка Движок -> кнопка «Думай как гроссмейстер»",
+      "file": "src/hooks/use-engine-coach.js",
+      "handler": "handleThinkLikeGM",
+      "provider": "gm_api",
+      "usesStockfishFirst": true,
+      "costLevel": "medium",
+      "requestsPerTrigger": "1 JSON-запрос",
+      "disableHint": "Только по клику; без API-ключа строится локальный разбор от Stockfish",
+      "notes": "Сначала Stockfish считает 3 линии на глубине 18, затем ИИ раскладывает позицию по 4 шагам мышления гроссмейстера."
+    },
+    {
+      "id": "explain_move_manual",
+      "mode": "manual",
+      "label": "Разобрать ход / ошибку (кнопка на карточке)",
+      "uiSurface": "Карточка оценки хода во вкладке Движок",
+      "file": "src/hooks/use-ai-chat.js",
+      "handler": "handleExplainMoveError (auto: false)",
+      "provider": "chat_api",
+      "usesStockfishFirst": true,
+      "costLevel": "medium",
+      "requestsPerTrigger": "1 запрос",
+      "disableHint": "Только по клику на кнопку карточки",
+      "notes": "Использует уже посчитанные Stockfish линии наказания и лучшего хода."
+    },
+    {
+      "id": "threat_ask_learn",
+      "mode": "manual",
+      "label": "Спросить ИИ / Изучить с ИИ (карточка угрозы)",
+      "uiSurface": "Карточка угрозы соперника во вкладке Движок",
+      "file": "src/hooks/use-ai-chat.js",
+      "handler": "handleAskAI / handleLearnWithAI",
+      "provider": "chat_api",
+      "usesStockfishFirst": false,
+      "costLevel": "low",
+      "requestsPerTrigger": "1 запрос",
+      "disableHint": "Только по клику на кнопку карточки угрозы",
+      "notes": "Объясняет обнаруженную chess.js угрозу, тактический приём или дебютную теорию."
+    },
+    {
+      "id": "explain_opening",
+      "mode": "manual",
+      "label": "Объяснить дебют с ИИ (уроки дебютов)",
+      "uiSurface": "Режим обучения -> Уроки дебютов",
+      "file": "src/hooks/use-ai-chat.js",
+      "handler": "handleExplainOpening",
+      "provider": "chat_api",
+      "usesStockfishFirst": false,
+      "costLevel": "low",
+      "requestsPerTrigger": "1 запрос",
+      "disableHint": "Только по клику в панели урока",
+      "notes": "Объясняет главную идею дебюта, текущий шаг и типичные ловушки."
+    },
+    {
+      "id": "blunder_review_ai",
+      "mode": "manual",
+      "label": "Объяснить ошибку с ИИ (разбор зевков)",
+      "uiSurface": "Тренажёр разбора зевков (Blunder Review)",
+      "file": "src/components/blunder-review-mode.jsx",
+      "handler": "askActiveCoachOnce",
+      "provider": "chat_api",
+      "usesStockfishFirst": true,
+      "costLevel": "low",
+      "requestsPerTrigger": "1 одиночный запрос (без истории чата)",
+      "disableHint": "Только по клику «Объяснить ошибку с ИИ и озвучкой»",
+      "notes": "Опирается на уже найденный отчётом Stockfish зевок и лучший ход."
+    },
+    {
+      "id": "opening_drill_ai",
+      "mode": "manual",
+      "label": "Объяснить с ИИ (тренировка дебютов)",
+      "uiSurface": "Тренажёр дебютов (Opening Drill)",
+      "file": "src/components/opening-drill-mode.jsx",
+      "handler": "askActiveCoachOnce",
+      "provider": "chat_api",
+      "usesStockfishFirst": false,
+      "costLevel": "low",
+      "requestsPerTrigger": "1 одиночный запрос (без истории чата)",
+      "disableHint": "Только по клику в оверлее дебютного тренажёра",
+      "notes": "Короткое объяснение текущего теоретического хода без загрузки истории чата."
+    },
+    {
+      "id": "auto_blunder_explain",
+      "mode": "auto",
+      "label": "Авторазбор зевков и ошибок в Live-режиме",
+      "uiSurface": "Автоматически после хода игрока с оценкой Blunder / Mistake",
+      "file": "src/hooks/use-engine-coach.js",
+      "handler": "engineLiveAnalyzePlayerMove -> handleExplainMoveError (auto: true)",
+      "provider": "chat_api",
+      "usesStockfishFirst": true,
+      "costLevel": "high",
+      "requestsPerTrigger": "1 запрос на каждый зевок/ошибку",
+      "disableHint": "Настройки (шестерёнка) -> выключить «Автоматически разбирать зевки и ошибки в Live-режиме»",
+      "notes": "Срабатывает автоматически в фоне, если в Настройках включён авторазбор и задан API-ключ."
+    },
+    {
+      "id": "auto_context_summary",
+      "mode": "auto",
+      "label": "Автосжатие длинного чата (Summary)",
+      "uiSurface": "Автоматически перед запросом в чат, если > 8 сообщений или > 6k токенов",
+      "file": "src/hooks/use-ai-chat.js",
+      "handler": "compactConversation -> summarizeForContext",
+      "provider": "summary_api",
+      "usesStockfishFirst": false,
+      "costLevel": "low",
+      "requestsPerTrigger": "+1 вспомогательный запрос (~220-260 токенов ответа)",
+      "disableHint": "Нажмите «Очистить чат» (корзина), чтобы сбросить длинную историю",
+      "notes": "Экономит токены на следующих ходах, сжимая старую переписку в краткое резюме."
+    }
+  ],
+  "localZeroToken": [
+    {
+      "label": "Live-анализ ходов, автоанализ, Лучший ход, Подсказка, Отчёт партии",
+      "engine": "Stockfish 18 WASM (в браузере)"
+    },
+    {
+      "label": "Детектор угроз, вилок, связок, линии нападений и подсветка клеток",
+      "engine": "chess.js + intelligence.js + board-attack-visuals.js"
+    },
+    {
+      "label": "Озвучка тренера (TTS) с расшифровкой шахматной нотации",
+      "engine": "Локальный Piper (ONNX) / Edge Neural / голос браузера"
+    },
+    {
+      "label": "48 уроков дебютов, 44 квиза, 21 эндшпиль и автосохранение чата",
+      "engine": "Статические JSON + IndexedDB (локально)"
+    }
+  ]
+}

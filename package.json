@@ -9,6 +9,8 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "tts:model": "node scripts/download-tts-model.mjs",
+    "docs:ai-diagram": "node scripts/generate-ai-diagram.mjs",
+    "docs:ai-diagram:check": "node scripts/generate-ai-diagram.mjs --check",
     "test": "vitest",
     "test:ui": "vitest --ui --coverage.enabled=true",
     "lint:fix": "eslint . --fix",
