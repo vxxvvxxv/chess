@@ -14,6 +14,7 @@ flowchart LR
     walkthrough_btn["Варианты ИИ с озвучкой / «Что делать?» / «А если…?»"]
     think_like_gm["Думай как гроссмейстер"]
     explain_move_manual["Разобрать ход / ошибку (кнопка на карточке)"]
+    explain_preview_idea["Объяснить идею позиции в превью варианта"]
     threat_ask_learn["Спросить ИИ / Изучить с ИИ (карточка угрозы)"]
     explain_opening["Объяснить дебют с ИИ (уроки дебютов)"]
     blunder_review_ai["Объяснить ошибку с ИИ (разбор зевков)"]
@@ -42,6 +43,8 @@ flowchart LR
   think_like_gm -->|токены| gm_api
   explain_move_manual -->|расчёт линий| SF
   explain_move_manual -->|токены| chat_api
+  explain_preview_idea -->|расчёт линий| SF
+  explain_preview_idea -->|токены| chat_api
   threat_ask_learn -->|токены| chat_api
   explain_opening -->|токены| chat_api
   blunder_review_ai -->|расчёт линий| SF
@@ -70,6 +73,7 @@ flowchart LR
 | **Варианты ИИ с озвучкой / «Что делать?» / «А если…?»** | 👆 Вручную | Да | Walkthrough JSON API | 🟡 Средний (1 JSON-запрос) | Отправляется по кнопке или вопросу помощи; без API-ключа работает локальный Stockfish-фолбэк | [`src/hooks/use-ai-chat.js`](../src/hooks/use-ai-chat.js) (`handleRequestWalkthrough`) |
 | **Думай как гроссмейстер** | 👆 Вручную | Да | Think Like a GM JSON API | 🟡 Средний (1 JSON-запрос) | Только по клику; без API-ключа строится локальный разбор от Stockfish | [`src/hooks/use-engine-coach.js`](../src/hooks/use-engine-coach.js) (`handleThinkLikeGM`) |
 | **Разобрать ход / ошибку (кнопка на карточке)** | 👆 Вручную | Да | Chat API (Gemini / Claude / OpenAI) | 🟡 Средний (1 запрос) | Только по клику на кнопку карточки | [`src/hooks/use-ai-chat.js`](../src/hooks/use-ai-chat.js) (`handleExplainMoveError (auto: false)`) |
+| **Объяснить идею позиции в превью варианта** | 👆 Вручную | Да | Chat API (Gemini / Claude / OpenAI) | 🟡 Средний (1 запрос) | Отправляется только по клику на кнопку «Идея» в панели превью | [`src/hooks/use-ai-chat.js`](../src/hooks/use-ai-chat.js) (`handleExplainPreviewPosition`) |
 | **Спросить ИИ / Изучить с ИИ (карточка угрозы)** | 👆 Вручную | Нет | Chat API (Gemini / Claude / OpenAI) | 🟢 Низкий (1 запрос) | Только по клику на кнопку карточки угрозы | [`src/hooks/use-ai-chat.js`](../src/hooks/use-ai-chat.js) (`handleAskAI / handleLearnWithAI`) |
 | **Объяснить дебют с ИИ (уроки дебютов)** | 👆 Вручную | Нет | Chat API (Gemini / Claude / OpenAI) | 🟢 Низкий (1 запрос) | Только по клику в панели урока | [`src/hooks/use-ai-chat.js`](../src/hooks/use-ai-chat.js) (`handleExplainOpening`) |
 | **Объяснить ошибку с ИИ (разбор зевков)** | 👆 Вручную | Да | Chat API (Gemini / Claude / OpenAI) | 🟢 Низкий (1 одиночный запрос (без истории чата)) | Только по клику «Объяснить ошибку с ИИ и озвучкой» | [`src/components/blunder-review-mode.jsx`](../src/components/blunder-review-mode.jsx) (`askActiveCoachOnce`) |
@@ -81,7 +85,8 @@ flowchart LR
 
 | Функция | Чем выполняется | Токены ИИ |
 | --- | --- | --- |
-| Live-анализ ходов, автоанализ, Лучший ход, Подсказка, Отчёт партии | Stockfish 18 WASM (в браузере) | **0 токенов** |
+| Live-анализ ходов, автоанализ, Лучший ход, Подсказка, Отчёт партии, кнопка «+4» в превью | Stockfish 18 WASM (в браузере) | **0 токенов** |
+| База мастеров и партий Lichess (Opening Explorer) | Открытый REST API explorer.lichess.ovh (0 токенов ИИ) | **0 токенов** |
 | Детектор угроз, вилок, связок, линии нападений и подсветка клеток | chess.js + intelligence.js + board-attack-visuals.js | **0 токенов** |
 | Озвучка тренера (TTS) с расшифровкой шахматной нотации | Локальный Piper (ONNX) / Edge Neural / голос браузера | **0 токенов** |
 | 48 уроков дебютов, 44 квиза, 21 эндшпиль и автосохранение чата | Статические JSON + IndexedDB (локально) | **0 токенов** |

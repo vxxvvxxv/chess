@@ -25,7 +25,7 @@ import useDisplayEval from "@/hooks/use-display-eval";
 import useEngineArrows from "@/hooks/use-engine-arrows";
 import useEngineCoach from "@/hooks/use-engine-coach";
 import { computeStepVisuals } from "@/lib/board-attack-visuals";
-import { migrateMoveHistory } from "@/lib/chess-helpers";
+import { migrateMoveHistory, pvToSan } from "@/lib/chess-helpers";
 import { autoSave, clearAutoSave, loadAutoSave } from "@/lib/db";
 import { getBestMove } from "@/lib/engine";
 import { recordOpeningResult, detectOpening } from "@/lib/opening-stats";
@@ -42,6 +42,8 @@ import {
   createPositionPreview,
   createVariationPreview,
   explorePreviewMove,
+  explorePreviewSanMove,
+  extendVariationPreview,
   getVariationFrame,
   getVariationMoveLabel,
   isVariationPreviewCurrent,
@@ -401,6 +403,7 @@ const App = () => {
   const {
     handleSendMessage,
     handleRequestWalkthrough,
+    handleExplainPreviewPosition,
     handleAskAI,
     handleLearnWithAI,
     handleExplainMoveError,
@@ -845,6 +848,99 @@ const App = () => {
   const handleExitVariationPreview = useCallback(() => {
     setVariationPreviewState(null);
   }, []);
+
+  // Extend the currently previewed variation by 4 plies using local Stockfish (0 AI tokens).
+  const [isExtendingPreview, setIsExtendingPreview] = useState(false);
+  const handleExtendVariationPreview = useCallback(async () => {
+    const current = variationPreviewReference.current;
+    if (!current || isExtendingPreview) return;
+    const frame = getVariationFrame(current);
+    const targetFen = frame?.fen;
+    if (!targetFen) return;
+    try {
+      if (new Chess(targetFen).isGameOver()) return;
+    } catch {
+      return;
+    }
+
+    const epoch = gameEpochReference.current;
+    setIsExtendingPreview(true);
+    try {
+      const result = await getStockfishEngine().analyze(targetFen, 14, 1);
+      if (gameEpochReference.current !== epoch) return;
+      const continuationSans = pvToSan(targetFen, (result?.pv || []).slice(0, 4));
+      if (continuationSans.length === 0) return;
+
+      let playedSan = null;
+      setVariationPreviewState((previous) => {
+        if (!previous) return previous;
+        const latestFrame = getVariationFrame(previous);
+        if (latestFrame?.fen !== targetFen) return previous;
+        const { preview: updated, addedCount } = extendVariationPreview(
+          previous,
+          continuationSans,
+        );
+        if (addedCount > 0) {
+          playedSan = getVariationFrame(updated)?.san || null;
+          return updated;
+        }
+        return previous;
+      });
+      if (playedSan) {
+        playSound(
+          playedSan.includes("+")
+            ? "check"
+            : playedSan.includes("x")
+              ? "capture"
+              : "move",
+        );
+      }
+    } catch (error) {
+      console.error("Failed to extend variation preview:", error);
+    } finally {
+      setIsExtendingPreview(false);
+    }
+  }, [isExtendingPreview]);
+
+  // Ask AI to explain the strategic/tactical idea of the exact currently previewed position.
+  const handleExplainCurrentPreview = useCallback(() => {
+    const current = variationPreviewReference.current;
+    if (!current) return;
+    const frame = getVariationFrame(current);
+    if (!frame?.fen) return;
+    const movesUpToStep = current.positions
+      .slice(0, frame.step)
+      .map((p) => p.san);
+    const lastMoveLabel = getVariationMoveLabel(current);
+    handleExplainPreviewPosition({
+      targetFen: frame.fen,
+      startFen: current.startFen,
+      movesUpToStep,
+      lastMoveLabel,
+    });
+  }, [handleExplainPreviewPosition]);
+
+  // Play a SAN move clicked inside the Lichess Opening Explorer in preview mode.
+  const handlePlayExplorerMove = useCallback(
+    (san) => {
+      const next = explorePreviewSanMove(variationPreview, san, {
+        displayFen: displayGame.fen(),
+        base: { fen, moveHistory, viewIndex, isLiveMode },
+      });
+      if (!next) return false;
+      setVariationPreviewState(next);
+      const playedSan = getVariationFrame(next)?.san || "";
+      playSound(
+        playedSan.includes("+")
+          ? "check"
+          : playedSan.includes("x")
+            ? "capture"
+            : "move",
+      );
+      return true;
+    },
+    [variationPreview, displayGame, fen, moveHistory, viewIndex, isLiveMode],
+  );
 
   // Highlight a square (+ chess.js pressure arrows) directly on whatever
   // position is currently displayed on the board — never rewinding moves.
@@ -1408,6 +1504,11 @@ const App = () => {
                     san: getVariationMoveLabel(variationPreview),
                     onPrevious: () => handleVariationStep(-1),
                     onNext: () => handleVariationStep(1),
+                    onExtend: handleExtendVariationPreview,
+                    isExtending: isExtendingPreview,
+                    isGameOver: displayBoardGame.isGameOver(),
+                    onExplainIdea: handleExplainCurrentPreview,
+                    isExplainLoading: isLoading,
                     onExit: handleExitVariationPreview,
                   }
                 : null
@@ -1507,6 +1608,8 @@ const App = () => {
               }
               onPreviewVariation={handlePreviewVariation}
               onHighlightSquare={handleHighlightSquare}
+              displayFen={displayBoardGame.fen()}
+              onPlayExplorerMove={handlePlayExplorerMove}
               onClearChat={() => {
                 setVariationPreviewState(null);
                 bumpGameEpoch();

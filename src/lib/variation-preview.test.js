@@ -450,3 +450,106 @@ describe("overlayStep for mid-line walkthrough overlays", () => {
     expect(selectOverlaySquares(stepped)).toEqual([]);
   });
 });
+
+describe("extendVariationPreview and explorePreviewSanMove", () => {
+  const base = {
+    fen: START,
+    moveHistory: [],
+    viewIndex: null,
+    isLiveMode: true,
+  };
+
+  it("extends a preview line from its end and advances by 1 step", async () => {
+    const { extendVariationPreview } = await import("./variation-preview");
+    const preview = createVariationPreview({
+      cardKey: "my-move-5",
+      kind: "best",
+      startFen: START,
+      moves: ["e4", "e6", "d4", "d5", "e5"],
+      step: 5,
+      base,
+    });
+    const { preview: extended, addedCount } = extendVariationPreview(preview, [
+      "c5",
+      "c3",
+      "Nc6",
+      "Nf3",
+    ]);
+    expect(addedCount).toBe(4);
+    expect(extended.positions.map((p) => p.san)).toEqual([
+      "e4",
+      "e6",
+      "d4",
+      "d5",
+      "e5",
+      "c5",
+      "c3",
+      "Nc6",
+      "Nf3",
+    ]);
+    // Steps immediately to the first newly calculated move (5... c5)
+    expect(extended.step).toBe(6);
+    expect(getVariationFrame(extended).san).toBe("c5");
+  });
+
+  it("extends from a mid-line step by replacing the tail", async () => {
+    const { extendVariationPreview } = await import("./variation-preview");
+    const preview = createVariationPreview({
+      cardKey: "c",
+      kind: "best",
+      startFen: START,
+      moves: ["e4", "e5", "Nf3", "Nc6"],
+      step: 2,
+      base,
+    });
+    const { preview: extended, addedCount } = extendVariationPreview(preview, [
+      "Nc3",
+      "Nf6",
+    ]);
+    expect(addedCount).toBe(2);
+    expect(extended.positions.map((p) => p.san)).toEqual([
+      "e4",
+      "e5",
+      "Nc3",
+      "Nf6",
+    ]);
+    expect(extended.step).toBe(3);
+  });
+
+  it("returns unchanged preview when continuation has no legal moves", async () => {
+    const { extendVariationPreview } = await import("./variation-preview");
+    const preview = createVariationPreview({
+      cardKey: "c",
+      kind: "best",
+      startFen: START,
+      moves: ["e4"],
+      step: 1,
+      base,
+    });
+    const { preview: same, addedCount } = extendVariationPreview(preview, [
+      "Ke8",
+    ]);
+    expect(addedCount).toBe(0);
+    expect(same).toBe(preview);
+  });
+
+  it("explores SAN moves from Opening Explorer including castling", async () => {
+    const { explorePreviewSanMove } = await import("./variation-preview");
+    const castleFen =
+      "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4";
+    const started = explorePreviewSanMove(null, "O-O", {
+      displayFen: castleFen,
+      base,
+    });
+    expect(started).toMatchObject({ kind: "explore", step: 1 });
+    expect(getVariationFrame(started)).toMatchObject({
+      san: "O-O",
+      lastMove: { from: "e1", to: "g1" },
+    });
+
+    const continued = explorePreviewSanMove(started, "d6");
+    expect(continued.positions.map((p) => p.san)).toEqual(["O-O", "d6"]);
+    expect(continued.step).toBe(2);
+    expect(explorePreviewSanMove(continued, "IllegalMove")).toBeNull();
+  });
+});

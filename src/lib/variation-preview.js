@@ -171,6 +171,109 @@ export const appendMoveToPreview = (preview, san) => {
 };
 
 /**
+ * Extend a preview from its current step with newly calculated SAN moves
+ * (e.g. Stockfish "+4 plies" continuation). Any moves after the current step
+ * are replaced by the new continuation, and `step` advances by 1 so the user
+ * immediately sees the first new continuation move on the board.
+ *
+ * @param {object|null} preview
+ * @param {string[]} continuationSans  SAN moves starting from the current step's FEN
+ * @returns {{ preview: object|null, addedCount: number }}
+ */
+export const extendVariationPreview = (preview, continuationSans) => {
+  if (
+    !preview ||
+    !Array.isArray(continuationSans) ||
+    continuationSans.length === 0
+  ) {
+    return { preview, addedCount: 0 };
+  }
+  const frame = getVariationFrame(preview);
+  if (!frame?.fen) return { preview, addedCount: 0 };
+  const built = buildVariationPositions(frame.fen, continuationSans);
+  if (!built.startFen || built.positions.length === 0) {
+    return { preview, addedCount: 0 };
+  }
+  const prefix = preview.positions.slice(0, frame.step);
+  return {
+    preview: {
+      ...preview,
+      positions: [...prefix, ...built.positions],
+      failedAt: null,
+      step: frame.step + 1,
+      overlayArrows: null,
+      overlaySquares: null,
+      overlayStep: null,
+    },
+    addedCount: built.positions.length,
+  };
+};
+
+/**
+ * Play a SAN move on a FEN. Returns { san, fen, from, to } or null when illegal.
+ */
+export const playSanMove = (fen, san) => {
+  if (typeof fen !== "string" || typeof san !== "string" || !san.trim()) {
+    return null;
+  }
+  try {
+    const game = new Chess(fen);
+    const move = game.move(san.trim());
+    return move
+      ? { san: move.san, fen: game.fen(), from: move.from, to: move.to }
+      : null;
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * Play a SAN move (e.g. clicked in the Lichess Opening Explorer) inside the
+ * preview without mutating the real game: starts a new preview if none is
+ * active, steps forward if it matches the next move, or branches otherwise.
+ */
+export const explorePreviewSanMove = (
+  preview,
+  san,
+  { displayFen, base } = {},
+) => {
+  if (!preview) {
+    const played = playSanMove(displayFen, san);
+    if (!played) return null;
+    return {
+      cardKey: null,
+      kind: "explore",
+      startFen: displayFen,
+      positions: [played],
+      failedAt: null,
+      step: 1,
+      base,
+    };
+  }
+
+  const frame = getVariationFrame(preview);
+  const played = playSanMove(frame.fen, san);
+  if (!played) return null;
+
+  const next = preview.positions[frame.step];
+  if (next && next.fen === played.fen) {
+    return { ...preview, step: frame.step + 1 };
+  }
+
+  return {
+    ...preview,
+    cardKey: null,
+    kind: "explore",
+    positions: [...preview.positions.slice(0, frame.step), played],
+    failedAt: null,
+    step: frame.step + 1,
+    overlayArrows: null,
+    overlaySquares: null,
+    overlayStep: null,
+  };
+};
+
+/**
  * Play a board move ({ from, to }) on a FEN. A pawn reaching the last rank
  * promotes to a queen. Returns { san, fen } or null when illegal.
  */

@@ -9,6 +9,7 @@ import {
 import { parseAiError } from "@/lib/ai-errors";
 import { describePositionForAi } from "@/lib/board-annotations";
 import { computeStepVisuals } from "@/lib/board-attack-visuals";
+import { pvToSan } from "@/lib/chess-helpers";
 import {
   getClaudeWalkthrough,
   sendClaudeChatMessage,
@@ -28,6 +29,11 @@ import {
 } from "@/lib/google-ai";
 import { getLanguage, t, translateQuality } from "@/lib/i18n";
 import { formatNumberedLine } from "@/lib/move-links";
+import {
+  EXPLORER_SOURCES,
+  fetchOpeningExplorer,
+  formatExplorerContextForAi,
+} from "@/lib/opening-explorer";
 import { askActiveCoachOnce } from "@/lib/quick-ai";
 import {
   getApiKey,
@@ -1221,6 +1227,138 @@ const useAiChat = ({
     ],
   );
 
+  // ── Explain the strategic/tactical idea of a previewed variation position ─
+  // Runs Stockfish 6–8 plies deeper from the previewed FEN + checks Lichess
+  // Masters (best-effort) so the AI sees the concrete payoff of moves like 7. Na3.
+  const handleExplainPreviewPosition = useCallback(
+    async ({
+      targetFen,
+      startFen = null,
+      movesUpToStep = [],
+      lastMoveLabel = null,
+    } = {}) => {
+      if (!targetFen) return;
+      const epoch = getEpoch();
+      const isStale = () => getEpoch() !== epoch;
+      const language = getCoachLanguage();
+      const isRu = language === "ru";
+      const elo = getElo();
+
+      setCoachMode("ai");
+
+      const variationText =
+        startFen && Array.isArray(movesUpToStep) && movesUpToStep.length > 0
+          ? formatNumberedLine(startFen, movesUpToStep)
+          : "";
+      const userLabel = isRu
+        ? lastMoveLabel
+          ? `✨ Объяснить идею позиции после ${lastMoveLabel}`
+          : "✨ Объяснить идею этой позиции"
+        : lastMoveLabel
+          ? `✨ Explain the idea after ${lastMoveLabel}`
+          : "✨ Explain the idea of this position";
+
+      setMessages((previous) => [
+        ...previous,
+        { role: "user", content: userLabel },
+      ]);
+
+      let stockfishBlock = "";
+      let explorerBlock = "";
+      beginRequest();
+      try {
+        const [sfResult, explorerData] = await Promise.all([
+          getStockfishEngine()
+            .analyze(targetFen, 14, 2)
+            .catch(() => null),
+          fetchOpeningExplorer(targetFen, {
+            source: EXPLORER_SOURCES.MASTERS,
+            moves: 4,
+            topGames: 0,
+            timeoutMs: 1500,
+          }).catch(() => null),
+        ]);
+        if (isStale()) return;
+
+        const lines = Array.isArray(sfResult?.lines) ? sfResult.lines : [];
+        const sideSign = targetFen.split(" ")[1] === "b" ? -1 : 1;
+        const formattedLines = lines
+          .slice(0, 2)
+          .map((line, index) => {
+            const sans = pvToSan(targetFen, (line.pv || []).slice(0, 8));
+            if (sans.length === 0) return null;
+            const numbered = formatNumberedLine(targetFen, sans);
+            let evalStr = "";
+            if (line.isMate && line.mateIn !== null) {
+              evalStr = ` (#${sideSign * line.mateIn})`;
+            } else if (line.scoreCp !== null && line.scoreCp !== undefined) {
+              const score = (sideSign * line.scoreCp) / 100;
+              evalStr = ` (${score >= 0 ? `+${score.toFixed(2)}` : score.toFixed(2)})`;
+            }
+            return `${index + 1}) ${numbered}${evalStr}`;
+          })
+          .filter(Boolean);
+
+        if (formattedLines.length > 0) {
+          stockfishBlock = formattedLines.join("\n");
+        }
+        explorerBlock = formatExplorerContextForAi(explorerData, language);
+      } finally {
+        endRequest();
+      }
+
+      if (isStale()) return;
+
+      const prompt = isRu
+        ? [
+            `Ученик (~${elo} ELO) изучает вариант на доске и хочет понять стратегический и тактический замысел этой позиции.`,
+            variationText ? `Рассматриваемый вариант: ${variationText}` : "",
+            lastMoveLabel ? `Последний ход в варианте: ${lastMoveLabel}` : "",
+            `Текущая позиция варианта (FEN): ${targetFen}`,
+            stockfishBlock
+              ? `Дальнейшее продолжение по Stockfish (следующие 6–8 полуходов от этой позиции):\n${stockfishBlock}`
+              : "",
+            explorerBlock,
+            "",
+            "Объясни на понятном, живом русском языке (удобном для озвучки голосом, без таблиц и лишних терминов вроде FEN и сантипешек), в 3 коротких пунктах:",
+            lastMoveLabel
+              ? `1. **В чём идея хода ${lastMoveLabel}:** какую конкретную задачу он решает (например, перевод фигуры по маршруту, защита ключевого поля, подготовка прорыва или ловушка).`
+              : "1. **Главная идея позиции:** в чём ключевой стратегический или тактический смысл расстановки.",
+            "2. **Дальнейшая развязка:** объясни словами следующие 2–4 хода из расчёта Stockfish, чтобы было понятно, куда ведут фигуры.",
+            "3. **Планы обеих сторон:** к чему стремятся белые и как лучше реагировать чёрным.",
+            "Ходы пиши только английской нотацией SAN и всегда с номером хода, как в линиях выше (белые: «8. cxd4», чёрные: «7... cxd4»). Не используй русские буквы для фигур.",
+          ]
+            .filter(Boolean)
+            .join("\n")
+        : [
+            `Student (~${elo} ELO) is exploring a variation on the board and wants to understand the strategic and tactical idea behind this position.`,
+            variationText ? `Variation explored: ${variationText}` : "",
+            lastMoveLabel ? `Last move in variation: ${lastMoveLabel}` : "",
+            `Position FEN: ${targetFen}`,
+            stockfishBlock
+              ? `Stockfish continuation (next 6–8 plies from this position):\n${stockfishBlock}`
+              : "",
+            explorerBlock,
+            "",
+            "Explain clearly in 3 concise sections (no tables — short lists suitable for voice playback):",
+            lastMoveLabel
+              ? `1. **Idea behind ${lastMoveLabel}:** what concrete strategic or tactical purpose it serves (e.g., piece rerouting, overprotection, pawn break).`
+              : "1. **Core idea of the position:** what is the main strategic/tactical theme.",
+            "2. **How the line unfolds:** walk through the next 2–4 moves from Stockfish's continuation so the payoff is clear.",
+            "3. **Plans for both sides:** what White and Black should aim for next.",
+            'Write moves only in English SAN with move numbers as above (e.g., "8. cxd4", "7... cxd4").',
+          ]
+            .filter(Boolean)
+            .join("\n");
+
+      await dispatchToProvider(userLabel, prompt, {
+        fenOverride: targetFen,
+        contextFens: [startFen, targetFen].filter(Boolean),
+      });
+    },
+    [beginRequest, dispatchToProvider, endRequest, getEpoch, setCoachMode, setMessages],
+  );
+
   // ── Public: send a user chat message ──────────────────────────────────────
   // Help/next-move questions automatically produce a Stockfish-grounded
   // WalkthroughCard with clickable variations, attack lines, and synced voice.
@@ -1240,6 +1378,7 @@ const useAiChat = ({
   return {
     handleSendMessage,
     handleRequestWalkthrough,
+    handleExplainPreviewPosition,
     evaluateLastMove,
     handleAskAI,
     handleLearnWithAI,

@@ -8,6 +8,9 @@ import {
   ChevronLeft,
   ChevronRight,
   Undo2,
+  FastForward,
+  Sparkles,
+  Loader2,
 } from "lucide-react";
 import { useMemo, useRef, useState, useEffect, useCallback } from "react";
 import { Chessboard } from "react-chessboard";
@@ -168,11 +171,11 @@ const VariationPreviewBar = ({ preview, maxWidth }) => {
     <div
       role="status"
       aria-live="polite"
-      className={`w-full flex items-center gap-2 px-2 py-1 rounded-md border text-xs ${accent}`}
+      className={`w-full flex flex-wrap items-center gap-1.5 px-2 py-1 rounded-md border text-xs ${accent}`}
       style={{ maxWidth }}
     >
       <Eye className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-      <span className="flex-1 min-w-0 truncate font-medium" title={title}>
+      <span className="flex-1 min-w-[120px] truncate font-medium" title={title}>
         {title}
         {preview.san && (
           <span className="ml-1.5 font-mono text-muted-foreground">
@@ -180,35 +183,67 @@ const VariationPreviewBar = ({ preview, maxWidth }) => {
           </span>
         )}
       </span>
-      <button
-        type="button"
-        className={iconButton}
-        onClick={preview.onPrevious}
-        disabled={preview.step <= 0}
-        aria-label={t("preview.prev")}
-        title={`${t("preview.prev")} (←)`}
-      >
-        <ChevronLeft className="h-4 w-4" />
-      </button>
-      <button
-        type="button"
-        className={iconButton}
-        onClick={preview.onNext}
-        disabled={preview.step >= preview.total}
-        aria-label={t("preview.next")}
-        title={`${t("preview.next")} (→)`}
-      >
-        <ChevronRight className="h-4 w-4" />
-      </button>
-      <button
-        type="button"
-        className="inline-flex h-7 items-center gap-1 rounded-md bg-primary px-2 text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
-        onClick={preview.onExit}
-        title={`${t("preview.exit")} (Esc)`}
-      >
-        <Undo2 className="h-3.5 w-3.5" />
-        {t("preview.exit")}
-      </button>
+      <div className="flex items-center gap-1 shrink-0">
+        <button
+          type="button"
+          className={iconButton}
+          onClick={preview.onPrevious}
+          disabled={preview.step <= 0}
+          aria-label={t("preview.prev")}
+          title={`${t("preview.prev")} (←)`}
+        >
+          <ChevronLeft className="h-4 w-4" />
+        </button>
+        <button
+          type="button"
+          className={iconButton}
+          onClick={preview.onNext}
+          disabled={preview.step >= preview.total}
+          aria-label={t("preview.next")}
+          title={`${t("preview.next")} (→)`}
+        >
+          <ChevronRight className="h-4 w-4" />
+        </button>
+        {typeof preview.onExtend === "function" && (
+          <button
+            type="button"
+            className="inline-flex h-7 items-center gap-1 rounded-md border border-cyan-500/40 bg-cyan-500/15 px-2 text-cyan-200 font-semibold hover:bg-cyan-500/25 disabled:opacity-40 disabled:pointer-events-none transition-colors"
+            onClick={preview.onExtend}
+            disabled={preview.isExtending || preview.isGameOver}
+            aria-label={t("preview.extendTitle")}
+            title={t("preview.extendTitle")}
+          >
+            {preview.isExtending ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <FastForward className="h-3.5 w-3.5" />
+            )}
+            <span>{t("preview.extend")}</span>
+          </button>
+        )}
+        {typeof preview.onExplainIdea === "function" && (
+          <button
+            type="button"
+            className="inline-flex h-7 items-center gap-1 rounded-md border border-amber-500/40 bg-amber-500/15 px-2 text-amber-200 font-semibold hover:bg-amber-500/25 disabled:opacity-40 disabled:pointer-events-none transition-colors"
+            onClick={preview.onExplainIdea}
+            disabled={preview.isExplainLoading}
+            aria-label={t("preview.explainIdeaTitle")}
+            title={t("preview.explainIdeaTitle")}
+          >
+            <Sparkles className="h-3.5 w-3.5" />
+            <span>{t("preview.explainIdea")}</span>
+          </button>
+        )}
+        <button
+          type="button"
+          className="inline-flex h-7 items-center gap-1 rounded-md bg-primary px-2 text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
+          onClick={preview.onExit}
+          title={`${t("preview.exit")} (Esc)`}
+        >
+          <Undo2 className="h-3.5 w-3.5" />
+          <span className="hidden sm:inline">{t("preview.exit")}</span>
+        </button>
+      </div>
     </div>
   );
 };

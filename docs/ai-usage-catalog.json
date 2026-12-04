@@ -81,6 +81,20 @@
       "notes": "Использует уже посчитанные Stockfish линии наказания и лучшего хода."
     },
     {
+      "id": "explain_preview_idea",
+      "mode": "manual",
+      "label": "Объяснить идею позиции в превью варианта",
+      "uiSurface": "Панель превью варианта над доской -> кнопка «Идея»",
+      "file": "src/hooks/use-ai-chat.js",
+      "handler": "handleExplainPreviewPosition",
+      "provider": "chat_api",
+      "usesStockfishFirst": true,
+      "costLevel": "medium",
+      "requestsPerTrigger": "1 запрос",
+      "disableHint": "Отправляется только по клику на кнопку «Идея» в панели превью",
+      "notes": "Сначала Stockfish досчитывает 6–8 полуходов вперёд от просматриваемой позиции и подтягивается статистика Lichess Masters, затем ИИ объясняет стратегический замысел."
+    },
+    {
       "id": "threat_ask_learn",
       "mode": "manual",
       "label": "Спросить ИИ / Изучить с ИИ (карточка угрозы)",
@@ -167,8 +181,12 @@
   ],
   "localZeroToken": [
     {
-      "label": "Live-анализ ходов, автоанализ, Лучший ход, Подсказка, Отчёт партии",
+      "label": "Live-анализ ходов, автоанализ, Лучший ход, Подсказка, Отчёт партии, кнопка «+4» в превью",
       "engine": "Stockfish 18 WASM (в браузере)"
+    },
+    {
+      "label": "База мастеров и партий Lichess (Opening Explorer)",
+      "engine": "Открытый REST API explorer.lichess.ovh (0 токенов ИИ)"
     },
     {
       "label": "Детектор угроз, вилок, связок, линии нападений и подсветка клеток",

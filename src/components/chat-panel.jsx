@@ -39,6 +39,7 @@ import {
 import ReactMarkdown from "react-markdown";
 
 import AiErrorCard from "@/components/ai-error-card";
+import OpeningExplorerPanel from "@/components/opening-explorer-panel";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import WalkthroughCard from "@/components/walkthrough-card";
@@ -2137,6 +2138,8 @@ const ChatPanel = ({
   activeVariation = null,
   onPreviewVariation,
   onHighlightSquare = null,
+  displayFen = null,
+  onPlayExplorerMove = null,
 }) => {
   const [input, setInput] = useState("");
   const messagesEndReference = useRef(null);
@@ -2348,6 +2351,14 @@ const ChatPanel = ({
           </button>
         </div>
       </div>
+
+      {/* Lichess Opening Explorer (0 AI tokens) — follows current board / preview FEN */}
+      {activeTab === "engine" && displayFen && (
+        <OpeningExplorerPanel
+          displayFen={displayFen}
+          onPlayMove={onPlayExplorerMove}
+        />
+      )}
 
       {/* Messages area */}
       <div className="flex-1 overflow-y-auto p-4 space-y-4">

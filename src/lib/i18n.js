@@ -171,8 +171,32 @@ export const TRANSLATIONS = {
     "preview.titlePosition": "Просмотр позиции: {line}",
     "preview.prev": "Предыдущий ход варианта",
     "preview.next": "Следующий ход варианта",
+    "preview.extend": "+4",
+    "preview.extendTitle":
+      "Продолжить вариант на 4 полухода с Stockfish (0 токенов)",
+    "preview.explainIdea": "Идея",
+    "preview.explainIdeaTitle":
+      "Объяснить стратегическую идею этой позиции с ИИ (Stockfish + база мастеров + ИИ)",
     "preview.exit": "Вернуться к партии",
     "preview.showMove": "Показать вариант на доске до хода {n}: {move}",
+
+    // Lichess Opening Explorer
+    "explorer.title": "База мастеров (Lichess)",
+    "explorer.sourceLabel": "Источник базы партий",
+    "explorer.masters": "Мастера",
+    "explorer.lichess": "Lichess",
+    "explorer.zeroTokens": "0 токенов",
+    "explorer.gamesCount": "{n} партий",
+    "explorer.loading": "Загрузка ходов из базы Lichess…",
+    "explorer.outOfBook":
+      "Позиция вне дебютной базы — нажмите «+4» в превью или включите «Анализ» для расчёта Stockfish.",
+    "explorer.error":
+      "Не удалось загрузить базу Lichess (нет сети или сервер недоступен).",
+    "explorer.rateLimited":
+      "Лимит запросов Lichess Explorer. Подождите пару секунд и повторите.",
+    "explorer.playMoveTitle": "Показать ход {move} на доске в превью",
+    "explorer.winrateTitle": "Белые {w}% · Ничья {d}% · Чёрные {b}%",
+    "explorer.topGames": "Партии мастеров",
     "card.explainError": "Разобрать ошибку с ИИ и озвучить",
     "card.explainMove": "Объяснить этот ход с ИИ",
     "card.bestMoveTitle": "Лучший ход",
@@ -628,8 +652,31 @@ export const TRANSLATIONS = {
     "preview.titlePosition": "Previewing position: {line}",
     "preview.prev": "Previous move in line",
     "preview.next": "Next move in line",
+    "preview.extend": "+4",
+    "preview.extendTitle": "Extend line by 4 plies with Stockfish (0 tokens)",
+    "preview.explainIdea": "Idea",
+    "preview.explainIdeaTitle":
+      "Explain the strategic idea of this position with AI (Stockfish + Masters + AI)",
     "preview.exit": "Back to game",
     "preview.showMove": "Show the line on the board up to move {n}: {move}",
+
+    // Lichess Opening Explorer
+    "explorer.title": "Masters Explorer (Lichess)",
+    "explorer.sourceLabel": "Database source",
+    "explorer.masters": "Masters",
+    "explorer.lichess": "Lichess",
+    "explorer.zeroTokens": "0 tokens",
+    "explorer.gamesCount": "{n} games",
+    "explorer.loading": "Loading moves from Lichess Explorer…",
+    "explorer.outOfBook":
+      "Position out of book — click “+4” in preview or enable Analysis for Stockfish calculation.",
+    "explorer.error":
+      "Failed to load Lichess Explorer (offline or service unavailable).",
+    "explorer.rateLimited":
+      "Lichess Explorer rate limit reached. Wait a few seconds and retry.",
+    "explorer.playMoveTitle": "Preview move {move} on the board",
+    "explorer.winrateTitle": "White {w}% · Draw {d}% · Black {b}%",
+    "explorer.topGames": "Top games",
     "card.explainError": "Explain error with AI & voice",
     "card.explainMove": "Explain this move with AI",
     "card.bestMoveTitle": "Best Move",
