@@ -684,35 +684,46 @@ const BoardPanel = ({
       ref={containerReference}
       className="flex flex-col items-center justify-center gap-2 w-full h-full"
     >
-      {/* Variation preview bar (replaces the status banner while active) */}
-      {variationPreview && (
-        <VariationPreviewBar preview={variationPreview} maxWidth={rowWidth} />
-      )}
+      {/* Reserved top banner slot (36px) — prevents the board from jumping when
+          the variation preview bar or check/checkmate status appears/disappears. */}
+      <div
+        className="relative w-full h-9 shrink-0 flex items-center justify-center"
+        style={{ maxWidth: rowWidth }}
+      >
+        {variationPreview && (
+          <div className="absolute inset-x-0 top-0 z-20 flex justify-center rounded-md bg-background/95 backdrop-blur-xs">
+            <VariationPreviewBar
+              preview={variationPreview}
+              maxWidth={rowWidth}
+            />
+          </div>
+        )}
 
-      {/* Game status banner */}
-      {gameStatus && !isPreviewMode && (
-        <div
-          className={`flex items-center gap-2 px-3 py-1.5 rounded-md text-sm font-medium ${
-            gameStatus.type === "checkmate"
-              ? "bg-yellow-500/15 text-yellow-400"
-              : gameStatus.type === "check"
-                ? "bg-red-500/15 text-red-400"
-                : "bg-blue-500/15 text-blue-400"
-          }`}
-        >
-          <gameStatus.icon className="h-4 w-4" />
-          {gameStatus.text}
-          {isCheckmate && (
-            <span className="text-xs opacity-70 ml-1">
-              {turn === "w" ? t("common.blackWins") : t("common.whiteWins")}
-            </span>
-          )}
-        </div>
-      )}
+        {/* Game status banner */}
+        {gameStatus && !isPreviewMode && (
+          <div
+            className={`flex items-center gap-2 px-3 py-1.5 rounded-md text-sm font-medium ${
+              gameStatus.type === "checkmate"
+                ? "bg-yellow-500/15 text-yellow-400"
+                : gameStatus.type === "check"
+                  ? "bg-red-500/15 text-red-400"
+                  : "bg-blue-500/15 text-blue-400"
+            }`}
+          >
+            <gameStatus.icon className="h-4 w-4" />
+            {gameStatus.text}
+            {isCheckmate && (
+              <span className="text-xs opacity-70 ml-1">
+                {turn === "w" ? t("common.blackWins") : t("common.whiteWins")}
+              </span>
+            )}
+          </div>
+        )}
+      </div>
 
       {/* Captured pieces — opponent (top) */}
       <div
-        className="w-full flex justify-between items-center px-1"
+        className="w-full h-8 shrink-0 flex justify-between items-center px-1"
         style={{ maxWidth: rowWidth }}
       >
         {showPlayerColor ? (
@@ -864,7 +875,7 @@ const BoardPanel = ({
 
       {/* Captured pieces — player (bottom) */}
       <div
-        className="w-full flex justify-between items-center px-1"
+        className="w-full h-7 shrink-0 flex justify-between items-center px-1"
         style={{ maxWidth: rowWidth }}
       >
         <CapturedRow
