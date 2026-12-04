@@ -90,7 +90,9 @@ const getCapturedPieces = (game) => {
   };
   for (const row of board) {
     for (const sq of row) {
-      if (sq) current[sq.color][sq.type]++;
+      if (sq && current[sq.color]?.[sq.type] !== undefined) {
+        current[sq.color][sq.type]++;
+      }
     }
   }
   // captured[color] = pieces of that color that were taken
@@ -179,14 +181,8 @@ const CapturedRow = ({ pieces = [], diff = 0, lang = "ru" }) => {
           })}
         </div>
       )}
-      {diff !== 0 && (
-        <span
-          className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[11px] font-bold tabular-nums border ${
-            diff > 0
-              ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/25"
-              : "bg-red-500/15 text-red-400 border-red-500/25"
-          }`}
-        >
+      {Number.isFinite(diff) && diff !== 0 && (
+        <span className="text-xs font-semibold tabular-nums text-muted-foreground">
           {diff > 0 ? `+${diff}` : `−${Math.abs(diff)}`}
         </span>
       )}
@@ -771,10 +767,13 @@ const BoardPanel = ({
         )}
       </div>
 
-      {/* Captured pieces — opponent (top) */}
+      {/* Captured pieces — opponent (top), aligned directly with the board (not under eval bar) */}
       <div
-        className="w-full h-8 shrink-0 flex justify-between items-center gap-2 px-1"
-        style={{ maxWidth: rowWidth }}
+        className="w-full h-8 shrink-0 flex justify-between items-center gap-2 pr-1"
+        style={{
+          maxWidth: rowWidth,
+          paddingLeft: showEvalBar ? evalBarWidth + evalBarGap : 4,
+        }}
       >
         <div className="flex items-center gap-2 min-w-0">
           {showPlayerColor && !isGameInProgress && (
@@ -914,10 +913,13 @@ const BoardPanel = ({
         </div>
       </div>
 
-      {/* Captured pieces — player (bottom) */}
+      {/* Captured pieces — player (bottom), aligned directly with the board (not under eval bar) */}
       <div
-        className="w-full h-7 shrink-0 flex justify-between items-center px-1"
-        style={{ maxWidth: rowWidth }}
+        className="w-full h-7 shrink-0 flex justify-between items-center pr-1"
+        style={{
+          maxWidth: rowWidth,
+          paddingLeft: showEvalBar ? evalBarWidth + evalBarGap : 4,
+        }}
       >
         <CapturedRow
           lang={lang}

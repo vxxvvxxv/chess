@@ -372,6 +372,9 @@ export const TRANSLATIONS = {
     "report.gameRating": "Рейтинг ELO",
     "report.estimatedEloHint":
       "Оценочный уровень игры в этой партии на основе точности, ошибок и результата",
+    "report.acplLabel": "Потеря/ход: {pawns} пеш.",
+    "report.acplHint":
+      "Средняя потеря материала/позиции за один ход (ACPL — в пешках). Чем ближе к 0, тем точнее игра (у мастеров обычно 0.15–0.30).",
     "report.stepReview": "▶ Разбор по ходам",
     "report.whiteMoves": "Ходы белых",
     "report.blackMoves": "Ходы чёрных",
@@ -859,6 +862,9 @@ export const TRANSLATIONS = {
     "report.gameRating": "Game Rating",
     "report.estimatedEloHint":
       "Estimated performance rating for this game based on accuracy, errors, and outcome",
+    "report.acplLabel": "Avg loss: {pawns} pawns",
+    "report.acplHint":
+      "Average loss per move in pawns (ACPL). Closer to 0 means sharper play (masters typically average 0.15–0.30).",
     "report.stepReview": "▶ Review move by move",
     "report.whiteMoves": "White Moves",
     "report.blackMoves": "Black Moves",

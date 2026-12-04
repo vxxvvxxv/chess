@@ -7,6 +7,9 @@ import { getEvalBarState } from "@/lib/eval-bar";
  * is seen from White's side; flipped together with the board otherwise.
  * The number sits at the edge of the side that is better.
  */
+// Pawn advantage guide ticks (±1..±4 pawns along the ±5 pawn scale).
+const PAWN_TICKS = [-4, -3, -2, -1, 1, 2, 3, 4];
+
 const EvalBar = ({ score, orientation = "white", height, width = 38 }) => {
   const { t } = useI18n();
   const { whitePercent, label, leader } = getEvalBarState(score);
@@ -36,8 +39,40 @@ const EvalBar = ({ score, orientation = "white", height, width = 38 }) => {
         }`}
         style={{ height: `${whitePercent}%` }}
       />
+      {/* Pawn guide ticks (±1, ±2, ±3, ±4) */}
+      {PAWN_TICKS.map((pawns) => {
+        // Matches getEvalBarState: whitePercent = 50 + (pawns / 5) * 45
+        const whitePos = 50 + (pawns / 5) * 45;
+        const topPct = whiteAtBottom ? 100 - whitePos : whitePos;
+        const isOverWhite = whiteAtBottom
+          ? 100 - topPct < whitePercent
+          : topPct < whitePercent;
+        return (
+          <div
+            key={pawns}
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 -translate-y-1/2 flex items-center"
+            style={{ top: `${topPct}%` }}
+          >
+            <div
+              className={`h-px flex-1 ${
+                isOverWhite ? "bg-[#403d39]/22" : "bg-[#f1f1ef]/20"
+              }`}
+            />
+            {!narrow && (
+              <span
+                className={`px-0.5 text-[8px] font-mono leading-none select-none ${
+                  isOverWhite ? "text-[#403d39]/45" : "text-[#f1f1ef]/40"
+                }`}
+              >
+                {Math.abs(pawns)}
+              </span>
+            )}
+          </div>
+        );
+      })}
       {/* Centre line (0.0) */}
-      <div className="absolute inset-x-0 top-1/2 h-px -translate-y-1/2 bg-neutral-500/60" />
+      <div className="pointer-events-none absolute inset-x-0 top-1/2 h-px -translate-y-1/2 bg-neutral-500/70" />
       <span
         className={`absolute inset-x-0 text-center font-extrabold tabular-nums leading-none select-none ${
           narrow

@@ -211,8 +211,11 @@ const AccuracyRing = ({ accuracy, label, estimatedElo = null, acpl = null, t }) 
         </span>
       )}
       {Number.isFinite(acpl) && (
-        <span className="text-[10px] font-mono text-muted-foreground tabular-nums">
-          ACPL {acpl}
+        <span
+          className="text-[10px] text-muted-foreground tabular-nums cursor-help underline decoration-dotted decoration-muted-foreground/50 underline-offset-2"
+          title={t?.("report.acplHint")}
+        >
+          {t?.("report.acplLabel", { pawns: (acpl / 100).toFixed(2) })}
         </span>
       )}
     </div>
