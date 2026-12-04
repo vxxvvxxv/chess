@@ -10,6 +10,7 @@ import {
   linkMovesByLine,
   linkMovesInText,
   parseMoveLinkHref,
+  parseSquareLinkHref,
   remarkMoveLinks,
   resolveMoveTokens,
 } from "./move-links";
@@ -134,7 +135,50 @@ describe("pawn moves vs. squares", () => {
     expect(md("Можно и `d4`.")).toContain(
       '<a href="#move-link-0-1"><code>d4</code></a>',
     );
-    expect(md("Поле e4 — центр доски.")).not.toContain("<a ");
+    // A square noun is not a move — it links to the square instead.
+    const square = md("Поле e4 — центр доски.");
+    expect(square).not.toContain("#move-link");
+    expect(square).toContain('<a href="#square-link--1-0-e4">Поле e4</a>');
+  });
+});
+
+describe("branches and square links", () => {
+  // 1.e4 c5 2.Nc3 Nc6 3.Nf3 e5 4.Nd5 d6 5.c3 Nf6 6.Bc4 h6 — White to move.
+  const GAME =
+    "r1bqkb1r/pp3pp1/2np1n1p/2pNp3/2B1P3/2P2N2/PP1P1PPP/R1BQK2R w KQkq - 0 7";
+
+  it("links a numbered alternative inside a line already named", () => {
+    const text =
+      "Ты посчитал: 7. d4 cxd4 8. cxd4 exd4.\n\nПосле 8... exd4 чёрные могут сыграть 8... Nxd5!";
+    const { lines, tokens } = linkMovesInText(text, [GAME]);
+    const linkOf = (index) => tokens[index].link;
+
+    // The repeated "8... exd4" points at the same step of the first line.
+    expect(linkOf(4)).toEqual({ lineId: 0, step: 4 });
+    // "8... Nxd5!" branches from the position before 8...exd4.
+    const branch = linkOf(5);
+    expect(lines[branch.lineId].moves).toEqual(["d4", "cxd4", "cxd4", "Nxd5"]);
+    expect(branch.step).toBe(4);
+  });
+
+  it("links piece + square phrases to the position the text has reached", () => {
+    const registry = { lines: [] };
+    const html = renderToStaticMarkup(
+      createElement(ReactMarkdown, {
+        remarkPlugins: [remarkMoveLinks({ fens: [GAME], registry })],
+        children: "После 7. d4 конь на d5 висит, а слон c4 смотрит на f7.",
+      }),
+    );
+    expect(html).toContain('<a href="#move-link-0-1">d4</a>');
+    expect(html).toContain('<a href="#square-link-0-1-d5">конь на d5</a>');
+    expect(html).toContain('<a href="#square-link-0-1-c4">слон c4</a>');
+    expect(html).toContain('<a href="#square-link-0-1-f7">f7</a>');
+    expect(registry.baseFen).toBe(GAME);
+    expect(parseSquareLinkHref("#square-link--1-0-e4")).toEqual({
+      lineId: -1,
+      step: 0,
+      square: "e4",
+    });
   });
 });
 

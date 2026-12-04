@@ -168,6 +168,52 @@ const sideToMove = (fen) => fen.split(" ")[1];
 const fullMoveNumber = (fen) => Number(fen.split(" ")[5]);
 
 /**
+ * A position inside one of the `lines` (the current line first, then the
+ * newest) with the token's move number and side where its move is legal.
+ * `sameMove`: the line already plays that move there (link to `step`).
+ * @returns {{ fen: string, moved: object, lineId: number, step: number, sameMove: boolean }|null}
+ */
+const findBranchPosition = (lines, current, token) => {
+  const order = [
+    ...(current ? [current.lineId] : []),
+    ...lines.map((_, index) => lines.length - 1 - index),
+  ].filter((id, index, all) => all.indexOf(id) === index);
+  for (const lineId of order) {
+    const line = lines[lineId];
+    let game;
+    try {
+      game = new Chess(line.startFen);
+    } catch {
+      continue;
+    }
+    for (const [index, san] of line.moves.entries()) {
+      const fen = game.fen();
+      if (
+        sideToMove(fen) === token.side &&
+        fullMoveNumber(fen) === token.moveNumber
+      ) {
+        const moved = tryMove(fen, token.san);
+        if (moved) {
+          return {
+            fen,
+            moved,
+            lineId,
+            step: index + 1,
+            sameMove: moved.san === san,
+          };
+        }
+      }
+      try {
+        game.move(san);
+      } catch {
+        break;
+      }
+    }
+  }
+  return null;
+};
+
+/**
  * Resolve tokens (in reading order, with offsets in one shared coordinate
  * space) into lines. For each move, in order of preference:
  *  1. a move number ("11...Qxd5") picks the position with that move number
@@ -243,6 +289,35 @@ export const resolveMoveTokens = (tokens, candidateFens) => {
       const start = starts.find((option) => exact(option.fen));
       if (start) {
         startAt(token, start.fen, start.moved);
+        continue;
+      }
+      // An alternative inside a line already named ("После 8... exd4 чёрные
+      // могут сыграть 8... Nxd5!"): branch from that earlier position.
+      const branch = findBranchPosition(lines, current, token);
+      if (branch?.sameMove) {
+        // The move the line already has there: link to that step.
+        links.push({ lineId: branch.lineId, step: branch.step });
+        current = {
+          lineId: branch.lineId,
+          fen: branch.moved.fen,
+          lastEnd: token.end,
+        };
+        continue;
+      }
+      if (branch) {
+        // Keep the moves leading to the branch, so the preview can step
+        // back through them.
+        const prefix = lines[branch.lineId].moves.slice(0, branch.step - 1);
+        lines.push({
+          startFen: lines[branch.lineId].startFen,
+          moves: [...prefix, branch.moved.san],
+        });
+        current = {
+          lineId: lines.length - 1,
+          fen: branch.moved.fen,
+          lastEnd: token.end,
+        };
+        links.push({ lineId: current.lineId, step: prefix.length + 1 });
         continue;
       }
     }
@@ -403,13 +478,27 @@ export const remarkMoveLinks =
 
     const { lines, links } = resolveMoveTokens(tokens, fens);
     registry.lines = lines;
+    registry.baseFen = uniqueFens(fens)[0] || null;
 
     // Group linked tokens per segment, then rewrite segments back to front
-    // so sibling indexes stay valid.
+    // so sibling indexes stay valid. A bare square that is not a move
+    // ("конь на d5", "поле f7") links to the position the text has reached
+    // (the last move named before it) with that square outlined.
     const perSegment = new Map();
+    let lastLink = null;
     tokens.forEach((token, index) => {
-      const link = links[index];
-      if (!link) return;
+      let link = links[index];
+      if (link) {
+        lastLink = link;
+      } else if (/^[a-h][1-8]$/.test(token.san) && token.text === token.san) {
+        if (token.segment.node.type === "inlineCode") return;
+        const before = token.segment.node.value.slice(0, token.localStart);
+        const phrase = SQUARE_PHRASE_BEFORE.exec(before);
+        if (phrase) token.localStart -= phrase[1].length;
+        link = { square: token.san, context: lastLink };
+      } else {
+        return;
+      }
       const list = perSegment.get(token.segment) || [];
       list.push({ token, link });
       perSegment.set(token.segment, list);
@@ -421,7 +510,10 @@ export const remarkMoveLinks =
     );
     for (const [segment, items] of ordered) {
       const { node, parent, index } = segment;
-      const url = (link) => `${MOVE_LINK_PREFIX}${link.lineId}-${link.step}`;
+      const url = (link) =>
+        link.square
+          ? `${SQUARE_LINK_PREFIX}${link.context ? link.context.lineId : -1}-${link.context ? link.context.step : 0}-${link.square}`
+          : `${MOVE_LINK_PREFIX}${link.lineId}-${link.step}`;
       if (node.type === "inlineCode") {
         parent.children.splice(index, 1, {
           type: "link",
@@ -433,16 +525,19 @@ export const remarkMoveLinks =
       const pieces = [];
       let cursor = 0;
       for (const { token, link } of items) {
-        if (token.localStart > cursor) {
+        const start = Math.max(token.localStart, cursor);
+        if (start > cursor) {
           pieces.push({
             type: "text",
-            value: node.value.slice(cursor, token.localStart),
+            value: node.value.slice(cursor, start),
           });
         }
         pieces.push({
           type: "link",
           url: url(link),
-          children: [{ type: "text", value: token.text }],
+          children: [
+            { type: "text", value: node.value.slice(start, token.localEnd) },
+          ],
         });
         cursor = token.localEnd;
       }
@@ -452,6 +547,29 @@ export const remarkMoveLinks =
       parent.children.splice(index, 1, ...pieces);
     }
   };
+
+export const SQUARE_LINK_PREFIX = "#square-link-";
+
+// "конь на d5", "пешка e4", "поле f7", "the knight on d5" — the words before a
+// square that belong to the link.
+const SQUARE_PHRASE_BEFORE =
+  /(?:^|[^\p{L}])((?:кон[ьяюе]\p{L}*|слон\p{L}*|ладь\p{L}*|ферз\p{L}*|корол\p{L}*|пешк\p{L}*|пол[еяюi]\p{L}*|клетк\p{L}*|пункт\p{L}*|knight|bishop|rook|queen|king|pawn|square)\s+(?:на\s+|on\s+)?)$/iu;
+
+/**
+ * Parse `#square-link-<line>-<step>-<square>` → { lineId, step, square } or
+ * null; lineId -1 = the reply's base position (no move named before it).
+ */
+export const parseSquareLinkHref = (href) => {
+  if (typeof href !== "string" || !href.startsWith(SQUARE_LINK_PREFIX)) {
+    return null;
+  }
+  const match = /^(-?\d+)-(\d+)-([a-h][1-8])$/.exec(
+    href.slice(SQUARE_LINK_PREFIX.length),
+  );
+  return match
+    ? { lineId: Number(match[1]), step: Number(match[2]), square: match[3] }
+    : null;
+};
 
 /** Parse `#move-link-<line>-<step>` → { lineId, step } or null. */
 export const parseMoveLinkHref = (href) => {

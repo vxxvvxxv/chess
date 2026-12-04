@@ -51,6 +51,7 @@ import { buildOpeningStudyUrl } from "@/lib/study-link";
 import {
   linkMovesByLine,
   parseMoveLinkHref,
+  parseSquareLinkHref,
   remarkMoveLinks,
 } from "@/lib/move-links";
 
@@ -208,8 +209,54 @@ const MoveLinkButton = ({
   );
 };
 
+// A square named in the text ("конь на d5"): shows the position the text has
+// reached (the last move named before it) with that square outlined.
+const SquareLinkButton = ({ target, context, children }) => {
+  const { t } = useI18n();
+  const line =
+    target.lineId >= 0 ? context?.registry.lines[target.lineId] : null;
+  const startFen = line ? line.startFen : context?.registry.baseFen;
+  if (!startFen || typeof context?.onPreviewVariation !== "function") {
+    return children;
+  }
+  const cardKey = `${context.linkKey}#square-${target.lineId}-${target.step}-${target.square}`;
+  const isActive = context.activeVariation?.cardKey === cardKey;
+  const label = t("preview.showSquare", { square: target.square });
+  return (
+    <button
+      type="button"
+      onClick={() =>
+        context.onPreviewVariation({
+          cardKey,
+          kind: "ai",
+          startFen,
+          moves: line ? line.moves.slice(0, target.step) : [],
+          step: line ? target.step : 0,
+          overlaySquares: [target.square],
+        })
+      }
+      aria-pressed={isActive}
+      aria-label={label}
+      title={label}
+      className={`inline rounded px-0.5 -mx-0.5 text-cyan-200 underline decoration-dotted decoration-cyan-400/60 underline-offset-2 cursor-pointer transition-colors hover:bg-cyan-500/15 hover:text-cyan-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70 ${
+        isActive ? "bg-cyan-500/20 ring-1 ring-cyan-400" : ""
+      }`}
+    >
+      {children}
+    </button>
+  );
+};
+
 const MoveLinkOrAnchor = ({ href, children, node: _node, ...rest }) => {
   const context = useContext(MoveLinkContext);
+  const squareTarget = parseSquareLinkHref(href);
+  if (squareTarget) {
+    return (
+      <SquareLinkButton target={squareTarget} context={context}>
+        {children}
+      </SquareLinkButton>
+    );
+  }
   const target = parseMoveLinkHref(href);
   if (!target) return AI_MARKDOWN_COMPONENTS.a({ href, children, ...rest });
   const line = context?.registry.lines[target.lineId];
