@@ -311,7 +311,7 @@ const VariationPreviewBar = ({ preview, maxWidth }) => {
  *
  */
 /** Horizontal room taken by the eval bar plus its gap to the board. */
-const getEvalBarSpace = (narrow) => (narrow ? 20 + 4 : 30 + 8);
+const getEvalBarSpace = (narrow) => (narrow ? 24 + 4 : 38 + 8);
 
 const BoardPanel = ({
   game,
@@ -394,7 +394,7 @@ const BoardPanel = ({
     };
   }, [showEvalBar]);
 
-  const evalBarWidth = isNarrowBoard ? 20 : 30;
+  const evalBarWidth = isNarrowBoard ? 24 : 38;
   const evalBarGap = isNarrowBoard ? 4 : 8;
   // Rows above / below the board span the eval bar too.
   const rowWidth = showEvalBar

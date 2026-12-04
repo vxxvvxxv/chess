@@ -7,7 +7,7 @@ import { getEvalBarState } from "@/lib/eval-bar";
  * is seen from White's side; flipped together with the board otherwise.
  * The number sits at the edge of the side that is better.
  */
-const EvalBar = ({ score, orientation = "white", height, width = 30 }) => {
+const EvalBar = ({ score, orientation = "white", height, width = 38 }) => {
   const { t } = useI18n();
   const { whitePercent, label, leader } = getEvalBarState(score);
   const whiteAtBottom = orientation !== "black";
@@ -15,7 +15,7 @@ const EvalBar = ({ score, orientation = "white", height, width = 30 }) => {
   const labelAtBottom =
     (leader ?? "w") === "w" ? whiteAtBottom : !whiteAtBottom;
   const labelOnWhite = (leader ?? "w") === "w";
-  const narrow = width < 24;
+  const narrow = width < 28;
   const isLongLabel = label.length >= 5;
 
   return (
