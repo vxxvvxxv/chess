@@ -851,9 +851,10 @@ const App = () => {
 
   // Extend the currently previewed variation by 4 plies using local Stockfish (0 AI tokens).
   const [isExtendingPreview, setIsExtendingPreview] = useState(false);
+  const isExtendingPreviewReference = useRef(false);
   const handleExtendVariationPreview = useCallback(async () => {
     const current = variationPreviewReference.current;
-    if (!current || isExtendingPreview) return;
+    if (!current || isExtendingPreviewReference.current) return;
     const frame = getVariationFrame(current);
     const targetFen = frame?.fen;
     if (!targetFen) return;
@@ -864,6 +865,7 @@ const App = () => {
     }
 
     const epoch = gameEpochReference.current;
+    isExtendingPreviewReference.current = true;
     setIsExtendingPreview(true);
     try {
       const result = await getStockfishEngine().analyze(targetFen, 14, 1);
@@ -898,9 +900,10 @@ const App = () => {
     } catch (error) {
       console.error("Failed to extend variation preview:", error);
     } finally {
+      isExtendingPreviewReference.current = false;
       setIsExtendingPreview(false);
     }
-  }, [isExtendingPreview]);
+  }, []);
 
   // Ask AI to explain the strategic/tactical idea of the exact currently previewed position.
   const handleExplainCurrentPreview = useCallback(() => {

@@ -17,6 +17,14 @@ export const EXPLORER_SOURCES = Object.freeze({
 const MASTERS_ENDPOINT = "https://explorer.lichess.ovh/masters";
 const LICHESS_ENDPOINT = "https://explorer.lichess.ovh/lichess";
 const MAX_CACHE_ENTRIES = 200;
+const LICHESS_GAME_ID_PATTERN = /^[A-Za-z0-9_-]{6,16}$/;
+
+const sanitizeInlineText = (value, maxLength = 120) =>
+  String(value || "")
+    .replace(/[\r\n\t]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, maxLength);
 
 const _cache = new Map();
 
@@ -63,8 +71,8 @@ export const computeOutcomePercentages = (white, draws, black) => {
   if (total === 0) {
     return { total: 0, whitePct: 0, drawPct: 0, blackPct: 0 };
   }
-  const whitePct = Math.round((w / total) * 100);
-  const blackPct = Math.round((b / total) * 100);
+  const whitePct = Math.min(100, Math.round((w / total) * 100));
+  const blackPct = Math.min(100 - whitePct, Math.round((b / total) * 100));
   const drawPct = Math.max(0, 100 - whitePct - blackPct);
   return { total, whitePct, drawPct, blackPct };
 };
@@ -101,8 +109,8 @@ export const normalizeExplorerResponse = (
   const opening =
     raw.opening && (raw.opening.name || raw.opening.eco)
       ? {
-          eco: String(raw.opening.eco || "").trim(),
-          name: String(raw.opening.name || "").trim(),
+          eco: sanitizeInlineText(raw.opening.eco, 12),
+          name: sanitizeInlineText(raw.opening.name, 120),
         }
       : null;
 
@@ -139,18 +147,26 @@ export const normalizeExplorerResponse = (
         : [];
 
   const topGames = rawGames
-    .filter((g) => g && typeof g.id === "string" && g.id.trim())
+    .filter(
+      (g) =>
+        g &&
+        typeof g.id === "string" &&
+        LICHESS_GAME_ID_PATTERN.test(g.id.trim()),
+    )
     .slice(0, 3)
-    .map((g) => ({
-      id: g.id.trim(),
-      whiteName: g.white?.name || "?",
-      whiteRating: Number.isFinite(g.white?.rating) ? g.white.rating : null,
-      blackName: g.black?.name || "?",
-      blackRating: Number.isFinite(g.black?.rating) ? g.black.rating : null,
-      year: g.year ?? null,
-      winner: g.winner || "draw",
-      url: `https://lichess.org/${encodeURIComponent(g.id.trim())}`,
-    }));
+    .map((g) => {
+      const id = g.id.trim();
+      return {
+        id,
+        whiteName: sanitizeInlineText(g.white?.name, 60) || "?",
+        whiteRating: Number.isFinite(g.white?.rating) ? g.white.rating : null,
+        blackName: sanitizeInlineText(g.black?.name, 60) || "?",
+        blackRating: Number.isFinite(g.black?.rating) ? g.black.rating : null,
+        year: g.year ?? null,
+        winner: g.winner || "draw",
+        url: `https://lichess.org/${encodeURIComponent(id)}`,
+      };
+    });
 
   return {
     source,

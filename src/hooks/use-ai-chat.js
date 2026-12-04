@@ -1273,8 +1273,6 @@ const useAiChat = ({
             .catch(() => null),
           fetchOpeningExplorer(targetFen, {
             source: EXPLORER_SOURCES.MASTERS,
-            moves: 4,
-            topGames: 0,
             timeoutMs: 1500,
           }).catch(() => null),
         ]);
