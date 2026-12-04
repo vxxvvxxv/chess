@@ -13,7 +13,7 @@ import {
   Loader2,
 } from "lucide-react";
 import { useMemo, useRef, useState, useEffect, useCallback } from "react";
-import { Chessboard } from "react-chessboard";
+import { Chessboard, defaultPieces } from "react-chessboard";
 
 import useI18n from "@/hooks/use-i18n";
 import { getLegalMovesForSquare } from "@/lib/chess-helpers";
@@ -117,24 +117,78 @@ const getCapturedPieces = (game) => {
   return { captured, capturedPts, advantage: whiteTotal - blackTotal };
 };
 
+const CAPTURED_PIECE_NAMES = {
+  ru: { q: "Ферзь", r: "Ладья", b: "Слон", n: "Конь", p: "Пешка" },
+  en: { q: "Queen", r: "Rook", b: "Bishop", n: "Knight", p: "Pawn" },
+};
+
+const formatCapturedTooltip = (pieces, lang) => {
+  if (!pieces.length) return "";
+  const names = CAPTURED_PIECE_NAMES[lang] || CAPTURED_PIECE_NAMES.en;
+  const counts = [];
+  for (const code of pieces) {
+    const type = code[1];
+    const last = counts.at(-1);
+    if (last && last.type === type) last.count += 1;
+    else counts.push({ type, count: 1 });
+  }
+  return counts
+    .map(({ type, count }) =>
+      count > 1 ? `${names[type] || type} ×${count}` : names[type] || type,
+    )
+    .join(", ");
+};
+
 // ── Captured piece row — defined outside BoardPanel to avoid React warnings ──
-const CapturedRow = ({ totalPts, adv, ptsLabel }) => (
-  <div className="flex items-center gap-1.5 min-h-5.5">
-    {totalPts > 0 && (
-      <span className="text-xs font-medium text-foreground tabular-nums">
-        {totalPts} {ptsLabel}
-      </span>
-    )}
-    {adv > 0 && (
-      <span
-        className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[11px] font-semibold
-          bg-emerald-500/15 text-emerald-400 border border-emerald-500/25"
-      >
-        +{adv}
-      </span>
-    )}
-  </div>
-);
+const CapturedRow = ({ pieces = [], adv = 0, lang = "ru" }) => {
+  if (pieces.length === 0 && adv <= 0) {
+    return <div className="min-h-6" />;
+  }
+  const tooltip = formatCapturedTooltip(pieces, lang);
+  return (
+    <div
+      className="flex items-center gap-1.5 min-h-6"
+      title={tooltip || undefined}
+      aria-label={tooltip || undefined}
+    >
+      {pieces.length > 0 && (
+        <div className="inline-flex items-center rounded-md bg-secondary/45 border border-border/50 px-1.5 py-0.5">
+          {pieces.map((code, index) => {
+            const key = `${code[0]}${code[1].toUpperCase()}`;
+            const PieceSvg = defaultPieces[key];
+            if (!PieceSvg) return null;
+            const prevType = index > 0 ? pieces[index - 1][1] : null;
+            const sameGroup = prevType === code[1];
+            const isBlackPiece = code[0] === "b";
+            return (
+              <span
+                key={`${code}-${index}`}
+                className={`inline-flex h-[18px] w-[18px] sm:h-5 sm:w-5 shrink-0 items-center justify-center ${
+                  index === 0 ? "" : sameGroup ? "-ml-2" : "ml-0.5"
+                }`}
+                style={{
+                  filter: isBlackPiece
+                    ? "drop-shadow(0 0 1.4px rgba(255, 255, 255, 0.7))"
+                    : "drop-shadow(0 1px 1.2px rgba(0, 0, 0, 0.45))",
+                }}
+              >
+                <PieceSvg />
+              </span>
+            );
+          })}
+        </div>
+      )}
+      {adv > 0 && (
+        <span
+          className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[11px] font-bold tabular-nums
+            bg-emerald-500/15 text-emerald-400 border border-emerald-500/25"
+        >
+          +{adv}
+        </span>
+      )}
+    </div>
+  );
+};
 
 // ── Variation preview bar — shown above the board while a line is previewed ──
 const VariationPreviewBar = ({ preview, maxWidth }) => {
@@ -376,7 +430,7 @@ const BoardPanel = ({
   }, [inCheck, isCheckmate, isStalemate, isDraw, t]);
 
   // ── Captured pieces ──
-  const { capturedPts, advantage } = useMemo(
+  const { captured, advantage } = useMemo(
     () => getCapturedPieces(game),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [game, fen], // fen ensures re-computation on every move (game is mutable)
@@ -677,10 +731,8 @@ const BoardPanel = ({
           <span />
         )}
         <CapturedRow
-          ptsLabel={t("common.pts")}
-          totalPts={
-            boardOrientation === "white" ? capturedPts.w : capturedPts.b
-          }
+          lang={lang}
+          pieces={boardOrientation === "white" ? captured.w : captured.b}
           adv={
             boardOrientation === "white"
               ? advantage < 0
@@ -816,10 +868,8 @@ const BoardPanel = ({
         style={{ maxWidth: rowWidth }}
       >
         <CapturedRow
-          ptsLabel={t("common.pts")}
-          totalPts={
-            boardOrientation === "white" ? capturedPts.b : capturedPts.w
-          }
+          lang={lang}
+          pieces={boardOrientation === "white" ? captured.b : captured.w}
           adv={
             boardOrientation === "white"
               ? advantage > 0

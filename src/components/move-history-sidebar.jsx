@@ -37,29 +37,19 @@ const PIECE_VALUES = { p: 1, n: 3, b: 3, r: 5, q: 9 };
 /**
  *
  */
-const getCapturedPieces = (game) => {
-  const start = {
-    w: { p: 8, n: 2, b: 2, r: 2, q: 1 },
-    b: { p: 8, n: 2, b: 2, r: 2, q: 1 },
-  };
+const getMaterialAdvantage = (game) => {
   const board = game.board();
-  const current = {
-    w: { p: 0, n: 0, b: 0, r: 0, q: 0 },
-    b: { p: 0, n: 0, b: 0, r: 0, q: 0 },
-  };
+  let whiteTotal = 0;
+  let blackTotal = 0;
   for (const row of board) {
     for (const sq of row) {
-      if (sq) current[sq.color][sq.type]++;
+      if (!sq) continue;
+      const val = PIECE_VALUES[sq.type] || 0;
+      if (sq.color === "w") whiteTotal += val;
+      else blackTotal += val;
     }
   }
-  const capturedPts = { w: 0, b: 0 };
-  for (const color of ["w", "b"]) {
-    for (const piece of ["q", "r", "b", "n", "p"]) {
-      const diff = start[color][piece] - current[color][piece];
-      capturedPts[color] += (PIECE_VALUES[piece] || 0) * Math.max(0, diff);
-    }
-  }
-  return { capturedPts };
+  return whiteTotal - blackTotal;
 };
 
 const MoveQualityDot = ({ quality, lang }) => {
@@ -114,7 +104,11 @@ const MoveHistorySidebar = ({
   onAnnotationChange = null,
 }) => {
   const { lang, t } = useI18n();
-  const { capturedPts } = useMemo(() => getCapturedPieces(game), [game]);
+  const materialAdvantage = useMemo(
+    () => getMaterialAdvantage(game),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [game, moveHistory],
+  );
 
   // Build pairs from { san }[] entries
   const pairs = [];
@@ -281,11 +275,11 @@ const MoveHistorySidebar = ({
                 <th className="text-left px-2 py-1.5 w-7">#</th>
                 <th className="text-left px-2 py-1.5">
                   {t("common.white")}{" "}
-                  {capturedPts.b > 0 ? `+${capturedPts.b}` : ""}
+                  {materialAdvantage > 0 ? `+${materialAdvantage}` : ""}
                 </th>
                 <th className="text-left px-2 py-1.5">
                   {t("common.black")}{" "}
-                  {capturedPts.w > 0 ? `+${capturedPts.w}` : ""}
+                  {materialAdvantage < 0 ? `+${-materialAdvantage}` : ""}
                 </th>
               </tr>
             </thead>
