@@ -14,23 +14,12 @@ import {
 } from "lucide-react";
 import { useRef, useEffect, useMemo, useState, Fragment } from "react";
 
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatTime } from "@/hooks/use-chess-clock";
 import useI18n from "@/hooks/use-i18n";
 import { translateQuality } from "@/lib/i18n";
 import { getMoveBadgeInfo } from "@/lib/move-badges";
 import { scrollContainerToEnd, scrollIntoViewWithin } from "@/lib/scroll";
-
-const qualityVariantMap = {
-  brilliant: "excellent",
-  best: "excellent",
-  excellent: "excellent",
-  good: "good",
-  inaccuracy: "inaccuracy",
-  mistake: "mistake",
-  blunder: "blunder",
-};
 
 const PIECE_VALUES = { p: 1, n: 3, b: 3, r: 5, q: 9 };
 
@@ -154,109 +143,131 @@ const MoveHistorySidebar = ({
     return index === moveHistory.length - 1;
   };
 
+  const liveQualityBadge = !isReviewMode ? getMoveBadgeInfo(moveQuality) : null;
+
   return (
     <div className="flex flex-col h-full border-r border-border bg-card">
-      {/* Controls: Flip + quality badge + Undo */}
-      <div className="flex items-center gap-1 px-2 py-2 border-b border-border shrink-0">
+      {/* Controls: Flip (left) + Undo & Copy PGN (right) — fixed positions, never shifts */}
+      <div className="flex items-center justify-between gap-1 px-1.5 py-2 border-b border-border shrink-0">
         <Button
           variant="ghost"
           size="sm"
           onClick={onFlipBoard}
           title={t("sidebar.flipTitle")}
-          className="text-muted-foreground h-7 px-2 text-xs"
+          className="text-muted-foreground h-7 px-1.5 text-xs shrink-0"
         >
-          <ArrowDownUp className="h-3 w-3" />
+          <ArrowDownUp className="h-3 w-3 shrink-0" />
           {t("sidebar.flip")}
         </Button>
 
-        {moveQuality && !isReviewMode && (
-          <Badge
-            variant={qualityVariantMap[moveQuality.toLowerCase()] || "default"}
-            className="text-[10px]"
+        <div className="flex items-center gap-0.5 shrink-0">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={onUndo}
+            disabled={moveHistory.length === 0 || isReviewMode}
+            title={t("sidebar.undoTitle")}
+            className="text-muted-foreground h-7 px-1.5 text-xs shrink-0"
           >
-            {translateQuality(moveQuality, lang)}
-          </Badge>
-        )}
+            <ChevronLeft className="h-3 w-3 shrink-0" />
+            {t("sidebar.undo")}
+          </Button>
 
-        <div className="flex-1" />
-
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={onUndo}
-          disabled={moveHistory.length === 0 || isReviewMode}
-          title={t("sidebar.undoTitle")}
-          className="text-muted-foreground h-7 px-2 text-xs"
-        >
-          <ChevronLeft className="h-3 w-3" />
-          {t("sidebar.undo")}
-        </Button>
-
-        {moveHistory.length > 0 && (
           <Button
             variant="ghost"
             size="sm"
             onClick={onCopyPgn}
+            disabled={moveHistory.length === 0}
             title={t("sidebar.copyPgn")}
-            className="text-muted-foreground h-7 px-2 text-xs"
+            className="text-muted-foreground h-7 w-7 p-0 shrink-0"
           >
             <Copy className="h-3 w-3" />
           </Button>
-        )}
+        </div>
       </div>
 
-      {/* Review mode nav bar */}
-      {isReviewMode && (
-        <div className="flex items-center gap-0.5 px-1.5 py-1.5 border-b border-border bg-primary/5 shrink-0">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => onJumpToMove(-1)}
-            title={t("sidebar.goStart")}
-            className="h-6 w-6 p-0 text-muted-foreground hover:text-foreground"
-          >
-            <SkipBack className="h-3 w-3" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={onNavigateBack}
-            title={t("sidebar.prevMove")}
-            className="h-6 w-6 p-0 text-muted-foreground hover:text-foreground"
-          >
-            <ChevronLeft className="h-3 w-3" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={onNavigateForward}
-            title={t("sidebar.nextMove")}
-            className="h-6 w-6 p-0 text-muted-foreground hover:text-foreground"
-          >
-            <ChevronRight className="h-3 w-3" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => onJumpToMove(moveHistory.length - 1)}
-            title={t("sidebar.goEnd")}
-            className="h-6 w-6 p-0 text-muted-foreground hover:text-foreground"
-          >
-            <SkipForward className="h-3 w-3" />
-          </Button>
-          <div className="flex-1" />
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={onExitReview}
-            title={t("sidebar.exitReview")}
-            className="h-6 px-2 text-[10px] text-primary hover:text-primary gap-1"
-          >
-            <X className="h-3 w-3" />
-            {t("sidebar.live")}
-          </Button>
-        </div>
-      )}
+      {/* Fixed-height sub-bar: review navigation OR latest move quality badge (prevents any layout jump) */}
+      <div
+        className={`flex items-center h-8 px-1.5 border-b border-border shrink-0 ${
+          isReviewMode ? "gap-0.5 bg-primary/5" : "justify-between bg-secondary/10"
+        }`}
+      >
+        {isReviewMode ? (
+          <>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => onJumpToMove(-1)}
+              title={t("sidebar.goStart")}
+              className="h-6 w-6 p-0 text-muted-foreground hover:text-foreground"
+            >
+              <SkipBack className="h-3 w-3" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={onNavigateBack}
+              title={t("sidebar.prevMove")}
+              className="h-6 w-6 p-0 text-muted-foreground hover:text-foreground"
+            >
+              <ChevronLeft className="h-3 w-3" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={onNavigateForward}
+              title={t("sidebar.nextMove")}
+              className="h-6 w-6 p-0 text-muted-foreground hover:text-foreground"
+            >
+              <ChevronRight className="h-3 w-3" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => onJumpToMove(moveHistory.length - 1)}
+              title={t("sidebar.goEnd")}
+              className="h-6 w-6 p-0 text-muted-foreground hover:text-foreground"
+            >
+              <SkipForward className="h-3 w-3" />
+            </Button>
+            <div className="flex-1" />
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={onExitReview}
+              title={t("sidebar.exitReview")}
+              className="h-6 px-2 text-[10px] text-primary hover:text-primary gap-1"
+            >
+              <X className="h-3 w-3" />
+              {t("sidebar.live")}
+            </Button>
+          </>
+        ) : liveQualityBadge ? (
+          <div className="flex items-center gap-1.5 min-w-0">
+            <span
+              className="inline-flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-full px-1 text-[11px] font-black leading-none select-none"
+              style={{
+                backgroundColor: liveQualityBadge.bg,
+                color: liveQualityBadge.text,
+                fontWeight: 900,
+                letterSpacing:
+                  liveQualityBadge.symbol.length > 1 ? "-0.06em" : "0",
+              }}
+            >
+              {liveQualityBadge.symbol}
+            </span>
+            <span className="text-xs font-semibold truncate text-foreground">
+              {translateQuality(liveQualityBadge.quality, lang)}
+            </span>
+          </div>
+        ) : (
+          <span className="text-[11px] text-muted-foreground/70 truncate">
+            {moveHistory.length > 0
+              ? `${Math.ceil(moveHistory.length / 2)} ${t("common.moves")}`
+              : ""}
+          </span>
+        )}
+      </div>
 
       {/* Move list */}
       <div className="flex-1 overflow-y-auto min-h-0">
