@@ -41,7 +41,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import useI18n from "@/hooks/use-i18n";
 import useTts from "@/hooks/use-tts";
-import { stripBoardMarkers } from "@/lib/board-annotations";
+import {
+  AI_LINE_LINK_PREFIX,
+  renderLineMarkers,
+  stripBoardMarkers,
+} from "@/lib/board-annotations";
 import { translateQuality } from "@/lib/i18n";
 import { scrollContainerToEnd } from "@/lib/scroll";
 import { buildMoveCues } from "@/lib/tts-move-cues";
@@ -247,8 +251,74 @@ const SquareLinkButton = ({ target, context, children }) => {
   );
 };
 
+// Seconds between moves when a line is played on the board.
+const LINE_PLAY_STEP_MS = 1100;
+
+// "▶ 7. d4 cxd4 8. cxd4 Nxd5" — a line the coach sent as a {{line:…}}
+// marker (checked with chess.js): plays it on the board move by move.
+const AiLineButton = ({ line, cardKey, context, children }) => {
+  const timerReference = useRef(null);
+  useEffect(() => () => clearTimeout(timerReference.current), []);
+  const isActive = context.activeVariation?.cardKey === cardKey;
+  const show = (step) =>
+    context.onPreviewVariation({
+      cardKey,
+      kind: "ai",
+      startFen: line.startFen,
+      moves: line.moves,
+      step,
+    });
+  const play = () => {
+    clearTimeout(timerReference.current);
+    let step = 1;
+    show(step);
+    const next = () => {
+      step += 1;
+      if (step > line.moves.length) return;
+      show(step);
+      timerReference.current = setTimeout(next, LINE_PLAY_STEP_MS);
+    };
+    timerReference.current = setTimeout(next, LINE_PLAY_STEP_MS);
+  };
+  return (
+    <button
+      type="button"
+      onClick={play}
+      aria-pressed={isActive}
+      title={
+        line.complete
+          ? undefined
+          : "Часть хода невозможна — показаны только легальные ходы"
+      }
+      className={`inline-flex items-center rounded-md border px-1.5 py-0.5 mx-0.5 font-mono text-[12px] font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70 ${
+        isActive
+          ? "border-cyan-400 bg-cyan-500/25 text-cyan-100"
+          : "border-cyan-500/40 bg-cyan-500/10 text-cyan-300 hover:bg-cyan-500/20"
+      }`}
+    >
+      {children}
+    </button>
+  );
+};
+
 const MoveLinkOrAnchor = ({ href, children, node: _node, ...rest }) => {
   const context = useContext(MoveLinkContext);
+  if (typeof href === "string" && href.startsWith(AI_LINE_LINK_PREFIX)) {
+    const index = Number(href.slice(AI_LINE_LINK_PREFIX.length));
+    const line = context?.registry.aiLines?.[index];
+    if (!line || typeof context.onPreviewVariation !== "function") {
+      return children;
+    }
+    return (
+      <AiLineButton
+        line={line}
+        cardKey={`${context.linkKey}#ai-line-${index}`}
+        context={context}
+      >
+        {children}
+      </AiLineButton>
+    );
+  }
   const squareTarget = parseSquareLinkHref(href);
   if (squareTarget) {
     return (
@@ -334,7 +404,13 @@ export const AiMarkdown = ({
     Array.isArray(fens) &&
     fens.length > 0;
   // Filled by the remark plugin on each parse, read by the link buttons.
-  const registry = useMemo(() => ({ lines: [] }), []);
+  const registry = useMemo(() => ({ lines: [], aiLines: [] }), []);
+  // {{line:…}} markers → "▶ …" buttons (checked against the positions).
+  const rendered = useMemo(
+    () => renderLineMarkers(content, canLink ? fens : []),
+    [content, canLink, fens],
+  );
+  registry.aiLines = rendered.lines;
   const plugins = useMemo(
     () => (canLink ? [remarkMoveLinks({ fens, registry })] : []),
     [canLink, fens, registry],
@@ -355,7 +431,7 @@ export const AiMarkdown = ({
       >
         {/* Hidden board markers ({{arrow:c4-f7}}) are for speech only;
             tables become lists (no GFM tables here, narrow panel). */}
-        {tablesToLists(stripBoardMarkers(content))}
+        {tablesToLists(stripBoardMarkers(rendered.text))}
       </ReactMarkdown>
     </MoveLinkContext.Provider>
   );

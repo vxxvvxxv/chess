@@ -95,14 +95,17 @@ describe("buildSpeechSegments", () => {
     expect(segments[2].cues[0].fraction).toBe(0);
   });
 
-  it("merges neighbouring segments without cues and keeps a pause after headings", () => {
+  it("speaks sentence by sentence with longer pauses after lines and paragraphs", () => {
     const segments = buildSpeechSegments(
-      "## План\nРазвить слона. Сделать рокировку.",
+      "## План\nРазвить слона. Сделать рокировку.\n\nПотом атака.",
       [],
       "ru",
     );
-    expect(segments).toEqual([
-      { text: "План. Развить слона. Сделать рокировку.", cues: [] },
+    expect(segments.map(({ text, pause }) => [text, pause])).toEqual([
+      ["План", 0.55],
+      ["Развить слона.", 0.35],
+      ["Сделать рокировку.", 0.9],
+      ["Потом атака.", 0],
     ]);
   });
 });

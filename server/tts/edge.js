@@ -21,7 +21,7 @@ export const escapeXml = (value) =>
     .replace(/'/g, "&apos;");
 
 export const formatRatePercent = (rate) => {
-  const numeric = Math.max(0.75, Math.min(1.5, Number(rate) || 1.0));
+  const numeric = Math.max(0.5, Math.min(1.5, Number(rate) || 1.0));
   const delta = Math.round((numeric - 1) * 100);
   return `${delta >= 0 ? "+" : ""}${delta}%`;
 };

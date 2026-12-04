@@ -1,3 +1,4 @@
+import { describePositionForAi } from "@/lib/board-annotations";
 import { sendChatMessage } from "@/lib/ai";
 import { sendClaudeChatMessage } from "@/lib/claude-ai";
 import { sendGoogleChatMessage } from "@/lib/google-ai";
@@ -21,7 +22,14 @@ export const askActiveCoachOnce = async ({ fen, prompt }) => {
   const provider = getProvider();
   const language = getCoachLanguage();
   const elo = getElo();
-  const messages = [{ role: "user", content: prompt }];
+  // Pieces and legal moves spelled out, so the model does not invent moves.
+  const facts = fen ? describePositionForAi(fen) : "";
+  const messages = [
+    {
+      role: "user",
+      content: facts ? `${prompt}\n\nPosition (FEN ${fen}):\n${facts}` : prompt,
+    },
+  ];
 
   if (provider === "google") {
     const apiKey = getGoogleApiKey();

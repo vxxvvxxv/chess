@@ -135,3 +135,26 @@ describe("buildMoveCues: square mentions vs moves", () => {
     ]);
   });
 });
+
+describe("buildMoveCues: {{line}} markers", () => {
+  it("plays a coach line move by move with growing delays", () => {
+    const onPreviewVariation = vi.fn();
+    const text = "Смотри: {{line:1. e4 e5 2. Nf3}} белые занимают центр.";
+    const cues = buildMoveCues({
+      text,
+      fens: [START],
+      linkKey: "ai-9",
+      onPreviewVariation,
+    });
+    const lineCues = cues.filter((cue) => cue.delay !== undefined);
+    expect(lineCues.map((cue) => cue.delay)).toEqual([0, 1.1, 2.2]);
+    for (const cue of lineCues) cue.run();
+    expect(onPreviewVariation.mock.calls.map(([call]) => call.step)).toEqual([
+      1, 2, 3,
+    ]);
+    expect(onPreviewVariation.mock.calls[0][0]).toMatchObject({
+      cardKey: "ai-9#ai-line-0",
+      moves: ["e4", "e5", "Nf3"],
+    });
+  });
+});

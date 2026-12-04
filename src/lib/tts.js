@@ -272,38 +272,54 @@ export const normalizeChessTextForSpeech = (rawText, lang = "ru") => {
 
 // ── Speech segments with cues (board sync) ────────────────────────────────────
 
-const SEGMENT_MERGE_LIMIT = 400;
+// Silence after a segment (seconds, at rate 1): a sentence, a line (list
+// item, heading) and a paragraph (blank line) get growing pauses.
+export const SPEECH_PAUSES = { sentence: 0.35, line: 0.55, paragraph: 0.9 };
 
 /**
- * Split text into spoken segments (lines, then sentences) and attach cues to
- * them. A cue `{ offset, run }` (offset = index in `rawText`) gets the fraction
- * of its segment's spoken text that precedes it, so playback can call `run`
- * roughly when the voice reaches that point. Neighbouring segments without
- * cues are merged to keep the number of requests small.
- * @returns {{ text: string, cues: { fraction: number, run: Function }[] }[]}
+ * Split text into spoken segments — sentences, line by line — with the pause
+ * that follows each one, and attach cues to them. A cue
+ * `{ offset, run, delay? }` (offset = index in `rawText`) gets the fraction of
+ * its segment's spoken text that precedes it, so playback can call `run`
+ * (`delay` seconds later) roughly when the voice reaches that point.
+ * @returns {{ text: string, pause: number, cues: { fraction: number, delay: number, run: Function }[] }[]}
  */
 export const buildSpeechSegments = (rawText, cues = [], lang = "ru") => {
   if (!rawText || typeof rawText !== "string") return [];
   const pieces = [];
   for (const line of rawText.matchAll(/[^\n]+/g)) {
     const lineText = line[0];
+    const lineEnd = line.index + lineText.length;
+    const newlines = /^\n*/.exec(rawText.slice(lineEnd))[0].length;
+    const linePause =
+      lineEnd >= rawText.trimEnd().length
+        ? 0
+        : newlines >= 2
+          ? SPEECH_PAUSES.paragraph
+          : SPEECH_PAUSES.line;
     let cursor = 0;
     for (const end of lineText.matchAll(/[.!?…]+(?=\s+\S)/g)) {
       // "1. e4", "2.35": a dot after a digit does not end a sentence.
       if (/\d/.test(lineText[end.index - 1] || "")) continue;
       const stop = end.index + end[0].length;
-      pieces.push({ start: line.index + cursor, end: line.index + stop });
+      pieces.push({
+        start: line.index + cursor,
+        end: line.index + stop,
+        pause: SPEECH_PAUSES.sentence,
+      });
       cursor = stop;
     }
-    pieces.push({
-      start: line.index + cursor,
-      end: line.index + lineText.length,
-    });
+    pieces.push({ start: line.index + cursor, end: lineEnd, pause: linePause });
   }
 
   const sortedCues = [...cues]
     .filter((cue) => typeof cue?.run === "function")
     .sort((a, b) => a.offset - b.offset);
+  const toCue = (cue, fraction) => ({
+    run: cue.run,
+    fraction,
+    delay: Number(cue.delay) || 0,
+  });
   const segments = [];
   let carried = []; // cues of silent pieces → start of the next segment
   for (const piece of pieces) {
@@ -315,40 +331,27 @@ export const buildSpeechSegments = (rawText, cues = [], lang = "ru") => {
       (cue) => cue.offset >= piece.start && cue.offset < piece.end,
     );
     if (!text) {
+      // A silent piece (a marker, a rule) keeps the bigger pause.
       carried.push(...inside);
+      const previous = segments.at(-1);
+      if (previous) previous.pause = Math.max(previous.pause, piece.pause);
       continue;
     }
-    const segmentCues = carried.map((cue) => ({ run: cue.run, fraction: 0 }));
+    const segmentCues = carried.map((cue) => toCue(cue, 0));
     carried = [];
     for (const cue of inside) {
       const before = normalizeChessTextForSpeech(
         rawText.slice(piece.start, cue.offset),
         lang,
       );
-      segmentCues.push({
-        run: cue.run,
-        fraction: Math.min(1, before.length / text.length),
-      });
+      segmentCues.push(toCue(cue, Math.min(1, before.length / text.length)));
     }
-    const previous = segments.at(-1);
-    if (
-      previous &&
-      previous.cues.length === 0 &&
-      segmentCues.length === 0 &&
-      previous.text.length + text.length < SEGMENT_MERGE_LIMIT
-    ) {
-      // Lines like headings have no final punctuation: keep the pause.
-      const glue = /[.!?…:;,—-]$/.test(previous.text) ? " " : ". ";
-      previous.text = `${previous.text}${glue}${text}`;
-    } else {
-      segments.push({ text, cues: segmentCues });
-    }
+    segments.push({ text, pause: piece.pause, cues: segmentCues });
   }
   if (carried.length > 0 && segments.length > 0) {
-    segments
-      .at(-1)
-      .cues.push(...carried.map((cue) => ({ run: cue.run, fraction: 1 })));
+    segments.at(-1).cues.push(...carried.map((cue) => toCue(cue, 1)));
   }
+  if (segments.length > 0) segments.at(-1).pause = 0;
   return segments;
 };
 
@@ -708,11 +711,15 @@ const playPiperSegments = ({ segments, voice, rate, seq }) => {
         });
         if (settled) return;
         if (!scheduled) continue;
-        playHead = scheduled.endTime;
+        // Pauses between sentences / lines / paragraphs, longer when slower.
+        playHead = scheduled.endTime + (segment.pause || 0) / (rate || 1);
         const duration = scheduled.endTime - scheduled.startTime;
         for (const cue of segment.cues || []) {
           scheduleCue(
-            scheduled.startTime + duration * cue.fraction - context.currentTime,
+            scheduled.startTime +
+              duration * cue.fraction +
+              (cue.delay || 0) / (rate || 1) -
+              context.currentTime,
             cue.run,
             seq,
           );
@@ -948,11 +955,8 @@ export const speakText = async (
     if (engine === "browser") {
       result = await speakWithBrowser({ text: spokenText, lang, rate, seq });
     } else if (engine === "piper" && getAudioContextClass()) {
-      // Cues (board sync) need per-segment timing; plain text is one segment.
-      const segments =
-        cues.length > 0
-          ? buildSpeechSegments(rawText, cues, lang)
-          : [{ text: spokenText, cues: [] }];
+      // Sentence by sentence: pauses between them, and cues (board sync).
+      const segments = buildSpeechSegments(rawText, cues, lang);
       result = await playPiperSegments({
         segments,
         voice: pickVoice(PIPER_VOICES, settings.piperVoice, lang),

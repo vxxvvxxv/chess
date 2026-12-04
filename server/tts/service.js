@@ -109,7 +109,7 @@ export const createTtsService = ({
     if (!cleanText) throw new TtsError(400, "Empty text for TTS.");
 
     const voiceId = engine.resolveVoice(voice);
-    const numericRate = Math.max(0.75, Math.min(1.5, Number(rate) || 1));
+    const numericRate = Math.max(0.5, Math.min(1.5, Number(rate) || 1));
     const key = crypto
       .createHash("sha1")
       .update(`${engineId}|${voiceId}|${numericRate}|${cleanText}`)

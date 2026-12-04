@@ -101,7 +101,7 @@ export const createPiperEngine = ({
     const reason = unavailableReason(voiceId);
     if (reason) return Promise.reject(new EngineUnavailableError(reason));
 
-    const speed = Math.max(0.75, Math.min(1.5, Number(rate) || 1));
+    const speed = Math.max(0.5, Math.min(1.5, Number(rate) || 1));
     const run = async () => {
       if (signal?.aborted) return { aborted: true };
       const tts = await getTts(voiceId);

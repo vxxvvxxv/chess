@@ -3,9 +3,13 @@ import { Chess } from "chess.js";
 import {
   BOARD_MARKER_ARROW_COLOR,
   findBoardMarkers,
+  resolveMarkerLine,
   maskBoardMarkers,
 } from "@/lib/board-annotations";
 import { linkMovesInText } from "@/lib/move-links";
+
+// Seconds between moves when a {{line:…}} is played under the voice.
+export const LINE_STEP_SECONDS = 1.1;
 
 // The board-preview handler (App's handlePreviewVariation), registered by the
 // chat panel so auto-speak from hooks can show moves without prop drilling.
@@ -151,12 +155,16 @@ export const buildMoveCues = ({
       offset: token.start,
       token,
     })),
-    ...markers.map((marker) => ({
-      type: "overlay",
-      offset: marker.start,
-      arrows: marker.arrows,
-      squares: marker.squares,
-    })),
+    ...markers.map((marker) =>
+      marker.line
+        ? { type: "line", offset: marker.start, line: marker.line }
+        : {
+            type: "overlay",
+            offset: marker.start,
+            arrows: marker.arrows,
+            squares: marker.squares,
+          },
+    ),
   ];
   // The AI marked things itself: trust it and skip the guessing.
   if (markers.length === 0) {
@@ -210,6 +218,7 @@ export const buildMoveCues = ({
   };
 
   const cues = [];
+  let lineCount = 0;
   for (const event of events) {
     const sentence = sentenceOf(event.offset);
     if (sentence !== sentenceIndex) {
@@ -245,6 +254,38 @@ export const buildMoveCues = ({
 
     if (event.type === "overlay") {
       cues.push(overlayCue(event.offset, event.arrows, event.squares));
+      continue;
+    }
+
+    if (event.type === "line") {
+      // A {{line:…}} the coach sent: play it move by move while the voice
+      // explains it (same cardKey as its "▶" button in the chat).
+      const resolved = resolveMarkerLine(event.line, fens);
+      if (!resolved) continue;
+      const cardKey = `${linkKey}#ai-line-${lineCount}`;
+      lineCount += 1;
+      resolved.moves.forEach((_, index) => {
+        cues.push({
+          offset: event.offset,
+          delay: index * LINE_STEP_SECONDS,
+          run: () =>
+            onPreviewVariation({
+              cardKey,
+              kind,
+              startFen: resolved.startFen,
+              moves: resolved.moves,
+              step: index + 1,
+            }),
+        });
+      });
+      state = {
+        startFen: resolved.startFen,
+        moves: resolved.moves,
+        step: resolved.moves.length,
+      };
+      game = null;
+      sentenceSquares = [];
+      sentenceArrows = [];
       continue;
     }
 

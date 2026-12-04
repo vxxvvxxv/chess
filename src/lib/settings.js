@@ -118,7 +118,7 @@ export const getTtsSettings = () => {
       ...DEFAULT_TTS_SETTINGS,
       ...parsed,
       rate: Math.max(
-        0.75,
+        0.5,
         Math.min(1.5, Number(parsed.rate) || DEFAULT_TTS_SETTINGS.rate),
       ),
     };

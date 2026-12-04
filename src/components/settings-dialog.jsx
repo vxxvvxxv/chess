@@ -479,7 +479,7 @@ const SettingsDialog = ({ open, onOpenChange }) => {
               </div>
               <input
                 type="range"
-                min={0.8}
+                min={0.5}
                 max={1.4}
                 step={0.05}
                 value={ttsRate}

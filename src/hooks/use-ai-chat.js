@@ -25,6 +25,7 @@ import {
   getProvider,
   getTtsSettings,
 } from "@/lib/settings";
+import { describePositionForAi } from "@/lib/board-annotations";
 import { speakText } from "@/lib/tts";
 import { buildMoveCues } from "@/lib/tts-move-cues";
 
@@ -185,6 +186,9 @@ const buildPositionAwarePrompt = (
     `Moves so far: ${moveHistorySan.length > 0 ? moveHistorySan.join(" ") : "No moves yet"}`,
     `Last move: ${lastMove}`,
     `Board status: ${status.join(" ")}`,
+    // Pieces and legal moves spelled out: the model reads them far more
+    // reliably than the FEN and stops inventing moves like "Nxf7".
+    describePositionForAi(activeFen),
     "",
     "User request:",
     userMessage,
