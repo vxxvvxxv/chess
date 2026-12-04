@@ -780,22 +780,27 @@ const BoardPanel = ({
               ...USER_ARROW_BOARD_OPTIONS,
             }}
           />
-          {/* Move quality badge overlay (Chess.com / Lichess style: !!, !, ✓, ?!, ?, ??) */}
+          {/* Move quality badge overlay (Chess.com / Lichess style: !!, ★, !, ✓, ?!, ?, ??) */}
           {moveBadge && moveBadgePosition && (
             <div
               data-testid="board-move-badge"
               role="img"
               aria-label={`${moveBadge.san ? `${moveBadge.san}: ` : ""}${translateQuality(moveBadge.quality, lang)}`}
-              className="absolute z-20 pointer-events-none flex items-center justify-center rounded-full font-extrabold leading-none select-none"
+              className="absolute z-20 pointer-events-none flex items-center justify-center rounded-full font-black leading-none select-none"
               style={{
                 left: moveBadgePosition.left,
                 top: moveBadgePosition.top,
                 width: moveBadgePosition.size,
                 height: moveBadgePosition.size,
                 fontSize: moveBadgePosition.fontSize,
+                fontWeight: 900,
                 backgroundColor: moveBadge.bg,
                 color: moveBadge.text,
                 boxShadow: `0 2px 6px rgba(0, 0, 0, 0.45), 0 0 0 2px ${moveBadge.border}`,
+                textShadow:
+                  moveBadge.text === "#ffffff"
+                    ? "0 1px 1px rgba(0, 0, 0, 0.3)"
+                    : "none",
                 letterSpacing: moveBadge.symbol.length > 1 ? "-0.06em" : "0",
               }}
             >

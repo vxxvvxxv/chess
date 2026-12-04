@@ -377,8 +377,8 @@ export const getSquareBadgePosition = (
   const row = orientation === "black" ? rankIndex : 7 - rankIndex;
 
   const squareSize = boardWidth / 8;
-  const size = Math.round(Math.max(18, Math.min(28, squareSize * 0.36)));
-  const fontSize = Math.round(Math.max(10, Math.min(14, size * 0.54)));
+  const size = Math.round(Math.max(22, Math.min(34, squareSize * 0.42)));
+  const fontSize = Math.round(Math.max(13, Math.min(20, size * 0.64)));
 
   const rawLeft = (col + 1) * squareSize - size * 0.68;
   const rawTop = row * squareSize - size * 0.32;

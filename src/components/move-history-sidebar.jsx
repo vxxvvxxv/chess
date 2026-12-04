@@ -70,10 +70,11 @@ const MoveQualityDot = ({ quality, lang }) => {
     <span
       title={label}
       aria-label={label}
-      className="inline-flex h-4 min-w-4 shrink-0 items-center justify-center rounded-full px-0.5 text-[9px] font-extrabold leading-none select-none"
+      className="inline-flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-full px-1 text-[11px] font-black leading-none select-none"
       style={{
         backgroundColor: badge.bg,
         color: badge.text,
+        fontWeight: 900,
         letterSpacing: badge.symbol.length > 1 ? "-0.06em" : "0",
       }}
     >
