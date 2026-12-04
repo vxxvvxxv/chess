@@ -17,6 +17,8 @@ import { Chessboard } from "react-chessboard";
 
 import useI18n from "@/hooks/use-i18n";
 import { getLegalMovesForSquare } from "@/lib/chess-helpers";
+import { translateQuality } from "@/lib/i18n";
+import { getSquareBadgePosition } from "@/lib/move-badges";
 import { USER_ARROW_BOARD_OPTIONS } from "@/lib/variation-preview";
 
 import { Dropdown } from "./control-bar";
@@ -273,11 +275,13 @@ const BoardPanel = ({
   onCancelPremove = null,
   onExploreMove = null,
   highlightSquares = [],
+  // Chess.com / Lichess-style circular badge rendered on a move's target square.
+  moveBadge = null,
   // Vertical eval bar against the board's left edge (White's perspective).
   evalScore = null,
   showEvalBar = false,
 }) => {
-  const { t } = useI18n();
+  const { lang, t } = useI18n();
   // While reviewing history or previewing a variation the real game is not
   // played: moves go to `onExploreMove` (an own analysis line) when given,
   // otherwise the board is locked.
@@ -395,6 +399,14 @@ const BoardPanel = ({
     return null;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fen, inCheck, turn]); // fen is sufficient — game is mutable object
+
+  const moveBadgePosition = useMemo(
+    () =>
+      moveBadge && !isPreviewMode
+        ? getSquareBadgePosition(moveBadge.square, boardOrientation, boardWidth)
+        : null,
+    [moveBadge, isPreviewMode, boardOrientation, boardWidth],
+  );
 
   // ── Clear selection, move dots and right-click marks on position change ──
   useEffect(() => {
@@ -768,6 +780,28 @@ const BoardPanel = ({
               ...USER_ARROW_BOARD_OPTIONS,
             }}
           />
+          {/* Move quality badge overlay (Chess.com / Lichess style: !!, !, ✓, ?!, ?, ??) */}
+          {moveBadge && moveBadgePosition && (
+            <div
+              data-testid="board-move-badge"
+              role="img"
+              aria-label={`${moveBadge.san ? `${moveBadge.san}: ` : ""}${translateQuality(moveBadge.quality, lang)}`}
+              className="absolute z-20 pointer-events-none flex items-center justify-center rounded-full font-extrabold leading-none select-none"
+              style={{
+                left: moveBadgePosition.left,
+                top: moveBadgePosition.top,
+                width: moveBadgePosition.size,
+                height: moveBadgePosition.size,
+                fontSize: moveBadgePosition.fontSize,
+                backgroundColor: moveBadge.bg,
+                color: moveBadge.text,
+                boxShadow: `0 2px 6px rgba(0, 0, 0, 0.45), 0 0 0 2px ${moveBadge.border}`,
+                letterSpacing: moveBadge.symbol.length > 1 ? "-0.06em" : "0",
+              }}
+            >
+              {moveBadge.symbol}
+            </div>
+          )}
         </div>
       </div>
 

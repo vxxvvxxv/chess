@@ -26,6 +26,10 @@ import useEngineArrows from "@/hooks/use-engine-arrows";
 import useEngineCoach from "@/hooks/use-engine-coach";
 import { computeStepVisuals } from "@/lib/board-attack-visuals";
 import { migrateMoveHistory, pvToSan } from "@/lib/chess-helpers";
+import {
+  buildMoveQualityMap,
+  selectBoardMoveBadge,
+} from "@/lib/move-badges";
 import { autoSave, clearAutoSave, loadAutoSave } from "@/lib/db";
 import { getBestMove } from "@/lib/engine";
 import { recordOpeningResult, detectOpening } from "@/lib/opening-stats";
@@ -235,6 +239,31 @@ const App = () => {
   const [gameReport, setGameReport] = useState(null);
   const [gameReportOpen, setGameReportOpen] = useState(false);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
+
+  // ── Move quality badges (board piece corner + move history sidebar) ──────
+  const moveQualities = useMemo(
+    () => buildMoveQualityMap({ moveHistory, messages, gameReport }),
+    [moveHistory, messages, gameReport],
+  );
+  const activeBoardMoveBadge = useMemo(
+    () =>
+      selectBoardMoveBadge({
+        moveHistory,
+        viewIndex,
+        moveQualities,
+        fallbackQuality: moveQuality,
+        isPreviewMode: Boolean(variationFrame),
+        isTrainingActive: trainingBoard.isTrainingActive,
+      }),
+    [
+      moveHistory,
+      viewIndex,
+      moveQualities,
+      moveQuality,
+      variationFrame,
+      trainingBoard.isTrainingActive,
+    ],
+  );
 
   // ── Eval bar follows the board ──────────────────────────────────────────
   // While the board shows another position (variation preview, own line,
@@ -1457,6 +1486,7 @@ const App = () => {
             game={gameReference.current}
             moveHistory={moveHistory}
             moveQuality={moveQuality}
+            moveQualities={moveQualities}
             viewIndex={viewIndex}
             onJumpToMove={handleJumpToMove}
             onExitReview={handleExitReview}
@@ -1522,6 +1552,7 @@ const App = () => {
                 ? trainingBoard.highlightSquares
                 : selectOverlaySquares(variationPreview)
             }
+            moveBadge={activeBoardMoveBadge}
             premove={variationFrame ? null : premove}
             showPlayerColor={!trainingBoard.isTrainingActive}
             playerColor={playerColor}

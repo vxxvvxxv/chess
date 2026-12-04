@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import { formatTime } from "@/hooks/use-chess-clock";
 import useI18n from "@/hooks/use-i18n";
 import { translateQuality } from "@/lib/i18n";
+import { getMoveBadgeInfo } from "@/lib/move-badges";
 import { scrollContainerToEnd, scrollIntoViewWithin } from "@/lib/scroll";
 
 const qualityVariantMap = {
@@ -59,6 +60,26 @@ const getCapturedPieces = (game) => {
   return { capturedPts };
 };
 
+const MoveQualityDot = ({ quality, lang }) => {
+  const badge = getMoveBadgeInfo(quality);
+  if (!badge) return null;
+  const label = translateQuality(badge.quality, lang);
+  return (
+    <span
+      title={label}
+      aria-label={label}
+      className="inline-flex h-4 min-w-4 shrink-0 items-center justify-center rounded-full px-0.5 text-[9px] font-extrabold leading-none select-none"
+      style={{
+        backgroundColor: badge.bg,
+        color: badge.text,
+        letterSpacing: badge.symbol.length > 1 ? "-0.06em" : "0",
+      }}
+    >
+      {badge.symbol}
+    </span>
+  );
+};
+
 /**
  *
  */
@@ -68,6 +89,7 @@ const MoveHistorySidebar = ({
   onUndo,
   onCopyPgn,
   moveQuality,
+  moveQualities = {},
   game,
   viewIndex, // null = live, -1 = start, 0..n-1 = historical
   onJumpToMove,
@@ -330,6 +352,10 @@ const MoveHistorySidebar = ({
                           >
                             {pair.white}
                           </span>
+                          <MoveQualityDot
+                            quality={moveQualities[pair.whiteIdx]}
+                            lang={lang}
+                          />
                           {onAnnotationChange && (
                             <button
                               onClick={() =>
@@ -376,6 +402,10 @@ const MoveHistorySidebar = ({
                             >
                               {pair.black}
                             </span>
+                            <MoveQualityDot
+                              quality={moveQualities[pair.blackIdx]}
+                              lang={lang}
+                            />
                             {onAnnotationChange && (
                               <button
                                 onClick={() =>
