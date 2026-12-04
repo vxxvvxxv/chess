@@ -665,3 +665,25 @@ export const buildWalkthroughPrompt = ({
     .filter((line) => line !== null && line !== undefined)
     .join("\n");
 };
+
+// ── Intent routing: detect when a chat message asks for move/position help ──
+
+const NON_WALKTHROUGH_INTENT_RE =
+  /(?:\b(?:summary|summarize|summarise|recap|catch me up|flip\s+(?:the\s+)?board|set\s+(?:up\s+)?(?:a\s+)?position|load\s+fen)\b|(?:^|\s)(?:итог|резюме|кратко|переверни\s+доск|поставь\s+позиц|загрузи\s+fen)|^\s*(?:что\s+такое|как\s+ход(?:ит|ят)\s+\S+|объясни\s+правил|расскажи\s+про\s+правил|кто\s+придумал|what\s+is\s+(?:a|an|the)\s+|how\s+does\s+.+\s+move))/iu;
+
+const WALKTHROUGH_INTENT_RE =
+  /(?:что\s+(?:мне\s+)?(?:лучше\s+)?(?:делать|сыграть|пойти|сходить)|куда\s+(?:мне\s+)?(?:лучше\s+)?(?:по|с)?ход(?:ить|им)|куда\s+(?:мне\s+)?(?:лучше\s+)?пойти|как\s+(?:мне\s+)?(?:лучше\s+)?(?:по|с)?ход(?:ить|им)|как\s+(?:мне\s+)?(?:лучше\s+)?(?:сыграть|играть|ответить|отвечать|защитить|защищаться|атаковать|продолжить|продолжать)|помоги|помощь|подскажи|подсказк|посоветуй|какой\s+(?:тут\s+|здесь\s+|сейчас\s+)?(?:лучший\s+)?ход|какие\s+(?:тут\s+|здесь\s+|сейчас\s+)?(?:есть\s+)?(?:вариант|ход|продолжен|иде[ий])|лучший\s+ход|разбери\s+(?:позиц|вариант|ходы)|проанализируй\s+(?:позиц|вариант)?|какой\s+(?:тут\s+|здесь\s+)?план|\b(?:what\s+(?:should|can|do)\s+i\s+(?:do|play|move)|what\s+to\s+do|what'?s\s+(?:next|the\s+best\s+move|the\s+plan)|best\s+move|next\s+move|candidate\s+moves?|show\s+(?:me\s+)?(?:the\s+)?(?:best\s+|top\s+)?(?:lines|variations|options|moves)|suggest\s+(?:a\s+|the\s+)?(?:best\s+|top\s+)?(?:move|moves|lines|variations)|how\s+(?:should|can|do)\s+i\s+(?:play|respond|defend|attack|continue)|analyze\s+(?:this\s+)?position|give\s+(?:me\s+)?a\s+hint|help\s+me|^help\b|^hint\b))/iu;
+
+/**
+ * Returns true when a user's free-form chat message is asking for help, next
+ * move ideas, candidate variations, or a plan in the current position — so the
+ * app can answer with a Stockfish-grounded interactive WalkthroughCard instead
+ * of plain text.
+ */
+export const shouldRouteToWalkthrough = (rawText) => {
+  if (typeof rawText !== "string") return false;
+  const text = rawText.trim();
+  if (!text || text.length > 260) return false;
+  if (NON_WALKTHROUGH_INTENT_RE.test(text)) return false;
+  return WALKTHROUGH_INTENT_RE.test(text);
+};

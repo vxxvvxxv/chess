@@ -45,6 +45,7 @@ import useEngineArrows from "@/hooks/use-engine-arrows";
 import useI18n from "@/hooks/use-i18n";
 import useTts from "@/hooks/use-tts";
 import { AUTO_ANALYSIS_DEPTH } from "@/hooks/use-auto-analysis";
+import { computeStepVisuals } from "@/lib/board-attack-visuals";
 import { buildAnalysisLines } from "@/lib/chess-helpers";
 import {
   AI_LINE_LINK_PREFIX,
@@ -197,15 +198,30 @@ const MoveLinkButton = ({
   return (
     <button
       type="button"
-      onClick={() =>
+      onClick={() => {
+        const visuals = computeStepVisuals({
+          startFen: line.startFen,
+          moves: line.moves,
+          ply: step,
+          showAttacks: true,
+          kind,
+        });
         onPreviewVariation({
           cardKey,
           kind,
           startFen: line.startFen,
           moves: line.moves,
           step,
-        })
-      }
+          ...(visuals.overlayArrows.length > 0 ||
+          visuals.highlightSquares.length > 0
+            ? {
+                overlayStep: step,
+                overlayArrows: visuals.overlayArrows,
+                overlaySquares: visuals.highlightSquares,
+              }
+            : {}),
+        });
+      }}
       aria-pressed={isActive}
       aria-label={label}
       title={label}

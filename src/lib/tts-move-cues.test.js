@@ -21,13 +21,20 @@ describe("buildMoveCues", () => {
       "Nf3",
     ]);
     cues[2].run();
-    expect(onPreviewVariation).toHaveBeenCalledWith({
-      cardKey: "ai-1#speech-0",
-      kind: "ai",
-      startFen: START,
-      moves: ["e4", "e5", "Nf3"],
-      step: 3,
-    });
+    expect(onPreviewVariation).toHaveBeenCalledWith(
+      expect.objectContaining({
+        cardKey: "ai-1#speech-0",
+        kind: "ai",
+        startFen: START,
+        moves: ["e4", "e5", "Nf3"],
+        step: 3,
+        overlayStep: 3,
+        overlayArrows: expect.arrayContaining([
+          expect.objectContaining({ startSquare: "f3", endSquare: "e5" }),
+        ]),
+        overlaySquares: expect.arrayContaining(["e5"]),
+      }),
+    );
   });
 
   it("uses the registered board handler and returns no cues without one or without positions", () => {

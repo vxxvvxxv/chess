@@ -5,6 +5,7 @@ import {
   extractPositionFacts,
   formatLineEval,
   normalizeWalkthroughPayload,
+  shouldRouteToWalkthrough,
 } from "@/lib/coach-grounding";
 
 // Italian Game after 1.e4 e5 2.Nf3 Nc6 3.Bc4 Nf6 (White to move, Ng5 attacks f7)
@@ -136,5 +137,33 @@ describe("coach-grounding", () => {
 
     const direct = buildFallbackWalkthrough(ITALIAN_FEN, facts.lines, "en");
     expect(direct.summary).toContain("Ng5");
+  });
+
+  it("routes position-help questions to walkthrough and keeps general/meta questions in plain chat", () => {
+    for (const q of [
+      "Что делать дальше?",
+      "Помоги",
+      "Куда лучше походить?",
+      "Какие есть варианты?",
+      "Подскажи ход",
+      "Как защититься от этой угрозы?",
+      "Разбери позицию",
+      "What should I do next?",
+      "Show me the best variations",
+      "Help me here",
+    ]) {
+      expect(shouldRouteToWalkthrough(q), q).toBe(true);
+    }
+
+    for (const q of [
+      "Что такое вилка?",
+      "Как ходит конь?",
+      "Сделай краткое резюме разговора",
+      "Переверни доску",
+      "What is en passant?",
+      "Give me a summary of our chat",
+    ]) {
+      expect(shouldRouteToWalkthrough(q), q).toBe(false);
+    }
   });
 });

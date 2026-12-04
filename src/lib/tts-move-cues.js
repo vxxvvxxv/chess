@@ -6,6 +6,7 @@ import {
   resolveMarkerLine,
   maskBoardMarkers,
 } from "@/lib/board-annotations";
+import { computeStepVisuals } from "@/lib/board-attack-visuals";
 import { linkMovesInText } from "@/lib/move-links";
 
 // Seconds between moves when a {{line:…}} is played under the voice.
@@ -242,14 +243,30 @@ export const buildMoveCues = ({
       sentenceArrows = [];
       cues.push({
         offset: token.start,
-        run: () =>
+        run: () => {
+          const visuals = computeStepVisuals({
+            startFen: line.startFen,
+            moves: line.moves,
+            ply: token.link.step,
+            showAttacks: true,
+            kind,
+          });
           onPreviewVariation({
             cardKey: `${linkKey}#speech-${token.link.lineId}`,
             kind,
             startFen: line.startFen,
             moves: line.moves,
             step: token.link.step,
-          }),
+            ...(visuals.overlayArrows.length > 0 ||
+            visuals.highlightSquares.length > 0
+              ? {
+                  overlayStep: token.link.step,
+                  overlayArrows: visuals.overlayArrows,
+                  overlaySquares: visuals.highlightSquares,
+                }
+              : {}),
+          });
+        },
       });
       continue;
     }
@@ -267,17 +284,34 @@ export const buildMoveCues = ({
       const cardKey = `${linkKey}#ai-line-${lineCount}`;
       lineCount += 1;
       resolved.moves.forEach((_, index) => {
+        const step = index + 1;
         cues.push({
           offset: event.offset,
           delay: index * LINE_STEP_SECONDS,
-          run: () =>
+          run: () => {
+            const visuals = computeStepVisuals({
+              startFen: resolved.startFen,
+              moves: resolved.moves,
+              ply: step,
+              showAttacks: true,
+              kind,
+            });
             onPreviewVariation({
               cardKey,
               kind,
               startFen: resolved.startFen,
               moves: resolved.moves,
-              step: index + 1,
-            }),
+              step,
+              ...(visuals.overlayArrows.length > 0 ||
+              visuals.highlightSquares.length > 0
+                ? {
+                    overlayStep: step,
+                    overlayArrows: visuals.overlayArrows,
+                    overlaySquares: visuals.highlightSquares,
+                  }
+                : {}),
+            });
+          },
         });
       });
       state = {

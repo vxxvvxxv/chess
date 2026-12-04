@@ -17,6 +17,7 @@ import {
   buildFallbackWalkthrough,
   extractPositionFacts,
   normalizeWalkthroughPayload,
+  shouldRouteToWalkthrough,
 } from "@/lib/coach-grounding";
 import {
   getGoogleWalkthrough,
@@ -660,16 +661,6 @@ const useAiChat = ({
     ],
   );
 
-  // ── Public: send a user chat message ──────────────────────────────────────
-  const handleSendMessage = useCallback(
-    async (text) => {
-      const userMessage = { role: "user", content: text };
-      setMessages((previous) => [...previous, userMessage]);
-      await dispatchToProvider(text);
-    },
-    [setMessages, dispatchToProvider],
-  );
-
   // ── Evaluate last move quality (active provider: Gemini / Claude / OpenAI) ─
   const evaluateLastMove = useCallback(
     async (lastMove, currentFen) => {
@@ -1142,6 +1133,22 @@ const useAiChat = ({
       setCoachMode,
       setMessages,
     ],
+  );
+
+  // ── Public: send a user chat message ──────────────────────────────────────
+  // Help/next-move questions automatically produce a Stockfish-grounded
+  // WalkthroughCard with clickable variations, attack lines, and synced voice.
+  const handleSendMessage = useCallback(
+    async (text) => {
+      if (shouldRouteToWalkthrough(text)) {
+        await handleRequestWalkthrough(text);
+        return;
+      }
+      const userMessage = { role: "user", content: text };
+      setMessages((previous) => [...previous, userMessage]);
+      await dispatchToProvider(text);
+    },
+    [dispatchToProvider, handleRequestWalkthrough, setMessages],
   );
 
   return {
