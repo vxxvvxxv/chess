@@ -1000,6 +1000,7 @@ export const t = (key, parameters = {}, langOverride = null) => {
 
 export const QUALITY_RU = {
   Brilliant: "Блестяще",
+  Best: "Лучший",
   Excellent: "Отлично",
   Good: "Хорошо",
   Inaccuracy: "Неточность",

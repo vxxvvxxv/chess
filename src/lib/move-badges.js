@@ -1,7 +1,18 @@
+import { Chess } from "chess.js";
+
 /**
  * Chess.com / Lichess-style move quality badges rendered on the destination
  * square of a move and next to moves in the move-history sidebar.
  */
+
+const PIECE_VALUES = Object.freeze({
+  p: 1,
+  n: 3,
+  b: 3,
+  r: 5,
+  q: 9,
+  k: 100,
+});
 
 export const MOVE_BADGE_MAP = Object.freeze({
   Brilliant: Object.freeze({
@@ -56,6 +67,160 @@ export const MOVE_BADGE_MAP = Object.freeze({
 });
 
 const SQUARE_PATTERN = /^[a-h][1-8]$/;
+
+const listSquares = () => {
+  const squares = [];
+  for (let r = 1; r <= 8; r++) {
+    for (let f = 0; f < 8; f++) {
+      squares.push(`${String.fromCharCode(97 + f)}${r}`);
+    }
+  }
+  return squares;
+};
+const ALL_SQUARES = listSquares();
+
+/**
+ * Find valuable (>= 3 pts) pieces of `side` that `opponent` attacks profitably
+ * (either undefended or attacked by a lower-value piece).
+ */
+const findProfitablyAttackedSquares = (game, side) => {
+  const opponent = side === "w" ? "b" : "w";
+  const result = new Set();
+  for (const sq of ALL_SQUARES) {
+    const piece = game.get(sq);
+    if (!piece || piece.color !== side || piece.type === "p" || piece.type === "k") {
+      continue;
+    }
+    const pieceVal = PIECE_VALUES[piece.type] || 0;
+    const attackers = game.attackers(sq, opponent);
+    if (attackers.length === 0) continue;
+    const defenders = game.attackers(sq, side);
+    const minAttackerVal = Math.min(
+      ...attackers.map((aSq) => PIECE_VALUES[game.get(aSq)?.type] || 100),
+    );
+    if (defenders.length === 0 || minAttackerVal < pieceVal) {
+      result.add(sq);
+    }
+  }
+  return result;
+};
+
+/**
+ * Determine whether a top-engine move (`cpLost <= 15` or forced winning mate)
+ * genuinely qualifies as Brilliant (`!!`) — reserved for real piece sacrifices,
+ * deep forced mates (2–6 moves), or high-impact tactical forks — so ordinary
+ * accurate moves receive `Best` (`★`) instead.
+ */
+export const isBrilliantMove = ({
+  preFen,
+  moveSan,
+  cpLost = null,
+  scoreBefore = null,
+  scoreAfter = null,
+  isWinningMate = false,
+  mateIn = null,
+} = {}) => {
+  if (typeof preFen !== "string" || typeof moveSan !== "string") return false;
+
+  // Never award !! on opening moves 1–3.
+  const fullMoveNumber = Number(preFen.trim().split(/\s+/)[5]) || 1;
+  if (fullMoveNumber < 4) return false;
+
+  // Must be engine-accurate.
+  const isTopAccuracy = (cpLost !== null && cpLost <= 15) || isWinningMate;
+  if (!isTopAccuracy) return false;
+
+  // Player must not be losing after the move, and not trivially up a queen already.
+  if (!isWinningMate && scoreAfter !== null && scoreAfter < -50) return false;
+  if (!isWinningMate && scoreBefore !== null && scoreBefore >= 800) return false;
+
+  let preGame;
+  let postGame;
+  let move;
+  try {
+    preGame = new Chess(preFen);
+    postGame = new Chess(preFen);
+    move = postGame.move(moveSan);
+  } catch {
+    return false;
+  }
+  if (!move) return false;
+
+  const moverColor = move.color;
+  const opponentColor = moverColor === "w" ? "b" : "w";
+  const movedPieceValue = PIECE_VALUES[move.piece] || 0;
+  const capturedValue = move.captured ? PIECE_VALUES[move.captured] || 0 : 0;
+
+  // 1. Direct piece sacrifice: N/B/R/Q moves to a square where opponent can
+  //    legally capture it for a net material gain (undefended or by lesser piece),
+  //    without simply trading for equal/higher material.
+  if (movedPieceValue >= 3 && capturedValue < movedPieceValue) {
+    const legalCapturesOnTo = postGame
+      .moves({ verbose: true })
+      .filter((m) => m.to === move.to);
+
+    if (legalCapturesOnTo.length > 0) {
+      const defenders = postGame.attackers(move.to, moverColor);
+      const minAttackerVal = Math.min(
+        ...legalCapturesOnTo.map((m) => PIECE_VALUES[m.piece] || 100),
+      );
+      if (defenders.length === 0 || minAttackerVal < movedPieceValue) {
+        return true;
+      }
+    }
+  }
+
+  // 2. Quiet / counter-attack sacrifice: leaves another valuable piece newly
+  //    en prise (not already hanging before the move) while keeping an advantage.
+  if (isWinningMate || (scoreAfter !== null && scoreAfter >= 50)) {
+    const beforeAttacked = findProfitablyAttackedSquares(preGame, moverColor);
+    const afterAttacked = findProfitablyAttackedSquares(postGame, moverColor);
+    for (const sq of afterAttacked) {
+      if (sq === move.to) continue;
+      if (!beforeAttacked.has(sq)) {
+        const legalTake = postGame
+          .moves({ verbose: true })
+          .some((m) => m.to === sq);
+        if (legalTake) return true;
+      }
+    }
+  }
+
+  // 3. Deep forced mate (2–6 moves, excluding trivial mate-in-1).
+  if (
+    isWinningMate &&
+    Number.isFinite(mateIn) &&
+    mateIn >= 2 &&
+    mateIn <= 6
+  ) {
+    return true;
+  }
+
+  // 4. High-impact tactical fork (e.g. Royal fork, King+Rook, Queen+Rook/Minor)
+  //    with decisive evaluation.
+  if (
+    (cpLost !== null && cpLost <= 10) &&
+    scoreAfter !== null &&
+    scoreAfter >= 200
+  ) {
+    const forkedTargets = [];
+    for (const sq of ALL_SQUARES) {
+      const target = postGame.get(sq);
+      if (!target || target.color !== opponentColor || target.type === "p") {
+        continue;
+      }
+      if (postGame.attackers(sq, moverColor).includes(move.to)) {
+        forkedTargets.push(PIECE_VALUES[target.type] || 0);
+      }
+    }
+    const totalTargetVal = forkedTargets.reduce((sum, v) => sum + v, 0);
+    if (forkedTargets.length >= 2 && totalTargetVal >= 8) {
+      return true;
+    }
+  }
+
+  return false;
+};
 
 /**
  * Look up badge metadata for a quality label (case-insensitive).

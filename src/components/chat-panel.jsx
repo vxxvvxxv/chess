@@ -75,6 +75,11 @@ const QUALITY_STYLES = {
     bg: "bg-cyan-950/50",
     badge: "bg-cyan-500/20 text-cyan-300 border-cyan-500/40",
   },
+  Best: {
+    border: "border-lime-500/60",
+    bg: "bg-lime-950/40",
+    badge: "bg-lime-500/20 text-lime-300 border-lime-500/40",
+  },
   Excellent: {
     border: "border-emerald-500/60",
     bg: "bg-emerald-950/40",
@@ -1534,32 +1539,37 @@ const GLOSSARY_SECTIONS = [
     title: "Move Quality",
     items: [
       {
-        symbol: "💎",
+        symbol: "!!",
         label: "Brilliant",
-        desc: "The engine's exact top choice. Rare — this is precisely what a computer would play.",
+        desc: "A rare, strong tactical strike or piece sacrifice confirmed as top-engine play.",
       },
       {
-        symbol: "✨",
+        symbol: "★",
+        label: "Best",
+        desc: "The engine's top choice — exact, optimal continuation.",
+      },
+      {
+        symbol: "!",
         label: "Excellent",
         desc: "Only a tiny fraction off the best. Very strong, near-perfect play.",
       },
       {
-        symbol: "👍",
+        symbol: "✓",
         label: "Good",
         desc: "A solid, correct move. Nothing wrong here — you're playing well.",
       },
       {
-        symbol: "⚠️",
+        symbol: "?!",
         label: "Inaccuracy",
         desc: "A small imprecision. A slightly better move existed, but the position is still playable.",
       },
       {
-        symbol: "❌",
+        symbol: "?",
         label: "Mistake",
         desc: "A significant error. The position noticeably worsened — worth reviewing.",
       },
       {
-        symbol: "💥",
+        symbol: "??",
         label: "Blunder",
         desc: "A serious error. Often loses material or the game. Study these moments most.",
       },
@@ -1685,28 +1695,33 @@ const GLOSSARY_SECTIONS_RU = [
     title: "Оценка качества хода",
     items: [
       {
-        symbol: "💎",
+        symbol: "!!",
         label: "Блестяще",
-        desc: "Точный выбор движка, сильнейший ход в позиции.",
+        desc: "Редкий сильный тактический удар, жертва фигуры или форсированный мат.",
       },
       {
-        symbol: "✨",
+        symbol: "★",
+        label: "Лучший",
+        desc: "Точный выбор движка — сильнейший ход в позиции.",
+      },
+      {
+        symbol: "!",
         label: "Отлично",
         desc: "Очень сильный ход, почти без потери оценки.",
       },
-      { symbol: "👍", label: "Хорошо", desc: "Надёжный, правильный ход." },
+      { symbol: "✓", label: "Хорошо", desc: "Надёжный, правильный ход." },
       {
-        symbol: "⚠️",
+        symbol: "?!",
         label: "Неточность",
         desc: "Небольшая помарка — был более точный вариант.",
       },
       {
-        symbol: "❌",
+        symbol: "?",
         label: "Ошибка",
         desc: "Заметное ухудшение позиции, стоит разобрать.",
       },
       {
-        symbol: "💥",
+        symbol: "??",
         label: "Зевок",
         desc: "Грубая ошибка: потеря фигуры, тактики или партии.",
       },

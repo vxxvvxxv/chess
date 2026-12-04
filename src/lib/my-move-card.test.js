@@ -78,4 +78,28 @@ describe("buildMyMoveCard", () => {
     expect(card.postFen).toBeNull();
     expect(card.punishmentLine).toEqual([]);
   });
+
+  it("rates ordinary top-engine moves as Best and tactical sacrifices as Brilliant", () => {
+    // Ordinary top-engine move (7. Na3) -> Best (not Brilliant)
+    const frenchPreFen =
+      "r1bqk2r/1p2nppp/p1n1p3/2ppP3/3P4/2PB1N2/PP3PPP/RNBQK2R w KQkq - 1 7";
+    const ordinaryCard = buildMyMoveCard(
+      frenchPreFen,
+      "Na3",
+      { bestMove: "b1a3", scoreCp: 45, isMate: false, mateIn: null, pv: ["b1a3"] },
+      { bestMove: "c5d4", scoreCp: -45, isMate: false, mateIn: null, pv: ["c5d4"] },
+    );
+    expect(ordinaryCard.quality).toBe("Best");
+
+    // Greek Gift sacrifice (8. Bxh7+) -> Brilliant
+    const greekGiftFen =
+      "rnbq1rk1/ppp2ppp/4pn2/3pP3/3P4/2NB1N2/PPP2PPP/R1BQK2R w KQ - 1 8";
+    const sacCard = buildMyMoveCard(
+      greekGiftFen,
+      "Bxh7+",
+      { bestMove: "d3h7", scoreCp: 220, isMate: false, mateIn: null, pv: ["d3h7"] },
+      { bestMove: "g8h7", scoreCp: -220, isMate: false, mateIn: null, pv: ["g8h7"] },
+    );
+    expect(sacCard.quality).toBe("Brilliant");
+  });
 });

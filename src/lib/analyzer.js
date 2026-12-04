@@ -7,11 +7,20 @@
 
 import { Chess } from "chess.js";
 
+import { isBrilliantMove } from "./move-badges.js";
 import { getStockfishEngine } from "./stockfish.js";
 
 // ─── Quality levels (mirror intelligence.js thresholds) ──────────────────────
+export const BRILLIANT_QUALITY = {
+  max: 15,
+  label: "Brilliant",
+  emoji: "💎",
+  color: "cyan",
+  score: 100,
+};
+
 export const QUALITY_LEVELS = [
-  { max: 15, label: "Brilliant", emoji: "💎", color: "cyan", score: 100 },
+  { max: 15, label: "Best", emoji: "⭐", color: "emerald", score: 100 },
   { max: 30, label: "Excellent", emoji: "✨", color: "emerald", score: 95 },
   { max: 70, label: "Good", emoji: "👍", color: "green", score: 85 },
   { max: 150, label: "Inaccuracy", emoji: "⚠️", color: "yellow", score: 65 },
@@ -75,6 +84,7 @@ const clampEval = (v) => {
 const countQualities = (moves) => {
   const counts = {
     Brilliant: 0,
+    Best: 0,
     Excellent: 0,
     Good: 0,
     Inaccuracy: 0,
@@ -196,7 +206,36 @@ export const analyzeFullGame = async (
       cpLost = Math.min(1000, Math.max(0, delta));
     }
 
-    const quality = classifyMove(cpLost ?? 70); // default "Good" when unknown
+    const isWinningMate = Boolean(postResult?.isMate && postResult.mateIn < 0);
+    const winningMateIn = isWinningMate ? Math.abs(postResult.mateIn) : null;
+    const scoreBeforePlayer =
+      scoreBeforeWhiteCp !== null
+        ? side === "w"
+          ? scoreBeforeWhiteCp
+          : -scoreBeforeWhiteCp
+        : null;
+    const scoreAfterPlayer =
+      scoreAfterWhiteCp !== null
+        ? side === "w"
+          ? scoreAfterWhiteCp
+          : -scoreAfterWhiteCp
+        : null;
+
+    let quality = classifyMove(cpLost ?? 70); // default "Good" when unknown
+    if (
+      (quality.label === "Best" || isWinningMate) &&
+      isBrilliantMove({
+        preFen,
+        moveSan: san,
+        cpLost: cpLost ?? (isWinningMate ? 0 : null),
+        scoreBefore: scoreBeforePlayer,
+        scoreAfter: scoreAfterPlayer,
+        isWinningMate,
+        mateIn: winningMateIn,
+      })
+    ) {
+      quality = BRILLIANT_QUALITY;
+    }
     const bestSan = uciBestToSan(preFen, preResult?.bestMove);
 
     // Eval for graph: score after the move, from White's perspective

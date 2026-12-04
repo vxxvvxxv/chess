@@ -11,16 +11,25 @@
 import { Chess } from "chess.js";
 
 import { getLanguage } from "./i18n";
+import { isBrilliantMove } from "./move-badges";
 import { detectOpening } from "./openings";
 
 // ─── Move-quality thresholds (centipawns lost vs best) ──────────────────────
+const BRILLIANT_LEVEL = {
+  max: 15,
+  label: "Brilliant",
+  emoji: "💎",
+  color: "cyan",
+  blurb: "brilliant tactical or sacrificial move",
+};
+
 const QUALITY_LEVELS = [
   {
     max: 15,
-    label: "Brilliant",
-    emoji: "💎",
-    color: "cyan",
-    blurb: "top-engine  level",
+    label: "Best",
+    emoji: "⭐",
+    color: "emerald",
+    blurb: "top-engine level",
   },
   {
     max: 30,
@@ -105,13 +114,17 @@ const targetEloLabel = (elo) => {
 // ─── Varied messages — 20+ per category ─────────────────────────────────────
 
 const BRILLIANT_MSGS = [
+  "Brilliant tactical strike! A bold sacrifice or killer shot approved by Stockfish 💎",
+  "Stunning move! You spotted a deep tactical blow that cracks the position open.",
+  "Brilliant!! That tactical sacrifice is grandmaster-level calculation.",
+];
+
+const BEST_MSGS = [
   "That's the engine's top choice — textbook precision!",
   "Engine-level move. You found exactly what Stockfish recommends 🔥",
-  "Computer-perfect! This is the absolute best move in the position.",
-  "You're thinking like a grandmaster. That's the #1 engine move!",
+  "Computer-perfect! This is the strongest move in the position.",
   "Spot on! Stockfish agrees with you completely.",
   "Elite-level accuracy. The engine is nodding its virtual head.",
-  "You cracked the position open perfectly. That's the best possible move!",
 ];
 
 const EXCELLENT_MSGS = [
@@ -177,9 +190,14 @@ const BLUNDER_MSGS = [
  */
 const RU_QUALITY_MSGS = {
   Brilliant: [
-    "Точный выбор движка — ход уровня гроссмейстера!",
-    "Идеально! Именно этот ход рекомендует Stockfish.",
-    "Блестящая точность! Сильнейшее продолжение в позиции.",
+    "Блестящий ход!! Смелая жертва или сильный тактический удар уровня гроссмейстера.",
+    "Фантастическая тактика!! Stockfish полностью подтверждает этот удар.",
+    "Блестяще!! Редкий и очень сильный тактический ход, ломающий защиту соперника.",
+  ],
+  Best: [
+    "Лучший ход по Stockfish — точное и сильнейшее продолжение!",
+    "Идеально! Именно этот ход рекомендует движок.",
+    "Максимальная точность — сильнейший ход в позиции.",
   ],
   Excellent: [
     "Отличный ход! Почти без потери точности.",
@@ -215,6 +233,7 @@ const pickMessage = (label, index) => {
   }
   const map = {
     Brilliant: BRILLIANT_MSGS,
+    Best: BEST_MSGS,
     Excellent: EXCELLENT_MSGS,
     Good: GOOD_MSGS,
     Inaccuracy: INACCURACY_MSGS,
@@ -457,8 +476,31 @@ export const buildMyMoveCard = (
     cpLost = scoreBefore - scoreAfterRaw;
   }
 
-  const quality =
-    cpLost !== null ? classifyMove(Math.max(0, cpLost)) : QUALITY_LEVELS[2]; // default Good
+  const isWinningMate = Boolean(postResult?.isMate && postResult.mateIn < 0);
+  const winningMateIn = isWinningMate ? Math.abs(postResult.mateIn) : null;
+  const normalizedCpLost = cpLost !== null ? Math.max(0, cpLost) : null;
+
+  let quality =
+    normalizedCpLost !== null
+      ? classifyMove(normalizedCpLost)
+      : isWinningMate
+        ? QUALITY_LEVELS[0]
+        : QUALITY_LEVELS[2]; // default Good
+
+  if (
+    (quality.label === "Best" || isWinningMate) &&
+    isBrilliantMove({
+      preFen,
+      moveSan,
+      cpLost: normalizedCpLost ?? (isWinningMate ? 0 : null),
+      scoreBefore,
+      scoreAfter: scoreAfterRaw,
+      isWinningMate,
+      mateIn: winningMateIn,
+    })
+  ) {
+    quality = BRILLIANT_LEVEL;
+  }
 
   const message = pickMessage(quality.label, messageSeed);
 

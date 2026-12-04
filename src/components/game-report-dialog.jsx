@@ -10,6 +10,7 @@ import { translateQuality } from "@/lib/i18n";
 
 const QUALITY_ORDER = [
   "Brilliant",
+  "Best",
   "Excellent",
   "Good",
   "Inaccuracy",
@@ -255,7 +256,8 @@ export default function GameReportDialog({
     criticalMoveIdx >= 0 ? moveSummary[criticalMoveIdx] : null;
 
   const QUALITY_META = {
-    Brilliant: { emoji: "💎", bar: "#06b6d4" },
+    Brilliant: { emoji: "💎", bar: "#1baca6" },
+    Best: { emoji: "⭐", bar: "#81b64c" },
     Excellent: { emoji: "✨", bar: "#10b981" },
     Good: { emoji: "👍", bar: "#22c55e" },
     Inaccuracy: { emoji: "⚠️", bar: "#eab308" },

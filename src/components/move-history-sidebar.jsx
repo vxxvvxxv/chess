@@ -23,6 +23,8 @@ import { getMoveBadgeInfo } from "@/lib/move-badges";
 import { scrollContainerToEnd, scrollIntoViewWithin } from "@/lib/scroll";
 
 const qualityVariantMap = {
+  brilliant: "excellent",
+  best: "excellent",
   excellent: "excellent",
   good: "good",
   inaccuracy: "inaccuracy",

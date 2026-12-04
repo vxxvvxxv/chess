@@ -4,6 +4,7 @@ import {
   buildMoveQualityMap,
   getMoveBadgeInfo,
   getSquareBadgePosition,
+  isBrilliantMove,
   selectBoardMoveBadge,
 } from "./move-badges";
 
@@ -134,5 +135,125 @@ describe("move-badges", () => {
     expect(a1Black.top).toBeLessThan(a1White.top);
 
     expect(getSquareBadgePosition("z9", "white", 480)).toBeNull();
+  });
+});
+
+describe("isBrilliantMove (tactical & sacrificial filter)", () => {
+  it("does NOT mark normal opening or quiet positional top-engine moves as Brilliant", () => {
+    // 1. e4
+    expect(
+      isBrilliantMove({
+        preFen: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        moveSan: "e4",
+        cpLost: 0,
+        scoreBefore: 30,
+        scoreAfter: 30,
+      }),
+    ).toBe(false);
+
+    // 7. Na3 in French Advance (strong positional move, not a sacrifice or tactic)
+    expect(
+      isBrilliantMove({
+        preFen:
+          "r1bqk2r/1p2nppp/p1n1p3/2ppP3/3P4/2PB1N2/PP3PPP/RNBQK2R w KQkq - 1 7",
+        moveSan: "Na3",
+        cpLost: 0,
+        scoreBefore: 45,
+        scoreAfter: 45,
+      }),
+    ).toBe(false);
+
+    // Equal piece trade: Bxc6 (bishop takes knight, pawn recaptures)
+    expect(
+      isBrilliantMove({
+        preFen:
+          "r1bqkbnr/pppp1ppp/2n5/1B2p3/4P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 2 4",
+        moveSan: "Bxc6",
+        cpLost: 0,
+        scoreBefore: 20,
+        scoreAfter: 20,
+      }),
+    ).toBe(false);
+  });
+
+  it("awards Brilliant for a true piece sacrifice like the Greek Gift (Bxh7+)", () => {
+    // Classic French Greek Gift: White plays 8. Bxh7+ sacrificing the bishop on h7
+    const greekGiftPreFen =
+      "rnbq1rk1/ppp2ppp/4pn2/3pP3/3P4/2NB1N2/PPP2PPP/R1BQK2R w KQ - 1 8";
+    expect(
+      isBrilliantMove({
+        preFen: greekGiftPreFen,
+        moveSan: "Bxh7+",
+        cpLost: 0,
+        scoreBefore: 120,
+        scoreAfter: 240,
+      }),
+    ).toBe(true);
+
+    // Same sacrifice when it's actually a blunder (cpLost = 180) must NOT be Brilliant
+    expect(
+      isBrilliantMove({
+        preFen: greekGiftPreFen,
+        moveSan: "Bxh7+",
+        cpLost: 180,
+        scoreBefore: 120,
+        scoreAfter: -60,
+      }),
+    ).toBe(false);
+  });
+
+  it("awards Brilliant for an exchange/rook sacrifice on a pawn-defended square", () => {
+    // Rook takes pawn on e6 defended by f7 pawn
+    const rookSacFen =
+      "r1bq1rk1/pp3ppp/2n1p3/3pP3/3P4/2N2N2/PP3PPP/R1BQR1K1 w - - 0 12";
+    expect(
+      isBrilliantMove({
+        preFen: rookSacFen,
+        moveSan: "Rxe6",
+        cpLost: 5,
+        scoreBefore: 80,
+        scoreAfter: 210,
+      }),
+    ).toBe(false); // Rook on e1 cannot legally jump over e5 pawn
+
+    // Open e-file: Rook on e1 takes pawn on e6 defended by f7 pawn
+    const openEFileFen =
+      "r1bq1rk1/pp3ppp/2n1p3/3p4/3P4/2N2N2/PP3PPP/R1BQR1K1 w - - 0 12";
+    expect(
+      isBrilliantMove({
+        preFen: openEFileFen,
+        moveSan: "Rxe6",
+        cpLost: 4,
+        scoreBefore: 90,
+        scoreAfter: 220,
+      }),
+    ).toBe(true);
+  });
+
+  it("awards Brilliant for a decisive high-impact fork or deep forced mate (2–6 moves)", () => {
+    // Royal fork: Knight jumps to c7 forking King on e8 and Rook on a8
+    const forkFen =
+      "r1bqk2r/pppp1ppp/2n2n2/1N2p3/4P3/8/PPPP1PPP/R1BQKB1R w KQkq - 0 6";
+    expect(
+      isBrilliantMove({
+        preFen: forkFen,
+        moveSan: "Nxc7+",
+        cpLost: 0,
+        scoreBefore: 250,
+        scoreAfter: 350,
+      }),
+    ).toBe(true);
+
+    // Forced mate in 3
+    expect(
+      isBrilliantMove({
+        preFen:
+          "r1bqk2r/pppp1ppp/2n2n2/1N2p3/4P3/8/PPPP1PPP/R1BQKB1R w KQkq - 0 6",
+        moveSan: "Nd6+",
+        cpLost: 0,
+        isWinningMate: true,
+        mateIn: 3,
+      }),
+    ).toBe(true);
   });
 });
