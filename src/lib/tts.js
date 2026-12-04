@@ -1,6 +1,7 @@
 import { toast } from "sonner";
 
 import { stripBoardMarkers } from "@/lib/board-annotations";
+import { tablesForSpeech } from "@/lib/markdown-tables";
 import { t } from "@/lib/i18n";
 import {
   DEFAULT_TTS_SETTINGS,
@@ -177,7 +178,8 @@ const MOVE_END = "\u0002";
 export const normalizeChessTextForSpeech = (rawText, lang = "ru") => {
   if (!rawText || typeof rawText !== "string") return "";
 
-  let text = stripBoardMarkers(rawText)
+  // Tables: no pipes read aloud (rows → "a — b", separators dropped).
+  let text = stripBoardMarkers(tablesForSpeech(rawText))
     // Remove FEN lines / strings completely
     .replace(/\*\*FEN:\*\*[^\n]*/gi, "")
     .replace(

@@ -23,6 +23,7 @@ import { askActiveCoachOnce } from "@/lib/quick-ai";
 import { getCoachLanguage, getElo, getTtsSettings } from "@/lib/settings";
 import { getStockfishEngine } from "@/lib/stockfish";
 import { stripBoardMarkers } from "@/lib/board-annotations";
+import { tablesToLists } from "@/lib/markdown-tables";
 import { prefixForMove } from "@/lib/move-notation";
 import { speakText, stopSpeaking } from "@/lib/tts";
 
@@ -471,7 +472,7 @@ const BlunderReviewMode = ({ blunders = [], onClose }) => {
                 {aiExplanation && (
                   <div className="rounded-xl border border-border bg-secondary/40 p-3 text-xs leading-relaxed prose prose-invert max-w-none prose-p:my-1 prose-li:my-0.5">
                     <ReactMarkdown skipHtml>
-                      {stripBoardMarkers(aiExplanation)}
+                      {tablesToLists(stripBoardMarkers(aiExplanation))}
                     </ReactMarkdown>
                   </div>
                 )}

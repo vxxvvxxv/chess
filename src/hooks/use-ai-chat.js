@@ -682,7 +682,7 @@ const useAiChat = ({
               "1. **Почему ход плохой:** какую конкретную слабость, потерю фигуры или угрозу он допустил.",
               "2. **Что последует за ним:** разбери на словах линию наказания соперника.",
               "3. **Какой ход был лучше и какая тактика дальше:** объясни идею лучшего хода и дальнейший план/тактику.",
-              "Пиши живо и понятно для озвучки голосом (без лишних технических терминов вроде FEN и сантипешек).",
+              "Пиши живо и понятно для озвучки голосом (без лишних технических терминов вроде FEN и сантипешек). Не используй таблицы — только короткие списки.",
               "Ходы пиши только английской шахматной нотацией (SAN) и всегда с номером хода, как в линиях выше: ход белых — «12. Bf3», ход чёрных — «11... Qxd5». Не пиши ходы словами («конь бьёт на d5») и русскими буквами (Кf3).",
             ].join("\n")
           : [
@@ -692,7 +692,7 @@ const useAiChat = ({
               `Stockfish punishment line after ${playedMove}: ${punishment}`,
               `Stockfish best alternative: ${bestMove} (line: ${bestLine})`,
               "",
-              "Explain clearly in 3 concise sections: 1) Why the move is bad, 2) What the opponent can do next, 3) What move was better and what tactic/plan follows.",
+              "Explain clearly in 3 concise sections: 1) Why the move is bad, 2) What the opponent can do next, 3) What move was better and what tactic/plan follows. No tables — short lists only (the reply is read aloud).",
               'Write moves only in English SAN, always with the move number as in the lines above: a White move as "12. Bf3", a Black move as "11... Qxd5". Never describe a move in words instead of notation.',
             ].join("\n");
 

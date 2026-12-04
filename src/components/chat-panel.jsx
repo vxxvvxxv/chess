@@ -45,6 +45,7 @@ import { stripBoardMarkers } from "@/lib/board-annotations";
 import { translateQuality } from "@/lib/i18n";
 import { scrollContainerToEnd } from "@/lib/scroll";
 import { buildMoveCues } from "@/lib/tts-move-cues";
+import { tablesToLists } from "@/lib/markdown-tables";
 import { moveNumberPrefix, numberMoves } from "@/lib/move-notation";
 import { buildOpeningStudyUrl } from "@/lib/study-link";
 import {
@@ -305,8 +306,9 @@ export const AiMarkdown = ({
         remarkPlugins={plugins}
         skipHtml
       >
-        {/* Hidden board markers ({{arrow:c4-f7}}) are for speech only. */}
-        {stripBoardMarkers(content)}
+        {/* Hidden board markers ({{arrow:c4-f7}}) are for speech only;
+            tables become lists (no GFM tables here, narrow panel). */}
+        {tablesToLists(stripBoardMarkers(content))}
       </ReactMarkdown>
     </MoveLinkContext.Provider>
   );

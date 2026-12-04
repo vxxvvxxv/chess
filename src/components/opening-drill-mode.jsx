@@ -29,6 +29,7 @@ import {
 import { askActiveCoachOnce } from "@/lib/quick-ai";
 import { getCoachLanguage, getElo, getTtsSettings } from "@/lib/settings";
 import { stripBoardMarkers } from "@/lib/board-annotations";
+import { tablesToLists } from "@/lib/markdown-tables";
 import { speakText, stopSpeaking } from "@/lib/tts";
 
 const CATEGORY_STYLE = {
@@ -691,7 +692,7 @@ export default function OpeningDrillMode({ onClose }) {
           {aiExplanation && (
             <div className="rounded-xl border border-cyan-500/30 bg-cyan-950/30 p-4 text-sm leading-relaxed prose prose-invert max-w-none prose-p:my-1 prose-li:my-0.5">
               <ReactMarkdown skipHtml>
-                {stripBoardMarkers(aiExplanation)}
+                {tablesToLists(stripBoardMarkers(aiExplanation))}
               </ReactMarkdown>
             </div>
           )}
