@@ -98,6 +98,36 @@ export const getClaudeApiKey = () =>
   getStoredClaudeApiKey() ||
   (import.meta.env.DEV ? import.meta.env.VITE_ANTHROPIC_API_KEY || "" : "");
 
+export const LICHESS_TOKEN_CHANGED_EVENT = "chess-lichess-token-changed";
+
+export const getStoredLichessToken = () => {
+  try {
+    return localStorage.getItem("chess-lichess-token") || "";
+  } catch {
+    return "";
+  }
+};
+
+export const getLichessToken = () =>
+  getStoredLichessToken() ||
+  (import.meta.env.DEV ? import.meta.env.VITE_LICHESS_TOKEN || "" : "");
+
+export const saveLichessToken = (token) => {
+  const clean = String(token || "").trim();
+  try {
+    if (clean) localStorage.setItem("chess-lichess-token", clean);
+    else localStorage.removeItem("chess-lichess-token");
+  } catch {
+    // storage unavailable
+  }
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(
+      new window.CustomEvent(LICHESS_TOKEN_CHANGED_EVENT, { detail: clean }),
+    );
+  }
+  return clean;
+};
+
 export const getClaudeModel = () =>
   localStorage.getItem("chess-claude-model") || "claude-sonnet-4-6";
 

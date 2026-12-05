@@ -9,6 +9,8 @@
  * fields) so stepping back and forth through a variation is instant.
  */
 
+import { getLichessToken } from "./settings.js";
+
 export const EXPLORER_SOURCES = Object.freeze({
   MASTERS: "masters",
   LICHESS: "lichess",
@@ -201,7 +203,7 @@ export const clearOpeningExplorerCache = () => {
 
 /**
  * Fetch opening statistics & top games from Lichess Opening Explorer.
- * Throws an Error with `.code` ("rate_limited" | "http_error" | "network" | "aborted").
+ * Throws an Error with `.code` ("auth_required" | "rate_limited" | "http_error" | "network" | "aborted").
  */
 export const fetchOpeningExplorer = async (
   fen,
@@ -212,6 +214,7 @@ export const fetchOpeningExplorer = async (
     signal,
     fetchImpl = fetch,
     timeoutMs = 6000,
+    token = getLichessToken(),
   } = {},
 ) => {
   const key = getExplorerCacheKey(fen, source);
@@ -237,12 +240,23 @@ export const fetchOpeningExplorer = async (
 
   try {
     const url = buildExplorerUrl(fen, source, { moves, topGames });
+    const cleanToken = String(token || "").trim();
+    const headers = { Accept: "application/json" };
+    if (cleanToken) {
+      headers.Authorization = `Bearer ${cleanToken}`;
+    }
     const response = await fetchImpl(url, {
       method: "GET",
-      headers: { Accept: "application/json" },
+      headers,
       signal: controller.signal,
     });
 
+    if (response.status === 401 || response.status === 403) {
+      const error = new Error("Lichess Explorer requires a personal API token");
+      error.code = "auth_required";
+      error.status = response.status;
+      throw error;
+    }
     if (response.status === 429) {
       const error = new Error("Lichess Explorer rate limit reached");
       error.code = "rate_limited";

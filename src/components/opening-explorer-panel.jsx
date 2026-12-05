@@ -3,13 +3,16 @@ import {
   ChevronDown,
   ChevronRight,
   ExternalLink,
+  KeyRound,
   Loader2,
   RefreshCw,
 } from "lucide-react";
+import { useState } from "react";
 
 import useI18n from "@/hooks/use-i18n";
 import useOpeningExplorer from "@/hooks/use-opening-explorer";
 import { EXPLORER_SOURCES, formatCompactCount } from "@/lib/opening-explorer";
+import { getStoredLichessToken, saveLichessToken } from "@/lib/settings";
 
 const formatGameResult = (winner) => {
   if (winner === "white") return "1-0";
@@ -24,6 +27,7 @@ const formatGameResult = (winner) => {
  */
 const OpeningExplorerPanel = ({ displayFen, onPlayMove }) => {
   const { t } = useI18n();
+  const [tokenDraft, setTokenDraft] = useState(() => getStoredLichessToken());
   const {
     isOpen,
     toggleOpen,
@@ -130,7 +134,49 @@ const OpeningExplorerPanel = ({ displayFen, onPlayMove }) => {
             </div>
           )}
 
-          {status === "error" && (
+          {status === "error" && errorCode === "auth_required" && (
+            <div className="space-y-2 rounded-md border border-amber-500/35 bg-amber-950/25 px-2.5 py-2 text-[11px] text-amber-200">
+              <div className="flex items-start gap-1.5 leading-snug">
+                <KeyRound className="h-3.5 w-3.5 shrink-0 mt-0.5 text-amber-300" />
+                <div>
+                  <p>{t("explorer.authRequired")}</p>
+                  <a
+                    href="https://lichess.org/account/oauth/token"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 mt-1 text-emerald-300 underline underline-offset-2 hover:text-emerald-200"
+                  >
+                    {t("explorer.getTokenLink")}
+                    <ExternalLink className="h-2.5 w-2.5" />
+                  </a>
+                </div>
+              </div>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  saveLichessToken(tokenDraft);
+                }}
+                className="flex items-center gap-1.5"
+              >
+                <input
+                  type="password"
+                  value={tokenDraft}
+                  onChange={(e) => setTokenDraft(e.target.value)}
+                  placeholder={t("explorer.tokenPlaceholder")}
+                  className="flex-1 min-w-0 h-7 rounded border border-border bg-background/80 px-2 text-[11px] text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                />
+                <button
+                  type="submit"
+                  disabled={!tokenDraft.trim()}
+                  className="h-7 px-2.5 rounded bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-white text-[11px] font-semibold transition-colors shrink-0"
+                >
+                  {t("common.save")}
+                </button>
+              </form>
+            </div>
+          )}
+
+          {status === "error" && errorCode !== "auth_required" && (
             <div className="flex items-center justify-between gap-2 rounded-md border border-amber-500/30 bg-amber-950/20 px-2.5 py-1.5 text-[11px] text-amber-200">
               <span>
                 {errorCode === "rate_limited"

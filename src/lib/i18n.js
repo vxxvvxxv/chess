@@ -204,6 +204,10 @@ export const TRANSLATIONS = {
       "Не удалось загрузить базу Lichess (нет сети или сервер недоступен).",
     "explorer.rateLimited":
       "Лимит запросов Lichess Explorer. Подождите пару секунд и повторите.",
+    "explorer.authRequired":
+      "Lichess теперь требует бесплатный API-токен для базы дебютов (401). Создайте токен без доп. прав и вставьте сюда:",
+    "explorer.getTokenLink": "Получить токен на Lichess ↗",
+    "explorer.tokenPlaceholder": "Вставьте Lichess токен (lip_…)",
     "explorer.playMoveTitle": "Показать ход {move} на доске в превью",
     "explorer.winrateTitle": "Белые {w}% · Ничья {d}% · Чёрные {b}%",
     "explorer.topGames": "Партии мастеров",
@@ -612,6 +616,9 @@ export const TRANSLATIONS = {
     "aiError.retryIn": "Повторить через: {time}",
     "settings.ttsVoice": "Голос",
     "settings.ttsRate": "Скорость речи",
+    "settings.lichessToken": "Токен Lichess (База мастеров)",
+    "settings.lichessTokenHint":
+      "Бесплатный личный токен с lichess.org (галочки прав не нужны). Хранится только локально в браузере и не попадает в бэкап.",
   },
   en: {
     "app.title": "♟ Chess King",
@@ -801,6 +808,10 @@ export const TRANSLATIONS = {
       "Failed to load Lichess Explorer (offline or service unavailable).",
     "explorer.rateLimited":
       "Lichess Explorer rate limit reached. Wait a few seconds and retry.",
+    "explorer.authRequired":
+      "Lichess now requires a free personal API token for the Opening Explorer (401). Create a token (no scopes needed) and paste it here:",
+    "explorer.getTokenLink": "Get Lichess token ↗",
+    "explorer.tokenPlaceholder": "Paste Lichess token (lip_…)",
     "explorer.playMoveTitle": "Preview move {move} on the board",
     "explorer.winrateTitle": "White {w}% · Draw {d}% · Black {b}%",
     "explorer.topGames": "Top games",
@@ -1197,6 +1208,9 @@ export const TRANSLATIONS = {
     "aiError.retryIn": "Retry in: {time}",
     "settings.ttsVoice": "Voice",
     "settings.ttsRate": "Speech rate",
+    "settings.lichessToken": "Lichess Token (Opening Explorer)",
+    "settings.lichessTokenHint":
+      "Free personal token from lichess.org (no scopes required). Stored locally in your browser only and excluded from backups.",
   },
 };
 

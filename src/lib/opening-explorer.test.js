@@ -177,6 +177,38 @@ describe("opening-explorer helpers", () => {
     await expect(
       fetchOpeningExplorer(FRENCH_ADVANCE_FEN, { fetchImpl: rateLimitedFetch }),
     ).rejects.toMatchObject({ code: "rate_limited" });
+
+    clearOpeningExplorerCache();
+    const unauthorizedFetch = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 401,
+      json: async () => ({}),
+    });
+    await expect(
+      fetchOpeningExplorer(FRENCH_ADVANCE_FEN, {
+        fetchImpl: unauthorizedFetch,
+        token: "",
+      }),
+    ).rejects.toMatchObject({ code: "auth_required", status: 401 });
+
+    clearOpeningExplorerCache();
+    const authedFetch = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ white: 1, draws: 0, black: 0, moves: [], topGames: [] }),
+    });
+    await fetchOpeningExplorer(FRENCH_ADVANCE_FEN, {
+      fetchImpl: authedFetch,
+      token: "lip_test123",
+    });
+    expect(authedFetch).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.objectContaining({
+        headers: expect.objectContaining({
+          Authorization: "Bearer lip_test123",
+        }),
+      }),
+    );
   });
 
   it("drops malformed game IDs and strips newlines from external strings", () => {

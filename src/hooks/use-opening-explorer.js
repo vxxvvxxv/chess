@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
 
 import {
+  clearOpeningExplorerCache,
   EXPLORER_SOURCES,
   fetchOpeningExplorer,
   getCachedOpeningExplorer,
 } from "@/lib/opening-explorer";
+import { LICHESS_TOKEN_CHANGED_EVENT } from "@/lib/settings";
 
 const STORAGE_OPEN_KEY = "chess_explorer_open";
 const STORAGE_SOURCE_KEY = "chess_explorer_source";
@@ -78,6 +80,16 @@ const useOpeningExplorer = (displayFen) => {
   };
 
   const retry = () => setRetryToken((n) => n + 1);
+
+  useEffect(() => {
+    const onTokenChanged = () => {
+      clearOpeningExplorerCache();
+      setRetryToken((n) => n + 1);
+    };
+    window.addEventListener(LICHESS_TOKEN_CHANGED_EVENT, onTokenChanged);
+    return () =>
+      window.removeEventListener(LICHESS_TOKEN_CHANGED_EVENT, onTokenChanged);
+  }, []);
 
   useEffect(() => {
     if (!isOpen || !displayFen) return;

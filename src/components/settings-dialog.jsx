@@ -23,12 +23,14 @@ import {
   getCoachLanguage,
   getElo,
   getStoredGoogleApiKey,
+  getStoredLichessToken,
   getGoogleModel,
   getModel,
   getProvider,
   getTtsSettings,
   getTtsVoiceLang,
   PIPER_VOICES,
+  saveLichessToken,
   saveTtsSettings,
   getApiKey,
 } from "@/lib/settings";
@@ -49,6 +51,7 @@ const SettingsDialog = ({ open, onOpenChange }) => {
   const [claudeModel, setClaudeModel] = useState("claude-sonnet-4-6");
   const [openaiApiKey, setOpenaiApiKey] = useState("");
   const [openaiModel, setOpenaiModel] = useState("gpt-4o-mini");
+  const [lichessToken, setLichessToken] = useState("");
   const [elo, setElo] = useState("1000");
   const [language, setLanguage] = useState("ru");
   const [autoExplainBlunders, setAutoExplainBlunders] = useState(true);
@@ -71,6 +74,7 @@ const SettingsDialog = ({ open, onOpenChange }) => {
     setClaudeModel(getClaudeModel());
     setOpenaiApiKey(getApiKey());
     setOpenaiModel(getModel());
+    setLichessToken(getStoredLichessToken());
     setElo(String(getElo()));
     setLanguage(getCoachLanguage());
     setAutoExplainBlunders(getAutoExplainBlunders());
@@ -104,6 +108,7 @@ const SettingsDialog = ({ open, onOpenChange }) => {
     localStorage.setItem("chess-claude-model", claudeModel);
     localStorage.setItem("chess-coach-api-key", openaiApiKey.trim());
     localStorage.setItem("chess-coach-model", openaiModel);
+    saveLichessToken(lichessToken);
     localStorage.setItem("chess-coach-elo", String(parsedElo));
     applyGlobalLanguage(language);
     localStorage.setItem(
@@ -488,6 +493,33 @@ const SettingsDialog = ({ open, onOpenChange }) => {
                 className="w-full accent-primary"
               />
             </div>
+          </div>
+
+          {/* Lichess Opening Explorer Token */}
+          <div className="space-y-1.5 border border-border rounded-lg p-3 bg-secondary/15">
+            <div className="flex items-center justify-between gap-2">
+              <label className="text-xs font-semibold">
+                {t("settings.lichessToken")}
+              </label>
+              <a
+                href="https://lichess.org/account/oauth/token"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[11px] text-primary hover:underline"
+              >
+                {t("explorer.getTokenLink")}
+              </a>
+            </div>
+            <Input
+              type="password"
+              value={lichessToken}
+              onChange={(e) => setLichessToken(e.target.value)}
+              placeholder={t("explorer.tokenPlaceholder")}
+              className="h-8 text-xs font-mono"
+            />
+            <p className="text-[11px] text-muted-foreground">
+              {t("settings.lichessTokenHint")}
+            </p>
           </div>
 
           {/* Actions */}
