@@ -100,6 +100,7 @@ const BlunderReviewMode = ({
   onBlunderReviewed = null,
   onCacheAiExplanation = null,
   title = null,
+  boardTheme = null,
 }) => {
   const { lang, t } = useI18n();
   const [index, setIndex] = useState(0);
@@ -655,8 +656,14 @@ const BlunderReviewMode = ({
                 canDragPiece: () =>
                   !answered && !checkingAlt && lineMode === "position",
                 boardStyle: { borderRadius: "4px", overflow: "hidden" },
-                darkSquareStyle: { backgroundColor: "#4a7c59" },
-                lightSquareStyle: { backgroundColor: "#f0d9b5" },
+                darkSquareStyle: {
+                  backgroundColor:
+                    boardTheme?.darkSquare || "var(--board-dark, #4a7c59)",
+                },
+                lightSquareStyle: {
+                  backgroundColor:
+                    boardTheme?.lightSquare || "var(--board-light, #f0d9b5)",
+                },
                 showNotation: true,
                 arrows,
                 clearArrowsOnPositionChange: false,

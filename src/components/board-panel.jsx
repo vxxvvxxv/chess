@@ -363,6 +363,7 @@ const BoardPanel = ({
   // Vertical eval bar against the board's left edge (White's perspective).
   evalScore = null,
   showEvalBar = false,
+  boardTheme = null,
 }) => {
   const { lang, t } = useI18n();
   // While reviewing history or previewing a variation the real game is not
@@ -872,8 +873,14 @@ const BoardPanel = ({
               allowDragging: !isGameOver && !isBusy && !isLocked,
               canDragPiece: () => !isGameOver && !isBusy && !isLocked,
               boardStyle: { borderRadius: "0px" },
-              darkSquareStyle: { backgroundColor: "#779952" },
-              lightSquareStyle: { backgroundColor: "#edeed1" },
+              darkSquareStyle: {
+                backgroundColor:
+                  boardTheme?.darkSquare || "var(--board-dark, #779952)",
+              },
+              lightSquareStyle: {
+                backgroundColor:
+                  boardTheme?.lightSquare || "var(--board-light, #edeed1)",
+              },
               squareStyles,
               dropSquareStyle: {
                 boxShadow: "inset 0 0 1px 6px rgba(0,0,0,.1)",

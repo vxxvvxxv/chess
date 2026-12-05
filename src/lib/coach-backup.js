@@ -21,6 +21,12 @@ import {
   putGameRecord,
   saveGameStat,
 } from "./db.js";
+import {
+  DEFAULT_DESIGN_THEME,
+  DESIGN_THEME_STORAGE_KEY,
+  isValidDesignTheme,
+  normalizeDesignTheme,
+} from "./design-themes.js";
 import { getLanguage, setLanguage } from "./i18n.js";
 import { clearProgress, getAllProgress, putProgressRaw } from "./progress.js";
 import {
@@ -91,6 +97,20 @@ export const exportCoachBackup = async () => {
 
   const openingStats = readOpeningStatsRaw();
 
+  let storedThemeMode = "system";
+  let storedDesignTheme = DEFAULT_DESIGN_THEME;
+  try {
+    const rawMode = localStorage.getItem("chess-theme");
+    if (rawMode === "light" || rawMode === "dark" || rawMode === "system") {
+      storedThemeMode = rawMode;
+    }
+    storedDesignTheme = normalizeDesignTheme(
+      localStorage.getItem(DESIGN_THEME_STORAGE_KEY),
+    );
+  } catch {
+    /* storage unavailable */
+  }
+
   const preferences = stripSecrets({
     elo: getElo(),
     language: getLanguage(),
@@ -99,6 +119,8 @@ export const exportCoachBackup = async () => {
     autoAnalysis: getAutoAnalysis(),
     autoExplainBlunders: getAutoExplainBlunders(),
     tts: getTtsSettings(),
+    themeMode: storedThemeMode,
+    designTheme: storedDesignTheme,
   });
 
   return {
@@ -327,6 +349,29 @@ export const importCoachBackup = async (payload, { mode = "merge" } = {}) => {
       }
       if (prefs.tts && typeof prefs.tts === "object") {
         saveTtsSettings(stripSecrets(prefs.tts));
+      }
+      if (
+        prefs.themeMode === "system" ||
+        prefs.themeMode === "light" ||
+        prefs.themeMode === "dark"
+      ) {
+        localStorage.setItem("chess-theme", prefs.themeMode);
+      }
+      if (isValidDesignTheme(prefs.designTheme)) {
+        if (prefs.designTheme === DEFAULT_DESIGN_THEME) {
+          localStorage.removeItem(DESIGN_THEME_STORAGE_KEY);
+          if (typeof document !== "undefined") {
+            document.documentElement.removeAttribute("data-design-theme");
+          }
+        } else {
+          localStorage.setItem(DESIGN_THEME_STORAGE_KEY, prefs.designTheme);
+          if (typeof document !== "undefined") {
+            document.documentElement.setAttribute(
+              "data-design-theme",
+              prefs.designTheme,
+            );
+          }
+        }
       }
     } catch {
       /* ignore storage errors */

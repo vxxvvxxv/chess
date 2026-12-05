@@ -122,10 +122,13 @@ const App = () => {
   const triggerAIMoveReference = useRef(null);
   const [isAIThinking, setIsAIThinking] = useState(false);
 
-  // ── Theme mode (system / light / dark) ───────────────────────────────────
+  // ── Theme mode (system / light / dark) + visual design theme preset ──────
   const {
     themeMode,
     setThemeMode,
+    designTheme,
+    setDesignTheme,
+    activeDesignTheme,
     isDarkMode,
     systemPrefersDark,
     toggleDarkMode,
@@ -1894,6 +1897,8 @@ const App = () => {
         themeMode={themeMode}
         systemPrefersDark={systemPrefersDark}
         onThemeModeChange={setThemeMode}
+        designTheme={designTheme}
+        onDesignThemeChange={setDesignTheme}
         isDarkMode={isDarkMode}
         onToggleDarkMode={toggleDarkMode}
         isGameInProgress={moveHistory.length > 0}
@@ -1989,6 +1994,7 @@ const App = () => {
             boardOrientation={displayBoardOrientation}
             evalScore={displayEvalScore}
             showEvalBar={!trainingBoard.isTrainingActive}
+            boardTheme={activeDesignTheme.board}
             isReviewMode={
               trainingBoard.isTrainingActive
                 ? trainingBoard.isReviewing
@@ -2165,6 +2171,7 @@ const App = () => {
           onPracticeFromPosition={handlePracticeBlunderPosition}
           onBlunderReviewed={handleBlunderReviewed}
           onCacheAiExplanation={handleCacheBlunderAi}
+          boardTheme={activeDesignTheme.board}
         />
       )}
 
