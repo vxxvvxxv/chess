@@ -679,7 +679,7 @@ const TrainingPuzzleQuizPanel = ({
           </span>
         </div>
         {notice?.reply && !wrongMove && (
-          <p className="text-[11px] text-emerald-300 leading-relaxed flex items-start gap-1.5">
+          <p className="text-[11px] text-emerald-700 dark:text-emerald-300 leading-relaxed flex items-start gap-1.5">
             <CheckCircle2 className="h-3.5 w-3.5 shrink-0 mt-px" />
             {t("quiz.correctReply", {
               move: notice.move,
@@ -687,17 +687,17 @@ const TrainingPuzzleQuizPanel = ({
             })}
           </p>
         )}
-        <p className="text-[11px] text-foreground/80 leading-relaxed">
+        <p className="text-[11px] text-foreground/85 leading-relaxed">
           {selectedQuiz?.description || t("quiz.findSolution")}
         </p>
         {wrongMove && (
-          <p className="text-[11px] text-red-300 leading-relaxed flex items-start gap-1.5">
+          <p className="text-[11px] text-red-700 dark:text-red-300 leading-relaxed flex items-start gap-1.5">
             <XCircle className="h-3.5 w-3.5 shrink-0 mt-px" />
             {t("quiz.notTheMove", { san: wrongMove.san })}
           </p>
         )}
         {hintLevel >= 1 && (
-          <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-2 py-1.5 text-[11px] text-amber-200 leading-relaxed space-y-0.5">
+          <div className="rounded-lg border border-amber-300 bg-amber-50 px-2 py-1.5 text-[11px] text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200 leading-relaxed space-y-0.5">
             <p>{themeHint}</p>
             {hintLevel === 2 && <p>{t("quiz.hintPiece")}</p>}
             {hintLevel >= 3 && <p>{t("quiz.hintArrow")}</p>}

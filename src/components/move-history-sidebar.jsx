@@ -105,7 +105,7 @@ const MiniEvalGraph = ({ evalHistory, activeMoveIdx, onJumpToMove }) => {
 
   return (
     <div
-      className="relative rounded overflow-hidden bg-black/35 border border-border/70 cursor-pointer"
+      className="relative rounded overflow-hidden bg-zinc-200/80 dark:bg-black/35 border border-border cursor-pointer"
       onClick={handleClick}
     >
       <svg
@@ -122,12 +122,12 @@ const MiniEvalGraph = ({ evalHistory, activeMoveIdx, onJumpToMove }) => {
         </clipPath>
         <polygon
           points={fillPoly}
-          fill="#ffffff28"
+          className="fill-white/85 dark:fill-white/15"
           clipPath="url(#miniWhiteClip)"
         />
         <polygon
           points={fillPoly}
-          fill="#00000055"
+          className="fill-zinc-900/30 dark:fill-black/40"
           clipPath="url(#miniBlackClip)"
         />
         <line
@@ -135,7 +135,7 @@ const MiniEvalGraph = ({ evalHistory, activeMoveIdx, onJumpToMove }) => {
           y1={midY}
           x2={W - PAD}
           y2={midY}
-          stroke="#ffffff28"
+          className="stroke-zinc-500/40 dark:stroke-white/20"
           strokeWidth={0.8}
         />
         <polyline
@@ -685,7 +685,7 @@ const MoveHistorySidebar = ({
                           step: 1,
                         });
                       }}
-                      className="w-full text-left rounded bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/25 px-1.5 py-0.5 text-[10px] text-emerald-300 font-medium truncate transition-colors"
+                      className="w-full text-left rounded bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-800 dark:bg-emerald-500/10 dark:hover:bg-emerald-500/20 dark:border-emerald-500/25 dark:text-emerald-300 px-1.5 py-0.5 text-[10px] font-medium truncate transition-colors"
                       title={
                         reviewedEntry.bestLine?.length
                           ? reviewedEntry.bestLine.join(" ")
@@ -715,7 +715,7 @@ const MoveHistorySidebar = ({
                     <span className="text-foreground/90">
                       ♔ ~{gameReport.white?.estimatedElo ?? "—"}
                     </span>
-                    <span className="text-cyan-400/80 font-sans font-semibold text-[9px] uppercase tracking-wider">
+                    <span className="text-cyan-700 dark:text-cyan-400/80 font-sans font-semibold text-[9px] uppercase tracking-wider">
                       ELO
                     </span>
                     <span className="text-muted-foreground">
@@ -752,7 +752,7 @@ const MoveHistorySidebar = ({
                     <button
                       type="button"
                       onClick={onAnalyzeGame}
-                      className="flex-1 flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-md bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/30 text-cyan-300 text-[11px] font-semibold transition-colors min-w-0"
+                      className="flex-1 flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-md bg-cyan-50 hover:bg-cyan-100 border border-cyan-400/70 text-cyan-800 dark:bg-cyan-500/15 dark:hover:bg-cyan-500/25 dark:border-cyan-500/30 dark:text-cyan-300 text-[11px] font-semibold transition-colors min-w-0"
                       title={t("sidebar.analyzeGameTitle")}
                     >
                       <BarChart2 className="h-3.5 w-3.5 shrink-0" />
@@ -779,7 +779,7 @@ const MoveHistorySidebar = ({
                     type="button"
                     onClick={onResign}
                     title={t("sidebar.resignTitle")}
-                    className="inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-md border border-red-500/35 bg-red-500/10 hover:bg-red-500/20 text-red-400 text-[11px] font-semibold transition-colors shrink-0"
+                    className="inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-md border border-red-400/60 bg-red-50 hover:bg-red-100 text-red-700 dark:border-red-500/35 dark:bg-red-500/10 dark:hover:bg-red-500/20 dark:text-red-400 text-[11px] font-semibold transition-colors shrink-0"
                   >
                     <Flag className="h-3 w-3 shrink-0" />
                     <span>{t("sidebar.resign")}</span>
@@ -817,7 +817,7 @@ const MoveHistorySidebar = ({
               <p
                 className={`text-lg font-mono font-bold tabular-nums leading-none ${
                   clockFlagged === "b"
-                    ? "text-red-400"
+                    ? "text-red-600 dark:text-red-400"
                     : currentTurn === "b" && !clockFlagged
                       ? "text-primary"
                       : "text-foreground"
@@ -844,7 +844,7 @@ const MoveHistorySidebar = ({
               <p
                 className={`text-lg font-mono font-bold tabular-nums leading-none ${
                   clockFlagged === "w"
-                    ? "text-red-400"
+                    ? "text-red-600 dark:text-red-400"
                     : currentTurn === "w" && !clockFlagged
                       ? "text-primary"
                       : "text-foreground"

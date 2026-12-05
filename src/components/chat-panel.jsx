@@ -71,39 +71,39 @@ import {
 // ── Quality colour map ────────────────────────────────────────────────────
 const QUALITY_STYLES = {
   Brilliant: {
-    border: "border-cyan-500/60",
-    bg: "bg-cyan-950/50",
-    badge: "bg-cyan-500/20 text-cyan-300 border-cyan-500/40",
+    border: "border-cyan-400/70 dark:border-cyan-500/60",
+    bg: "bg-cyan-50/90 dark:bg-cyan-950/50",
+    badge: "bg-cyan-100 text-cyan-800 border-cyan-300 dark:bg-cyan-500/20 dark:text-cyan-300 dark:border-cyan-500/40",
   },
   Best: {
-    border: "border-lime-500/60",
-    bg: "bg-lime-950/40",
-    badge: "bg-lime-500/20 text-lime-300 border-lime-500/40",
+    border: "border-lime-500/60 dark:border-lime-500/60",
+    bg: "bg-lime-50/90 dark:bg-lime-950/40",
+    badge: "bg-lime-100 text-lime-800 border-lime-400 dark:bg-lime-500/20 dark:text-lime-300 dark:border-lime-500/40",
   },
   Excellent: {
-    border: "border-emerald-500/60",
-    bg: "bg-emerald-950/40",
-    badge: "bg-emerald-500/20 text-emerald-300 border-emerald-500/40",
+    border: "border-emerald-400/70 dark:border-emerald-500/60",
+    bg: "bg-emerald-50/90 dark:bg-emerald-950/40",
+    badge: "bg-emerald-100 text-emerald-800 border-emerald-300 dark:bg-emerald-500/20 dark:text-emerald-300 dark:border-emerald-500/40",
   },
   Good: {
-    border: "border-green-600/50",
-    bg: "bg-green-950/30",
-    badge: "bg-green-500/20 text-green-300 border-green-500/40",
+    border: "border-green-400/70 dark:border-green-600/50",
+    bg: "bg-green-50/80 dark:bg-green-950/30",
+    badge: "bg-green-100 text-green-800 border-green-300 dark:bg-green-500/20 dark:text-green-300 dark:border-green-500/40",
   },
   Inaccuracy: {
-    border: "border-yellow-500/50",
-    bg: "bg-yellow-950/30",
-    badge: "bg-yellow-500/20 text-yellow-300 border-yellow-500/40",
+    border: "border-amber-400/70 dark:border-yellow-500/50",
+    bg: "bg-amber-50/90 dark:bg-yellow-950/30",
+    badge: "bg-amber-100 text-amber-800 border-amber-300 dark:bg-yellow-500/20 dark:text-yellow-300 dark:border-yellow-500/40",
   },
   Mistake: {
-    border: "border-orange-500/60",
-    bg: "bg-orange-950/40",
-    badge: "bg-orange-500/20 text-orange-300 border-orange-500/40",
+    border: "border-orange-400/70 dark:border-orange-500/60",
+    bg: "bg-orange-50/90 dark:bg-orange-950/40",
+    badge: "bg-orange-100 text-orange-800 border-orange-300 dark:bg-orange-500/20 dark:text-orange-300 dark:border-orange-500/40",
   },
   Blunder: {
-    border: "border-red-500/70",
-    bg: "bg-red-950/50",
-    badge: "bg-red-500/20 text-red-300 border-red-500/40",
+    border: "border-red-400/80 dark:border-red-500/70",
+    bg: "bg-red-50/90 dark:bg-red-950/50",
+    badge: "bg-red-100 text-red-800 border-red-300 dark:bg-red-500/20 dark:text-red-300 dark:border-red-500/40",
   },
 };
 
@@ -171,7 +171,7 @@ const AI_MARKDOWN_COMPONENTS = {
   ),
   a: ({ children, ...properties }) => (
     <a
-      className="text-cyan-300 underline underline-offset-2"
+      className="text-cyan-700 hover:text-cyan-900 dark:text-cyan-300 dark:hover:text-cyan-200 underline underline-offset-2"
       rel="noreferrer"
       target="_blank"
       {...properties}
@@ -233,8 +233,10 @@ const MoveLinkButton = ({
       aria-pressed={isActive}
       aria-label={label}
       title={label}
-      className={`inline rounded px-0.5 -mx-0.5 font-mono font-semibold text-cyan-300 underline decoration-dotted decoration-cyan-400/70 underline-offset-2 cursor-pointer transition-colors hover:bg-cyan-500/15 hover:text-cyan-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70 ${
-        isActive ? "bg-cyan-500/25 text-cyan-100 ring-1 ring-cyan-400" : ""
+      className={`inline rounded px-0.5 -mx-0.5 font-mono font-semibold text-cyan-700 underline decoration-dotted decoration-cyan-600/70 underline-offset-2 cursor-pointer transition-colors hover:bg-cyan-500/15 hover:text-cyan-900 dark:text-cyan-300 dark:decoration-cyan-400/70 dark:hover:text-cyan-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500/70 ${
+        isActive
+          ? "bg-cyan-200/80 text-cyan-950 ring-1 ring-cyan-600 dark:bg-cyan-500/25 dark:text-cyan-100 dark:ring-cyan-400"
+          : ""
       }`}
     >
       {children}
@@ -280,8 +282,10 @@ const SquareLinkButton = ({ target, context, children }) => {
       aria-pressed={isActive}
       aria-label={label}
       title={label}
-      className={`inline rounded px-0.5 -mx-0.5 text-cyan-200 underline decoration-dotted decoration-cyan-400/60 underline-offset-2 cursor-pointer transition-colors hover:bg-cyan-500/15 hover:text-cyan-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70 ${
-        isActive ? "bg-cyan-500/20 ring-1 ring-cyan-400" : ""
+      className={`inline rounded px-0.5 -mx-0.5 text-cyan-700 underline decoration-dotted decoration-cyan-600/60 underline-offset-2 cursor-pointer transition-colors hover:bg-cyan-500/15 hover:text-cyan-950 dark:text-cyan-200 dark:decoration-cyan-400/60 dark:hover:text-cyan-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500/70 ${
+        isActive
+          ? "bg-cyan-200/80 ring-1 ring-cyan-600 dark:bg-cyan-500/20 dark:ring-cyan-400"
+          : ""
       }`}
     >
       {children}
@@ -328,10 +332,10 @@ const AiLineButton = ({ line, cardKey, context, children }) => {
           ? undefined
           : "Часть хода невозможна — показаны только легальные ходы"
       }
-      className={`inline-flex items-center rounded-md border px-1.5 py-0.5 mx-0.5 font-mono text-[12px] font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70 ${
+      className={`inline-flex items-center rounded-md border px-1.5 py-0.5 mx-0.5 font-mono text-[12px] font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500/70 ${
         isActive
-          ? "border-cyan-400 bg-cyan-500/25 text-cyan-100"
-          : "border-cyan-500/40 bg-cyan-500/10 text-cyan-300 hover:bg-cyan-500/20"
+          ? "border-cyan-600 bg-cyan-200/80 text-cyan-950 dark:border-cyan-400 dark:bg-cyan-500/25 dark:text-cyan-100"
+          : "border-cyan-400/70 bg-cyan-50 text-cyan-800 hover:bg-cyan-100 dark:border-cyan-500/40 dark:bg-cyan-500/10 dark:text-cyan-300 dark:hover:bg-cyan-500/20"
       }`}
     >
       {children}
@@ -455,31 +459,31 @@ const AutoAnalysisPanel = ({
 
   return (
     <div
-      className="rounded-md border border-cyan-500/50 bg-cyan-950/30 px-2.5 py-2 text-[11px]"
+      className="rounded-md border border-cyan-400/70 bg-cyan-50/90 dark:border-cyan-500/50 dark:bg-cyan-950/30 px-2.5 py-2 text-[11px]"
       aria-live="polite"
     >
       <div className="flex items-center justify-between gap-2">
-        <span className="flex items-center gap-1.5 font-semibold text-cyan-200">
+        <span className="flex items-center gap-1.5 font-semibold text-cyan-900 dark:text-cyan-200">
           <span className="relative flex h-2 w-2" aria-hidden="true">
             {status !== "gameover" && (
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-cyan-400 opacity-60" />
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-cyan-500 dark:bg-cyan-400 opacity-60" />
             )}
-            <span className="relative inline-flex h-2 w-2 rounded-full bg-cyan-400" />
+            <span className="relative inline-flex h-2 w-2 rounded-full bg-cyan-600 dark:bg-cyan-400" />
           </span>
           {t("analysis.panelTitle")}
-          <span className="font-normal text-cyan-400/80">
+          <span className="font-normal text-cyan-700 dark:text-cyan-400/80">
             · {t("analysis.depth", { depth: AUTO_ANALYSIS_DEPTH })}
           </span>
         </span>
         {status === "ready" && result ? (
-          <span className="font-mono font-semibold tabular-nums text-cyan-100">
+          <span className="font-mono font-semibold tabular-nums text-cyan-950 dark:text-cyan-100">
             {formatShortEval(result, fen)}
           </span>
         ) : status === "running" ? (
-          <Loader2 className="h-3 w-3 animate-spin text-cyan-400" />
+          <Loader2 className="h-3 w-3 animate-spin text-cyan-700 dark:text-cyan-400" />
         ) : null}
       </div>
-      <div className="mt-1 min-h-[3.75rem] font-mono leading-5 whitespace-pre-wrap text-cyan-50">
+      <div className="mt-1 min-h-[3.75rem] font-mono leading-5 whitespace-pre-wrap text-slate-900 dark:text-cyan-50">
         {status === "ready" && content ? (
           onPreviewVariation ? (
             <EngineText
@@ -565,29 +569,29 @@ export const AiMarkdown = ({
 
 const SEVERITY_STYLES = {
   critical: {
-    border: "border-red-500/70",
-    bg: "bg-red-950/50",
-    icon: "text-red-400",
+    border: "border-red-400/80 dark:border-red-500/70",
+    bg: "bg-red-50/90 dark:bg-red-950/50",
+    icon: "text-red-600 dark:text-red-400",
   },
   high: {
-    border: "border-orange-500/60",
-    bg: "bg-orange-950/40",
-    icon: "text-orange-400",
+    border: "border-orange-400/80 dark:border-orange-500/60",
+    bg: "bg-orange-50/90 dark:bg-orange-950/40",
+    icon: "text-orange-600 dark:text-orange-400",
   },
   medium: {
-    border: "border-yellow-500/50",
-    bg: "bg-yellow-950/30",
-    icon: "text-yellow-400",
+    border: "border-amber-400/80 dark:border-yellow-500/50",
+    bg: "bg-amber-50/90 dark:bg-yellow-950/30",
+    icon: "text-amber-600 dark:text-yellow-400",
   },
   low: {
-    border: "border-blue-500/40",
-    bg: "bg-blue-950/30",
-    icon: "text-blue-400",
+    border: "border-blue-400/70 dark:border-blue-500/40",
+    bg: "bg-blue-50/90 dark:bg-blue-950/30",
+    icon: "text-blue-600 dark:text-blue-400",
   },
   info: {
-    border: "border-teal-500/50",
-    bg: "bg-teal-950/30",
-    icon: "text-teal-400",
+    border: "border-teal-400/70 dark:border-teal-500/50",
+    bg: "bg-teal-50/90 dark:bg-teal-950/30",
+    icon: "text-teal-600 dark:text-teal-400",
   },
 };
 
@@ -605,10 +609,10 @@ const formatCompactTokens = (value) => {
  */
 const evalColor = (wScore) => {
   if (wScore === null) return "text-muted-foreground";
-  if (wScore > 1.5) return "text-emerald-400";
-  if (wScore > 0.3) return "text-green-400";
-  if (wScore < -1.5) return "text-red-400";
-  if (wScore < -0.3) return "text-orange-400";
+  if (wScore > 1.5) return "text-emerald-700 dark:text-emerald-400";
+  if (wScore > 0.3) return "text-green-700 dark:text-green-400";
+  if (wScore < -1.5) return "text-red-600 dark:text-red-400";
+  if (wScore < -0.3) return "text-orange-700 dark:text-orange-400";
   return "text-muted-foreground";
 };
 /**
@@ -639,22 +643,22 @@ const MoveChip = ({
   const isCastle = move.startsWith("O-O");
   const isPromotion = move.includes("=");
 
-  let cls = "bg-white/[0.06] text-foreground/80 border-white/10";
-  if (isMate) cls = "bg-red-500/20 text-red-300 border-red-500/30";
+  let cls = "bg-muted/80 text-foreground border-border dark:bg-white/[0.06] dark:text-foreground/80 dark:border-white/10";
+  if (isMate) cls = "bg-red-100 text-red-800 border-red-300 dark:bg-red-500/20 dark:text-red-300 dark:border-red-500/30";
   else if (isCheck) {
-    cls = "bg-yellow-500/15 text-yellow-300 border-yellow-500/25";
+    cls = "bg-amber-100 text-amber-800 border-amber-300 dark:bg-yellow-500/15 dark:text-yellow-300 dark:border-yellow-500/25";
   } else if (isCapture) {
-    cls = "bg-orange-500/15 text-orange-300 border-orange-500/25";
-  } else if (isCastle) cls = "bg-blue-500/15 text-blue-300 border-blue-500/25";
+    cls = "bg-orange-100 text-orange-800 border-orange-300 dark:bg-orange-500/15 dark:text-orange-300 dark:border-orange-500/25";
+  } else if (isCastle) cls = "bg-blue-100 text-blue-800 border-blue-300 dark:bg-blue-500/15 dark:text-blue-300 dark:border-blue-500/25";
   else if (isPromotion) {
-    cls = "bg-purple-500/15 text-purple-300 border-purple-500/25";
+    cls = "bg-purple-100 text-purple-800 border-purple-300 dark:bg-purple-500/15 dark:text-purple-300 dark:border-purple-500/25";
   }
 
   const content = (
     <>
       {/* Real move number, lichess style: "11." for White, "11..." for Black */}
       {prefix && (
-        <span className="text-[9px] text-muted-foreground/60 mr-0.5">
+        <span className="text-[9px] text-muted-foreground mr-0.5">
           {prefix.trim()}
         </span>
       )}
@@ -673,8 +677,10 @@ const MoveChip = ({
       aria-pressed={isActive}
       aria-label={ariaLabel}
       title={ariaLabel}
-      className={`${base} cursor-pointer transition-all hover:brightness-125 hover:border-white/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70 ${
-        isActive ? "ring-2 ring-cyan-400 border-cyan-300/80 brightness-125" : ""
+      className={`${base} cursor-pointer transition-all hover:bg-accent dark:hover:brightness-125 hover:border-foreground/30 dark:hover:border-white/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500/70 ${
+        isActive
+          ? "ring-2 ring-cyan-600 dark:ring-cyan-400 border-cyan-500 dark:border-cyan-300/80 dark:brightness-125"
+          : ""
       }`}
     >
       {content}
@@ -815,8 +821,8 @@ const MyMoveCard = ({
 
       {/* Opponent punishment line */}
       {hasPunishment && (
-        <div className="pt-1.5 border-t border-white/10 space-y-1">
-          <span className="text-[11px] font-semibold text-red-300">
+        <div className="pt-1.5 border-t border-border dark:border-white/10 space-y-1">
+          <span className="text-[11px] font-semibold text-red-700 dark:text-red-300">
             {t("card.punishment")}
           </span>
           <MoveLine
@@ -831,10 +837,10 @@ const MyMoveCard = ({
 
       {/* Alternative suggestion */}
       {hasSuggestion && (
-        <div className="mt-1 pt-2 border-t border-white/10 space-y-1.5">
+        <div className="mt-1 pt-2 border-t border-border dark:border-white/10 space-y-1.5">
           <div className="flex items-center gap-1.5">
-            <Sparkles className="h-3 w-3 text-cyan-400 shrink-0" />
-            <span className="text-[11px] font-semibold text-cyan-300">
+            <Sparkles className="h-3 w-3 text-cyan-700 dark:text-cyan-400 shrink-0" />
+            <span className="text-[11px] font-semibold text-cyan-800 dark:text-cyan-300">
               {t("card.betterWas")}
             </span>
             <MoveChip
@@ -869,17 +875,17 @@ const MyMoveCard = ({
 
       {/* Ask AI to explain move & speak */}
       {onExplainMove && (
-        <div className="pt-1.5 border-t border-white/10">
+        <div className="pt-1.5 border-t border-border dark:border-white/10">
           <button
             type="button"
             onClick={() => onExplainMove(card)}
-            className="flex items-center gap-2 w-full px-2.5 py-1.5 rounded-lg bg-linear-to-r from-amber-500/15 to-cyan-500/15 border border-amber-500/30 hover:border-amber-400/60 hover:from-amber-500/25 hover:to-cyan-500/25 transition-all text-left group"
+            className="flex items-center gap-2 w-full px-2.5 py-1.5 rounded-lg bg-linear-to-r from-amber-100/90 to-cyan-100/80 border border-amber-400/70 hover:border-amber-500 hover:from-amber-200/80 hover:to-cyan-200/70 dark:from-amber-500/15 dark:to-cyan-500/15 dark:border-amber-500/30 dark:hover:border-amber-400/60 dark:hover:from-amber-500/25 dark:hover:to-cyan-500/25 transition-all text-left group"
           >
-            <BrainCircuit className="h-3.5 w-3.5 text-amber-300 shrink-0" />
-            <span className="text-[11px] font-semibold text-amber-200 group-hover:text-amber-100">
+            <BrainCircuit className="h-3.5 w-3.5 text-amber-700 dark:text-amber-300 shrink-0" />
+            <span className="text-[11px] font-semibold text-amber-950 group-hover:text-amber-950 dark:text-amber-200 dark:group-hover:text-amber-100">
               {isErrorMove ? t("card.explainError") : t("card.explainMove")}
             </span>
-            <Volume2 className="h-3 w-3 text-cyan-300 ml-auto shrink-0" />
+            <Volume2 className="h-3 w-3 text-cyan-700 dark:text-cyan-300 ml-auto shrink-0" />
           </button>
         </div>
       )}
@@ -904,11 +910,11 @@ const BestMoveCard = ({
   const eColor = evalColor(card.wScore);
 
   return (
-    <div className="rounded-xl border border-cyan-600/50 bg-cyan-950/40 p-3 text-sm space-y-2.5 w-full">
+    <div className="rounded-xl border border-cyan-400/70 bg-cyan-50/90 dark:border-cyan-600/50 dark:bg-cyan-950/40 p-3 text-sm space-y-2.5 w-full">
       {/* Header */}
       <div className="flex items-center gap-2">
-        <Lightbulb className="h-3.5 w-3.5 text-cyan-400 shrink-0" />
-        <span className="text-xs font-semibold text-cyan-300">
+        <Lightbulb className="h-3.5 w-3.5 text-cyan-700 dark:text-cyan-400 shrink-0" />
+        <span className="text-xs font-semibold text-cyan-900 dark:text-cyan-300">
           {t("card.bestMoveTitle")}
         </span>
       </div>
@@ -925,7 +931,7 @@ const BestMoveCard = ({
             {card.moveSan}
           </span>
           {card.tacticalTag && (
-            <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-white/[0.07] text-muted-foreground border border-white/10">
+            <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-muted/80 text-muted-foreground border border-border dark:bg-white/[0.07] dark:border-white/10">
               {card.tacticalTag}
             </span>
           )}
@@ -942,7 +948,7 @@ const BestMoveCard = ({
 
       {/* Continuation line */}
       {card.line.length > 1 && (
-        <div className="space-y-1 pt-1 border-t border-white/10">
+        <div className="space-y-1 pt-1 border-t border-border dark:border-white/10">
           <p className="text-[10px] text-muted-foreground uppercase tracking-wide">
             {t("card.bestContinuation")}
           </p>
@@ -996,12 +1002,12 @@ const HintCard = ({ card }) => {
   const eColor = evalColor(card.wScore);
 
   return (
-    <div className="rounded-xl border border-violet-600/50 bg-violet-950/40 p-3 text-sm space-y-2.5 w-full">
+    <div className="rounded-xl border border-violet-400/70 bg-violet-50/90 dark:border-violet-600/50 dark:bg-violet-950/40 p-3 text-sm space-y-2.5 w-full">
       {/* Header */}
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <Crosshair className="h-3.5 w-3.5 text-violet-400 shrink-0" />
-          <span className="text-xs font-semibold text-violet-300">
+          <Crosshair className="h-3.5 w-3.5 text-violet-700 dark:text-violet-400 shrink-0" />
+          <span className="text-xs font-semibold text-violet-900 dark:text-violet-300">
             {t("card.hintTitle")}
           </span>
         </div>
@@ -1018,20 +1024,20 @@ const HintCard = ({ card }) => {
       </div>
 
       {/* General motivating message */}
-      <p className="text-xs text-foreground/85 leading-relaxed">
+      <p className="text-xs text-foreground/90 leading-relaxed">
         {card.generalMsg}
       </p>
 
       {/* Piece-specific hint */}
       {card.pieceName && (
-        <div className="flex items-start gap-2 pt-1 border-t border-white/10">
+        <div className="flex items-start gap-2 pt-1 border-t border-border dark:border-white/10">
           <span className="text-base leading-none mt-0.5">
             {PIECE_ICONS[card.pieceType] || "♟"}
           </span>
           <div className="space-y-0.5">
-            <p className="text-[11px] font-medium text-foreground/80">
+            <p className="text-[11px] font-medium text-foreground/85">
               {t("card.thinkAboutPiece")}{" "}
-              <span className="text-violet-300">{card.pieceName}</span>
+              <span className="text-violet-800 dark:text-violet-300 font-semibold">{card.pieceName}</span>
               {card.fromSquare
                 ? ` ${t("card.onSquare", { sq: card.fromSquare })}`
                 : ""}
@@ -1058,7 +1064,7 @@ const HintCard = ({ card }) => {
 const SQUARE_IN_TEXT = /(?<![\p{L}\p{N}])([a-h][1-8])(?![\p{L}\p{N}])/gu;
 const escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const BOARD_LINK_CLASS =
-  "inline rounded px-0.5 -mx-0.5 font-semibold text-cyan-300 underline decoration-dotted decoration-cyan-400/70 underline-offset-2 cursor-pointer transition-colors hover:bg-cyan-500/15 hover:text-cyan-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70";
+  "inline rounded px-0.5 -mx-0.5 font-semibold text-cyan-700 underline decoration-dotted decoration-cyan-600/70 underline-offset-2 cursor-pointer transition-colors hover:bg-cyan-500/15 hover:text-cyan-950 dark:text-cyan-300 dark:decoration-cyan-400/70 dark:hover:text-cyan-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500/70";
 
 // A piece word matches its inflected forms too: "король" → "королём",
 // "ладья" → "ладьёй", "пешка" → "пешку", "queen" → "queens".
@@ -2020,7 +2026,7 @@ const MessageBubble = ({
           ${isEngine ? "bg-cyan-500/15" : "bg-primary/10"}`}
         >
           {isEngine ? (
-            <Cpu className="h-3.5 w-3.5 text-cyan-400" />
+            <Cpu className="h-3.5 w-3.5 text-cyan-700 dark:text-cyan-400" />
           ) : (
             <Bot className="h-3.5 w-3.5 text-primary" />
           )}
@@ -2030,16 +2036,16 @@ const MessageBubble = ({
         className={`max-w-[85%] rounded-lg px-3 py-2 text-sm leading-relaxed whitespace-pre-line ${
           isUser
             ? msg.type === "engine-query"
-              ? "bg-cyan-500/20 text-cyan-100 border border-cyan-500/30"
+              ? "bg-cyan-100 text-cyan-950 border border-cyan-400/60 dark:bg-cyan-500/20 dark:text-cyan-100 dark:border-cyan-500/30"
               : "bg-primary text-primary-foreground"
             : isEngine
-              ? "bg-cyan-950/60 text-cyan-50 border border-cyan-800/40 font-mono text-xs"
+              ? "bg-cyan-50 text-cyan-950 border border-cyan-300 dark:bg-cyan-950/60 dark:text-cyan-50 dark:border-cyan-800/40 font-mono text-xs"
               : "bg-secondary text-secondary-foreground"
         }`}
       >
         {isMarkdownAssistantMessage ? (
           <div className="space-y-1.5">
-            <div className="prose prose-invert max-w-none prose-p:my-0 prose-headings:my-0 prose-li:my-0 text-sm">
+            <div className="prose dark:prose-invert max-w-none prose-p:my-0 prose-headings:my-0 prose-li:my-0 text-sm">
               <AiMarkdown
                 content={msg.content}
                 fens={boardFens}
@@ -2061,14 +2067,14 @@ const MessageBubble = ({
                     step: 0,
                   })
                 }
-                className="inline-flex items-center gap-1 text-[11px] font-semibold text-cyan-300 hover:text-cyan-200 transition-colors"
+                className="inline-flex items-center gap-1 text-[11px] font-semibold text-cyan-700 hover:text-cyan-900 dark:text-cyan-300 dark:hover:text-cyan-200 transition-colors"
               >
                 <Eye className="h-3 w-3" />
                 {t("preview.showPosition")}
               </button>
             )}
             {onSpeak && (
-              <div className="flex justify-end pt-1 border-t border-white/10">
+              <div className="flex justify-end pt-1 border-t border-border dark:border-white/10">
                 <button
                   type="button"
                   onClick={() =>
@@ -2465,20 +2471,20 @@ const ChatPanel = ({
               )}
               className={`relative flex flex-col h-auto py-2 gap-1 transition-colors ${
                 isAutoAnalysisOn
-                  ? "border-cyan-400 bg-cyan-500/20 ring-1 ring-cyan-400/60 hover:bg-cyan-500/25"
-                  : "border-cyan-800/40 hover:bg-cyan-950/40 hover:border-cyan-600/60"
+                  ? "border-cyan-600 bg-cyan-100 text-cyan-950 ring-1 ring-cyan-500/50 hover:bg-cyan-200/80 dark:border-cyan-400 dark:bg-cyan-500/20 dark:text-cyan-100 dark:ring-cyan-400/60 dark:hover:bg-cyan-500/25"
+                  : "border-cyan-600/35 bg-cyan-50/70 text-cyan-900 hover:bg-cyan-100 hover:text-cyan-950 hover:border-cyan-600/55 dark:border-cyan-800/40 dark:bg-transparent dark:text-cyan-300 dark:hover:bg-cyan-950/40 dark:hover:border-cyan-600/60"
               }`}
             >
               {isAutoAnalysisOn && (
-                <span className="absolute right-1.5 top-1.5 rounded-sm bg-cyan-400 px-1 text-[9px] font-bold uppercase leading-3 text-cyan-950">
+                <span className="absolute right-1.5 top-1.5 rounded-sm bg-cyan-700 text-white dark:bg-cyan-400 dark:text-cyan-950 px-1 text-[9px] font-bold uppercase leading-3">
                   {t("analysis.onBadge")}
                 </span>
               )}
               <Search
-                className={`h-4 w-4 ${isAutoAnalysisOn ? "text-cyan-200" : "text-cyan-400"}`}
+                className={`h-4 w-4 ${isAutoAnalysisOn ? "text-cyan-800 dark:text-cyan-200" : "text-cyan-700 dark:text-cyan-400"}`}
               />
               <span
-                className={`text-[11px] ${isAutoAnalysisOn ? "font-semibold text-cyan-100" : "text-cyan-300"}`}
+                className={`text-[11px] ${isAutoAnalysisOn ? "font-semibold text-cyan-950 dark:text-cyan-100" : "text-cyan-800 dark:text-cyan-300"}`}
               >
                 {t("chat.analyze")}
               </span>
@@ -2488,10 +2494,10 @@ const ChatPanel = ({
               size="sm"
               onClick={onEngineBestMove}
               disabled={isLoading}
-              className="flex flex-col h-auto py-2 gap-1 border-cyan-800/40 hover:bg-cyan-950/40 hover:border-cyan-600/60"
+              className="flex flex-col h-auto py-2 gap-1 border-cyan-600/35 bg-cyan-50/70 text-cyan-900 hover:bg-cyan-100 hover:text-cyan-950 hover:border-cyan-600/55 dark:border-cyan-800/40 dark:bg-transparent dark:text-cyan-300 dark:hover:bg-cyan-950/40 dark:hover:border-cyan-600/60"
             >
-              <Lightbulb className="h-4 w-4 text-cyan-400" />
-              <span className="text-[11px] text-cyan-300">
+              <Lightbulb className="h-4 w-4 text-cyan-700 dark:text-cyan-400" />
+              <span className="text-[11px] text-cyan-800 dark:text-cyan-300">
                 {t("chat.bestMove")}
               </span>
             </Button>
@@ -2500,10 +2506,10 @@ const ChatPanel = ({
               size="sm"
               onClick={onEngineHint}
               disabled={isLoading}
-              className="flex flex-col h-auto py-2 gap-1 border-cyan-800/40 hover:bg-cyan-950/40 hover:border-cyan-600/60"
+              className="flex flex-col h-auto py-2 gap-1 border-cyan-600/35 bg-cyan-50/70 text-cyan-900 hover:bg-cyan-100 hover:text-cyan-950 hover:border-cyan-600/55 dark:border-cyan-800/40 dark:bg-transparent dark:text-cyan-300 dark:hover:bg-cyan-950/40 dark:hover:border-cyan-600/60"
             >
-              <Crosshair className="h-4 w-4 text-cyan-400" />
-              <span className="text-[11px] text-cyan-300">
+              <Crosshair className="h-4 w-4 text-cyan-700 dark:text-cyan-400" />
+              <span className="text-[11px] text-cyan-800 dark:text-cyan-300">
                 {t("chat.hint")}
               </span>
             </Button>
@@ -2517,16 +2523,16 @@ const ChatPanel = ({
             title={t(
               showEngineArrows ? "chat.engineArrowsOn" : "chat.engineArrowsOff",
             )}
-            className="w-full flex items-center justify-between gap-2 rounded-md border border-cyan-800/40 px-3 py-1.5 text-[11px] text-cyan-300 transition-colors hover:bg-cyan-950/40 hover:border-cyan-600/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70"
+            className="w-full flex items-center justify-between gap-2 rounded-md border border-cyan-600/35 bg-cyan-50/60 px-3 py-1.5 text-[11px] text-cyan-900 transition-colors hover:bg-cyan-100 hover:border-cyan-600/60 dark:border-cyan-800/40 dark:bg-transparent dark:text-cyan-300 dark:hover:bg-cyan-950/40 dark:hover:border-cyan-600/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500/70"
           >
             <span className="flex items-center gap-1.5">
-              <MoveUpRight className="h-3.5 w-3.5 text-cyan-400" />
+              <MoveUpRight className="h-3.5 w-3.5 text-cyan-700 dark:text-cyan-400" />
               {t("chat.engineArrows")}
             </span>
             <span
               aria-hidden="true"
               className={`relative inline-flex h-4 w-7 shrink-0 items-center rounded-full transition-colors ${
-                showEngineArrows ? "bg-cyan-500" : "bg-muted"
+                showEngineArrows ? "bg-cyan-600 dark:bg-cyan-500" : "bg-muted-foreground/30 dark:bg-muted"
               }`}
             >
               <span
@@ -2543,9 +2549,9 @@ const ChatPanel = ({
               size="sm"
               onClick={onThinkLikeGM}
               disabled={isLoading}
-              className="w-full flex items-center justify-center gap-1.5 py-2 border-amber-700/40 bg-amber-950/20 hover:bg-amber-950/40 hover:border-amber-600/60 text-amber-300"
+              className="w-full flex items-center justify-center gap-1.5 py-2 border-amber-500/50 bg-amber-50 hover:bg-amber-100 hover:border-amber-600/60 text-amber-900 hover:text-amber-950 dark:border-amber-700/40 dark:bg-amber-950/20 dark:hover:bg-amber-950/40 dark:hover:border-amber-600/60 dark:text-amber-300"
             >
-              <Crown className="h-3.5 w-3.5 text-amber-400 shrink-0" />
+              <Crown className="h-3.5 w-3.5 text-amber-700 dark:text-amber-400 shrink-0" />
               <span className="text-[11px] font-semibold truncate">
                 {t("chat.thinkLikeGm")}
               </span>
@@ -2556,9 +2562,9 @@ const ChatPanel = ({
                 size="sm"
                 onClick={() => onRequestWalkthrough("")}
                 disabled={isLoading}
-                className="w-full flex items-center justify-center gap-1.5 py-2 border-cyan-600/50 bg-cyan-950/30 hover:bg-cyan-950/50 hover:border-cyan-400/70 text-cyan-200"
+                className="w-full flex items-center justify-center gap-1.5 py-2 border-cyan-600/40 bg-cyan-50 hover:bg-cyan-100 hover:border-cyan-600/70 text-cyan-900 hover:text-cyan-950 dark:border-cyan-600/50 dark:bg-cyan-950/30 dark:hover:bg-cyan-950/50 dark:hover:border-cyan-400/70 dark:text-cyan-200"
               >
-                <Sparkles className="h-3.5 w-3.5 text-cyan-400 shrink-0" />
+                <Sparkles className="h-3.5 w-3.5 text-cyan-700 dark:text-cyan-400 shrink-0" />
                 <span className="text-[11px] font-semibold truncate">
                   {t("walkthrough.button")}
                 </span>
@@ -2577,7 +2583,7 @@ const ChatPanel = ({
                 </span>
               </span>
               {tokenStats?.summaryEnabled && (
-                <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-emerald-300">
+                <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/60 bg-emerald-50 px-2 py-0.5 text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300">
                   <Sparkles className="h-3 w-3" />
                   <span>{t("chat.summaryOn")}</span>
                 </span>
@@ -2597,13 +2603,13 @@ const ChatPanel = ({
                 onRequestWalkthrough(question);
               }}
               disabled={isLoading}
-              className="w-full flex items-center justify-center gap-1.5 py-1.5 border-cyan-600/50 bg-cyan-950/25 hover:bg-cyan-950/45 hover:border-cyan-400/70 text-cyan-200"
+              className="w-full flex items-center justify-center gap-1.5 py-1.5 border-cyan-600/40 bg-cyan-50 hover:bg-cyan-100 hover:border-cyan-600/70 text-cyan-900 hover:text-cyan-950 dark:border-cyan-600/50 dark:bg-cyan-950/25 dark:hover:bg-cyan-950/45 dark:hover:border-cyan-400/70 dark:text-cyan-200"
             >
-              <Sparkles className="h-3.5 w-3.5 text-cyan-400 shrink-0" />
+              <Sparkles className="h-3.5 w-3.5 text-cyan-700 dark:text-cyan-400 shrink-0" />
               <span className="text-[11px] font-semibold">
                 {t("walkthrough.button")}
               </span>
-              <Volume2 className="h-3 w-3 text-cyan-400/80 ml-0.5 shrink-0" />
+              <Volume2 className="h-3 w-3 text-cyan-700/80 dark:text-cyan-400/80 ml-0.5 shrink-0" />
             </Button>
           )}
           <div className="flex gap-2">

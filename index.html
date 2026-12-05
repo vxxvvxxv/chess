@@ -4,13 +4,28 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/vite.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
     <title>AI Chess Coach</title>
-    <!-- Apply dark class immediately to avoid flash of light theme -->
+    <!-- Apply theme class & color-scheme meta immediately to avoid FOUC -->
     <script>
       (function () {
-        var saved = localStorage.getItem("chess-dark-mode");
-        var dark = saved !== null ? saved === "true" : true;
-        if (dark) document.documentElement.classList.add("dark");
+        try {
+          var mode = localStorage.getItem("chess-theme");
+          if (mode !== "light" && mode !== "dark" && mode !== "system") {
+            var legacy = localStorage.getItem("chess-dark-mode");
+            mode = legacy === "false" ? "light" : legacy === "true" ? "dark" : "system";
+          }
+          var meta = document.querySelector('meta[name="color-scheme"]');
+          if (meta) {
+            meta.content = mode === "system" ? "light dark" : mode;
+          }
+          var isDark =
+            mode === "dark" ||
+            (mode === "system" &&
+              window.matchMedia &&
+              window.matchMedia("(prefers-color-scheme: dark)").matches);
+          document.documentElement.classList.toggle("dark", isDark);
+        } catch (e) {}
       })();
     </script>
   </head>

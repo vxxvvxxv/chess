@@ -646,7 +646,7 @@ export default function OpeningDrillMode({ onClose }) {
                     if (!isStale()) setAiLoading(false);
                   }
                 }}
-                className="gap-1.5 border-cyan-500/40 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-200"
+                className="gap-1.5 border-cyan-600/40 bg-cyan-50 hover:bg-cyan-100 text-cyan-900 hover:text-cyan-950 dark:border-cyan-500/40 dark:bg-cyan-500/10 dark:hover:bg-cyan-500/20 dark:text-cyan-200"
               >
                 {aiLoading ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -684,13 +684,13 @@ export default function OpeningDrillMode({ onClose }) {
           </div>
 
           {aiError && (
-            <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-xs text-red-300">
+            <div className="rounded-xl border border-red-300 bg-red-50 p-3 text-xs text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">
               {aiError}
             </div>
           )}
 
           {aiExplanation && (
-            <div className="rounded-xl border border-cyan-500/30 bg-cyan-950/30 p-4 text-sm leading-relaxed prose prose-invert max-w-none prose-p:my-1 prose-li:my-0.5">
+            <div className="rounded-xl border border-cyan-300 bg-cyan-50/90 dark:border-cyan-500/30 dark:bg-cyan-950/30 p-4 text-sm leading-relaxed prose dark:prose-invert max-w-none prose-p:my-1 prose-li:my-0.5">
               <ReactMarkdown skipHtml>
                 {tablesToLists(stripBoardMarkers(aiExplanation))}
               </ReactMarkdown>
@@ -698,8 +698,8 @@ export default function OpeningDrillMode({ onClose }) {
           )}
 
           {tutorialState === "error" && (
-            <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-300 space-y-2">
-              <p className="font-semibold text-red-200">Tutorial error</p>
+            <div className="rounded-xl border border-red-300 bg-red-50 p-4 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300 space-y-2">
+              <p className="font-semibold text-red-900 dark:text-red-200">Tutorial error</p>
               <p>
                 {tutorialError || "This tutorial script could not continue."}
               </p>

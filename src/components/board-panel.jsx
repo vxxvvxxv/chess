@@ -259,7 +259,7 @@ const VariationPreviewBar = ({ preview, maxWidth }) => {
             </span>
             {preview.evalInfo?.bestSan &&
               preview.evalInfo.bestSan !== preview.rawSan && (
-                <span className="text-[11px] text-emerald-300 font-mono">
+                <span className="text-[11px] text-emerald-700 dark:text-emerald-300 font-mono">
                   ({t("preview.betterShort", { move: preview.evalInfo.bestSan })})
                 </span>
               )}
@@ -290,7 +290,7 @@ const VariationPreviewBar = ({ preview, maxWidth }) => {
         {typeof preview.onExtend === "function" && (
           <button
             type="button"
-            className="inline-flex h-7 items-center gap-1 rounded-md border border-cyan-500/40 bg-cyan-500/15 px-2 text-cyan-200 font-semibold hover:bg-cyan-500/25 disabled:opacity-40 disabled:pointer-events-none transition-colors"
+            className="inline-flex h-7 items-center gap-1 rounded-md border border-cyan-600/40 bg-cyan-50 px-2 text-cyan-800 font-semibold hover:bg-cyan-100 dark:border-cyan-500/40 dark:bg-cyan-500/15 dark:text-cyan-200 dark:hover:bg-cyan-500/25 disabled:opacity-40 disabled:pointer-events-none transition-colors"
             onClick={preview.onExtend}
             disabled={preview.isExtending || preview.isGameOver}
             aria-label={t("preview.extendTitle")}
@@ -307,7 +307,7 @@ const VariationPreviewBar = ({ preview, maxWidth }) => {
         {typeof preview.onExplainIdea === "function" && (
           <button
             type="button"
-            className="inline-flex h-7 items-center gap-1 rounded-md border border-amber-500/40 bg-amber-500/15 px-2 text-amber-200 font-semibold hover:bg-amber-500/25 disabled:opacity-40 disabled:pointer-events-none transition-colors"
+            className="inline-flex h-7 items-center gap-1 rounded-md border border-amber-600/40 bg-amber-50 px-2 text-amber-800 font-semibold hover:bg-amber-100 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-200 dark:hover:bg-amber-500/25 disabled:opacity-40 disabled:pointer-events-none transition-colors"
             onClick={preview.onExplainIdea}
             disabled={preview.isExplainLoading}
             aria-label={t("preview.explainIdeaTitle")}
@@ -750,10 +750,10 @@ const BoardPanel = ({
           <div
             className={`flex items-center gap-2 px-3 py-1.5 rounded-md text-sm font-medium ${
               gameStatus.type === "checkmate"
-                ? "bg-yellow-500/15 text-yellow-400"
+                ? "bg-amber-100 text-amber-800 dark:bg-yellow-500/15 dark:text-yellow-400"
                 : gameStatus.type === "check"
-                  ? "bg-red-500/15 text-red-400"
-                  : "bg-blue-500/15 text-blue-400"
+                  ? "bg-red-100 text-red-700 dark:bg-red-500/15 dark:text-red-400"
+                  : "bg-blue-100 text-blue-700 dark:bg-blue-500/15 dark:text-blue-400"
             }`}
           >
             <gameStatus.icon className="h-4 w-4" />

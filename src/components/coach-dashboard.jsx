@@ -78,7 +78,7 @@ const EloTrendChart = ({ history = [], t }) => {
     <div className="rounded-xl border border-border bg-secondary/20 p-3">
       <div className="flex items-center justify-between mb-1.5">
         <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-          <TrendingUp className="w-3.5 h-3.5 text-cyan-400" />
+          <TrendingUp className="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-400" />
           {t("coach.eloTrend")}
         </span>
         <span className="text-[11px] font-mono text-muted-foreground">
@@ -400,8 +400,8 @@ const CoachDashboard = ({
                     <span
                       className={`inline-flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.5 rounded-full ${
                         summary.currentStreak.type === "win"
-                          ? "bg-emerald-500/15 text-emerald-400"
-                          : "bg-red-500/15 text-red-400"
+                          ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-400"
+                          : "bg-red-100 text-red-700 dark:bg-red-500/15 dark:text-red-400"
                       }`}
                     >
                       <Flame className="w-3 h-3" />
@@ -410,7 +410,7 @@ const CoachDashboard = ({
                   )}
                 </div>
                 <div className="flex items-baseline gap-2">
-                  <span className="text-xl font-extrabold tabular-nums text-emerald-400">
+                  <span className="text-xl font-extrabold tabular-nums text-emerald-700 dark:text-emerald-400">
                     {summary.wins}
                   </span>
                   <span className="text-xs text-muted-foreground">/</span>
@@ -418,7 +418,7 @@ const CoachDashboard = ({
                     {summary.draws}
                   </span>
                   <span className="text-xs text-muted-foreground">/</span>
-                  <span className="text-xl font-extrabold tabular-nums text-red-400">
+                  <span className="text-xl font-extrabold tabular-nums text-red-600 dark:text-red-400">
                     {summary.losses}
                   </span>
                   <span className="ml-auto text-xs font-semibold tabular-nums text-foreground">
@@ -443,14 +443,16 @@ const CoachDashboard = ({
                   {t("coach.ratingAndAccuracy")}
                 </span>
                 <div className="flex items-baseline gap-2">
-                  <span className="text-2xl font-extrabold tabular-nums text-cyan-400">
+                  <span className="text-2xl font-extrabold tabular-nums text-cyan-700 dark:text-cyan-400">
                     {summary.latestElo ? `~${summary.latestElo}` : "—"}
                   </span>
                   <span className="text-xs text-muted-foreground">ELO</span>
                   {Number.isFinite(summary.eloDelta) && summary.eloDelta !== 0 && (
                     <span
                       className={`ml-auto text-xs font-bold tabular-nums ${
-                        summary.eloDelta > 0 ? "text-emerald-400" : "text-red-400"
+                        summary.eloDelta > 0
+                          ? "text-emerald-700 dark:text-emerald-400"
+                          : "text-red-600 dark:text-red-400"
                       }`}
                     >
                       {summary.eloDelta > 0
@@ -543,7 +545,7 @@ const CoachDashboard = ({
               {/* Weakness Radar */}
               <div className="rounded-xl border border-border bg-secondary/20 p-3.5 space-y-2.5">
                 <span className="text-[11px] uppercase tracking-wider text-muted-foreground font-semibold flex items-center gap-1.5">
-                  <ShieldAlert className="w-3.5 h-3.5 text-amber-400" />
+                  <ShieldAlert className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
                   {t("coach.weaknesses")}
                 </span>
                 {weaknesses.byTheme.length === 0 ? (
@@ -618,12 +620,12 @@ const CoachDashboard = ({
                 {filteredGames.map((g) => {
                   const resBadge =
                     g.result === "win"
-                      ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30"
+                      ? "bg-emerald-100 text-emerald-800 border-emerald-300 dark:bg-emerald-500/15 dark:text-emerald-400 dark:border-emerald-500/30"
                       : g.result === "loss"
-                        ? "bg-red-500/15 text-red-400 border-red-500/30"
+                        ? "bg-red-100 text-red-700 border-red-300 dark:bg-red-500/15 dark:text-red-400 dark:border-red-500/30"
                         : g.result === "draw"
                           ? "bg-secondary text-muted-foreground border-border"
-                          : "bg-amber-500/10 text-amber-300 border-amber-500/30";
+                          : "bg-amber-100 text-amber-800 border-amber-300 dark:bg-amber-500/10 dark:text-amber-300 dark:border-amber-500/30";
                   const resLabel =
                     g.result === "win"
                       ? t("coach.resultWin")
@@ -665,7 +667,7 @@ const CoachDashboard = ({
                             </span>
                           )}
                           {Number.isFinite(g.estimatedElo) && (
-                            <span className="text-cyan-400 font-semibold">
+                            <span className="text-cyan-700 dark:text-cyan-400 font-semibold">
                               ~{g.estimatedElo} ELO
                             </span>
                           )}
@@ -676,7 +678,7 @@ const CoachDashboard = ({
                           )}
                           {Number.isFinite(g.blundersCount) &&
                             g.blundersCount > 0 && (
-                              <span className="text-red-400">
+                              <span className="text-red-600 dark:text-red-400">
                                 {t("coach.blundersShort", {
                                   n: g.blundersCount,
                                 })}
@@ -752,7 +754,7 @@ const CoachDashboard = ({
             <div className="rounded-xl border border-border bg-secondary/20 p-4 space-y-3">
               <div>
                 <h3 className="text-sm font-bold flex items-center gap-1.5">
-                  <Upload className="w-4 h-4 text-cyan-400" />
+                  <Upload className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />
                   {t("coach.importTitle")}
                 </h3>
                 <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
@@ -777,7 +779,7 @@ const CoachDashboard = ({
                   onClick={() => setImportMode("replace")}
                   className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
                     importMode === "replace"
-                      ? "bg-red-500/15 border-red-500/60 text-red-300"
+                      ? "bg-red-100 border-red-400 text-red-800 dark:bg-red-500/15 dark:border-red-500/60 dark:text-red-300"
                       : "border-border text-muted-foreground hover:text-foreground"
                   }`}
                 >
@@ -808,8 +810,8 @@ const CoachDashboard = ({
               <div
                 className={`rounded-xl border p-3 text-xs flex items-center gap-2 ${
                   backupStatus.type === "ok"
-                    ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
-                    : "border-red-500/40 bg-red-500/10 text-red-300"
+                    ? "border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-500/40 dark:bg-emerald-500/10 dark:text-emerald-300"
+                    : "border-red-300 bg-red-50 text-red-800 dark:border-red-500/40 dark:bg-red-500/10 dark:text-red-300"
                 }`}
               >
                 {backupStatus.type === "ok" ? (
@@ -829,7 +831,7 @@ const CoachDashboard = ({
   if (isEmbedded) return content;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-3 sm:p-5 animate-in fade-in duration-200">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 dark:bg-black/80 backdrop-blur-sm p-3 sm:p-5 animate-in fade-in duration-200">
       {content}
     </div>
   );

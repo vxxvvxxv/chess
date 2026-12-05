@@ -60,7 +60,7 @@ const OpeningExplorerPanel = ({ displayFen, onPlayMove }) => {
           ) : (
             <ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
           )}
-          <BookOpen className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
+          <BookOpen className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
           <span className="truncate">{t("explorer.title")}</span>
           {!isOpen && openingLabel && (
             <span className="ml-1 truncate text-[11px] font-normal text-muted-foreground">
@@ -71,7 +71,7 @@ const OpeningExplorerPanel = ({ displayFen, onPlayMove }) => {
 
         <div className="flex items-center gap-1 shrink-0">
           {isOpen && status === "loading" && (
-            <Loader2 className="h-3 w-3 animate-spin text-emerald-400" />
+            <Loader2 className="h-3 w-3 animate-spin text-emerald-600 dark:text-emerald-400" />
           )}
           {isOpen && (
             <div
@@ -85,7 +85,7 @@ const OpeningExplorerPanel = ({ displayFen, onPlayMove }) => {
                 aria-pressed={source === EXPLORER_SOURCES.MASTERS}
                 className={`rounded px-1.5 py-0.5 font-medium transition-colors ${
                   source === EXPLORER_SOURCES.MASTERS
-                    ? "bg-emerald-500/20 text-emerald-300"
+                    ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300"
                     : "text-muted-foreground hover:text-foreground"
                 }`}
               >
@@ -97,7 +97,7 @@ const OpeningExplorerPanel = ({ displayFen, onPlayMove }) => {
                 aria-pressed={source === EXPLORER_SOURCES.LICHESS}
                 className={`rounded px-1.5 py-0.5 font-medium transition-colors ${
                   source === EXPLORER_SOURCES.LICHESS
-                    ? "bg-emerald-500/20 text-emerald-300"
+                    ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300"
                     : "text-muted-foreground hover:text-foreground"
                 }`}
               >
@@ -119,7 +119,7 @@ const OpeningExplorerPanel = ({ displayFen, onPlayMove }) => {
           {openingLabel && (
             <div className="flex items-center justify-between gap-2 text-[11px]">
               <span
-                className="truncate font-medium text-emerald-300/90"
+                className="truncate font-medium text-emerald-700 dark:text-emerald-300/90"
                 title={openingLabel}
               >
                 {openingLabel}
@@ -135,16 +135,16 @@ const OpeningExplorerPanel = ({ displayFen, onPlayMove }) => {
           )}
 
           {status === "error" && errorCode === "auth_required" && (
-            <div className="space-y-2 rounded-md border border-amber-500/35 bg-amber-950/25 px-2.5 py-2 text-[11px] text-amber-200">
+            <div className="space-y-2 rounded-md border border-amber-300 bg-amber-50 px-2.5 py-2 text-[11px] text-amber-900 dark:border-amber-500/35 dark:bg-amber-950/25 dark:text-amber-200">
               <div className="flex items-start gap-1.5 leading-snug">
-                <KeyRound className="h-3.5 w-3.5 shrink-0 mt-0.5 text-amber-300" />
+                <KeyRound className="h-3.5 w-3.5 shrink-0 mt-0.5 text-amber-600 dark:text-amber-300" />
                 <div>
                   <p>{t("explorer.authRequired")}</p>
                   <a
                     href="https://lichess.org/account/oauth/token"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 mt-1 text-emerald-300 underline underline-offset-2 hover:text-emerald-200"
+                    className="inline-flex items-center gap-1 mt-1 text-emerald-700 dark:text-emerald-300 underline underline-offset-2 hover:text-emerald-900 dark:hover:text-emerald-200 font-medium"
                   >
                     {t("explorer.getTokenLink")}
                     <ExternalLink className="h-2.5 w-2.5" />
@@ -163,7 +163,7 @@ const OpeningExplorerPanel = ({ displayFen, onPlayMove }) => {
                   value={tokenDraft}
                   onChange={(e) => setTokenDraft(e.target.value)}
                   placeholder={t("explorer.tokenPlaceholder")}
-                  className="flex-1 min-w-0 h-7 rounded border border-border bg-background/80 px-2 text-[11px] text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                  className="flex-1 min-w-0 h-7 rounded border border-input bg-background px-2 text-[11px] text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
                 />
                 <button
                   type="submit"
@@ -177,7 +177,7 @@ const OpeningExplorerPanel = ({ displayFen, onPlayMove }) => {
           )}
 
           {status === "error" && errorCode !== "auth_required" && (
-            <div className="flex items-center justify-between gap-2 rounded-md border border-amber-500/30 bg-amber-950/20 px-2.5 py-1.5 text-[11px] text-amber-200">
+            <div className="flex items-center justify-between gap-2 rounded-md border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-[11px] text-amber-900 dark:border-amber-500/30 dark:bg-amber-950/20 dark:text-amber-200">
               <span>
                 {errorCode === "rate_limited"
                   ? t("explorer.rateLimited")
@@ -186,7 +186,7 @@ const OpeningExplorerPanel = ({ displayFen, onPlayMove }) => {
               <button
                 type="button"
                 onClick={retry}
-                className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-semibold bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 transition-colors shrink-0"
+                className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-semibold bg-amber-200/80 hover:bg-amber-300/80 text-amber-950 dark:bg-amber-500/20 dark:hover:bg-amber-500/30 dark:text-amber-200 transition-colors shrink-0"
               >
                 <RefreshCw className="h-3 w-3" />
                 {t("common.retry")}
@@ -216,7 +216,7 @@ const OpeningExplorerPanel = ({ displayFen, onPlayMove }) => {
                   title={t("explorer.playMoveTitle", { move: move.san })}
                   className="w-full grid grid-cols-[54px_52px_1fr] items-center gap-2 rounded px-1.5 py-1 text-left hover:bg-accent/70 transition-colors group"
                 >
-                  <span className="font-mono font-semibold text-foreground group-hover:text-emerald-300 transition-colors">
+                  <span className="font-mono font-semibold text-foreground group-hover:text-emerald-700 dark:group-hover:text-emerald-300 transition-colors">
                     {move.san}
                   </span>
                   <span className="font-mono text-[10px] text-muted-foreground tabular-nums text-right">

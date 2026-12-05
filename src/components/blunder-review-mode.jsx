@@ -607,29 +607,29 @@ const BlunderReviewMode = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-sm p-3 sm:p-5 animate-in fade-in duration-200">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 dark:bg-black/80 backdrop-blur-sm p-3 sm:p-5 animate-in fade-in duration-200">
       <div className="bg-card border border-border rounded-2xl shadow-2xl animate-in fade-in zoom-in-95 duration-200 flex flex-col lg:flex-row w-full max-w-255 max-h-[95vh] overflow-hidden">
         {/* ── Board section ────────────────────────────────────────────────── */}
-        <div className="lg:shrink-0 lg:w-130 flex flex-col items-center justify-center p-3 sm:p-5 bg-black/30">
+        <div className="lg:shrink-0 lg:w-130 flex flex-col items-center justify-center p-3 sm:p-5 bg-muted/60 dark:bg-black/30">
           {/* Board header */}
           <div className="w-full mb-2 flex items-center justify-between gap-2">
             <span className="text-xs text-muted-foreground font-medium truncate">
               {lineMode === "punishment" ? (
-                <span className="text-red-400 font-semibold">
+                <span className="text-red-600 dark:text-red-400 font-semibold">
                   {t("blunder.linePunishment")} ({lineStep}/
                   {Math.max(0, punishmentFrames.length - 1)})
                 </span>
               ) : lineMode === "best" ? (
-                <span className="text-emerald-400 font-semibold">
+                <span className="text-emerald-700 dark:text-emerald-400 font-semibold">
                   {t("blunder.lineBest")} ({lineStep}/
                   {Math.max(0, bestFrames.length - 1)})
                 </span>
               ) : answered ? (
-                <span className="text-green-400 font-semibold">
+                <span className="text-emerald-700 dark:text-green-400 font-semibold">
                   {t("blunder.bestShown")}
                 </span>
               ) : (
-                <span className="text-red-400 font-semibold">
+                <span className="text-red-600 dark:text-red-400 font-semibold">
                   {t("blunder.blunderLabel")} {blunder.qualityEmoji}{" "}
                   {prefixForMove(blunder.moveNum, blunder.side)}
                   {blunder.san}
@@ -689,8 +689,8 @@ const BlunderReviewMode = ({
                     onClick={() => handleSwitchLine("punishment")}
                     className={`px-2.5 py-1 rounded-md text-xs font-medium border transition-colors ${
                       lineMode === "punishment"
-                        ? "bg-red-500/20 border-red-500/60 text-red-300"
-                        : "border-border text-muted-foreground hover:text-red-300"
+                        ? "bg-red-100 border-red-400 text-red-800 dark:bg-red-500/20 dark:border-red-500/60 dark:text-red-300"
+                        : "border-border text-muted-foreground hover:text-red-700 dark:hover:text-red-300"
                     }`}
                   >
                     {t("blunder.tabPunishment")}
@@ -702,8 +702,8 @@ const BlunderReviewMode = ({
                     onClick={() => handleSwitchLine("best")}
                     className={`px-2.5 py-1 rounded-md text-xs font-medium border transition-colors ${
                       lineMode === "best"
-                        ? "bg-emerald-500/20 border-emerald-500/60 text-emerald-300"
-                        : "border-border text-muted-foreground hover:text-emerald-300"
+                        ? "bg-emerald-100 border-emerald-400 text-emerald-800 dark:bg-emerald-500/20 dark:border-emerald-500/60 dark:text-emerald-300"
+                        : "border-border text-muted-foreground hover:text-emerald-700 dark:hover:text-emerald-300"
                     }`}
                   >
                     {t("blunder.tabBestLine")}
@@ -712,7 +712,7 @@ const BlunderReviewMode = ({
               </div>
 
               {lineMode !== "position" && activeLineFrames.length > 1 && (
-                <div className="flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg bg-secondary/40 border border-border text-xs">
+                <div className="flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg bg-secondary/60 border border-border text-xs">
                   <Button
                     type="button"
                     variant="ghost"
@@ -735,8 +735,8 @@ const BlunderReviewMode = ({
                           className={`px-1.5 py-0.5 rounded transition-colors ${
                             isCur
                               ? lineMode === "punishment"
-                                ? "bg-red-500/30 text-red-200 font-bold"
-                                : "bg-emerald-500/30 text-emerald-200 font-bold"
+                                ? "bg-red-100 text-red-900 dark:bg-red-500/30 dark:text-red-200 font-bold"
+                                : "bg-emerald-100 text-emerald-900 dark:bg-emerald-500/30 dark:text-emerald-200 font-bold"
                               : "text-muted-foreground hover:text-foreground"
                           }`}
                         >
@@ -781,7 +781,7 @@ const BlunderReviewMode = ({
                   {t("blunder.errorOf", { cur: index + 1, total: totalErrors })}
                 </p>
                 {themeLabel && (
-                  <span className="text-[10px] px-1.5 py-0.5 rounded-full border border-amber-500/30 bg-amber-500/10 text-amber-300 font-medium">
+                  <span className="text-[10px] px-1.5 py-0.5 rounded-full border border-amber-400/60 bg-amber-50 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300 font-medium">
                     {themeLabel}
                   </span>
                 )}
@@ -798,12 +798,12 @@ const BlunderReviewMode = ({
           </div>
 
           {/* Blunder info card */}
-          <div className="border border-red-500/20 rounded-xl p-3 bg-red-500/5">
-            <p className="text-[10px] uppercase tracking-widest text-red-400/80 font-semibold mb-1">
+          <div className="border border-red-300 dark:border-red-500/20 rounded-xl p-3 bg-red-50/70 dark:bg-red-500/5">
+            <p className="text-[10px] uppercase tracking-widest text-red-700 dark:text-red-400/80 font-semibold mb-1">
               {t("blunder.moveNum", { side: whoPlayed, num: blunder.moveNum })}
             </p>
             <div className="flex items-baseline gap-2 flex-wrap">
-              <span className="text-red-400 font-bold text-lg">
+              <span className="text-red-700 dark:text-red-400 font-bold text-lg">
                 {blunder.qualityEmoji}{" "}
                 {prefixForMove(blunder.moveNum, blunder.side)}
                 {blunder.san}
@@ -833,15 +833,15 @@ const BlunderReviewMode = ({
               </div>
 
               {checkingAlt && (
-                <div className="flex items-center justify-center gap-2 text-xs text-cyan-300 py-1">
+                <div className="flex items-center justify-center gap-2 text-xs text-cyan-700 dark:text-cyan-300 py-1">
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
                   <span>{t("blunder.checkingAlt")}</span>
                 </div>
               )}
 
               {hintLevel === 1 && bestSquares && (
-                <div className="rounded-lg border border-cyan-500/30 bg-cyan-500/10 p-2.5 text-xs text-cyan-200 flex items-center gap-2">
-                  <Lightbulb className="w-4 h-4 shrink-0 text-cyan-400" />
+                <div className="rounded-lg border border-cyan-300 bg-cyan-50 p-2.5 text-xs text-cyan-900 dark:border-cyan-500/30 dark:bg-cyan-500/10 dark:text-cyan-200 flex items-center gap-2">
+                  <Lightbulb className="w-4 h-4 shrink-0 text-cyan-600 dark:text-cyan-400" />
                   <span>
                     {t("blunder.hintSquare", {
                       square: bestSquares.from.toUpperCase(),
@@ -851,8 +851,8 @@ const BlunderReviewMode = ({
               )}
 
               {attemptFeedback && (
-                <div className="rounded-lg border border-orange-500/30 bg-orange-500/10 p-2.5 text-xs text-orange-200 flex items-center gap-2">
-                  <AlertTriangle className="w-4 h-4 shrink-0 text-orange-400" />
+                <div className="rounded-lg border border-orange-300 bg-orange-50 p-2.5 text-xs text-orange-900 dark:border-orange-500/30 dark:bg-orange-500/10 dark:text-orange-200 flex items-center gap-2">
+                  <AlertTriangle className="w-4 h-4 shrink-0 text-orange-600 dark:text-orange-400" />
                   <span>{attemptFeedback.text}</span>
                 </div>
               )}
@@ -864,7 +864,7 @@ const BlunderReviewMode = ({
                   size="sm"
                   disabled={checkingAlt}
                   onClick={handleHint}
-                  className="text-xs gap-1.5 border-cyan-500/40 text-cyan-300 hover:bg-cyan-500/15"
+                  className="text-xs gap-1.5 border-cyan-600/40 bg-cyan-50 text-cyan-800 hover:bg-cyan-100 hover:text-cyan-950 dark:border-cyan-500/40 dark:bg-transparent dark:text-cyan-300 dark:hover:bg-cyan-500/15"
                 >
                   <Lightbulb className="w-3.5 h-3.5" />
                   {hintLevel === 0
@@ -897,7 +897,9 @@ const BlunderReviewMode = ({
                 >
                   <p
                     className={`text-sm font-bold mb-0.5 flex items-center gap-1.5 ${
-                      isCorrect ? "text-green-400" : "text-orange-400"
+                      isCorrect
+                        ? "text-emerald-700 dark:text-green-400"
+                        : "text-orange-700 dark:text-orange-400"
                     }`}
                   >
                     {isAlternative ? (
@@ -917,12 +919,16 @@ const BlunderReviewMode = ({
                   <p className="text-xs text-muted-foreground">
                     {t("blunder.youPlayed")}{" "}
                     <strong
-                      className={isCorrect ? "text-green-300" : "text-orange-300"}
+                      className={
+                        isCorrect
+                          ? "text-emerald-800 dark:text-green-300"
+                          : "text-orange-800 dark:text-orange-300"
+                      }
                     >
                       {playerMoveSan}
                     </strong>
                     {srsFeedback && (
-                      <span className="ml-2 text-[11px] text-cyan-300">
+                      <span className="ml-2 text-[11px] text-cyan-700 dark:text-cyan-300">
                         ·{" "}
                         {t("blunder.srsNext", {
                           days: srsFeedback.intervalDays,
@@ -932,7 +938,7 @@ const BlunderReviewMode = ({
                   </p>
                 </div>
               ) : (
-                <div className="rounded-xl p-3 border border-border bg-secondary/20">
+                <div className="rounded-xl p-3 border border-border bg-secondary/40">
                   <p className="text-xs text-muted-foreground">
                     {t("blunder.answerRevealed")}
                   </p>
@@ -940,12 +946,12 @@ const BlunderReviewMode = ({
               )}
 
               {/* Best move + deterministic 0-token explanation */}
-              <div className="rounded-xl border border-green-500/25 p-3 bg-green-500/5">
-                <p className="text-[10px] uppercase tracking-widest text-green-400/80 font-semibold mb-1">
+              <div className="rounded-xl border border-emerald-300 dark:border-green-500/25 p-3 bg-emerald-50/70 dark:bg-green-500/5">
+                <p className="text-[10px] uppercase tracking-widest text-emerald-700 dark:text-green-400/80 font-semibold mb-1">
                   {t("blunder.bestMove")}
                 </p>
                 <div className="flex items-baseline gap-3 flex-wrap">
-                  <p className="text-xl font-bold text-green-300 tracking-wide">
+                  <p className="text-xl font-bold text-emerald-800 dark:text-green-300 tracking-wide">
                     {prefixForMove(blunder.moveNum, blunder.side)}
                     {blunder.bestSan}
                   </p>
@@ -973,7 +979,7 @@ const BlunderReviewMode = ({
                     size="sm"
                     variant="outline"
                     onClick={() => onPracticeFromPosition(blunder)}
-                    className="w-full text-xs gap-1.5 border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-200"
+                    className="w-full text-xs gap-1.5 border-emerald-500/50 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 hover:text-emerald-950 dark:border-emerald-500/40 dark:bg-emerald-500/10 dark:hover:bg-emerald-500/20 dark:text-emerald-200"
                   >
                     <Swords className="w-3.5 h-3.5" />
                     {t("blunder.playVsStockfish")}
@@ -987,7 +993,7 @@ const BlunderReviewMode = ({
                     variant="outline"
                     disabled={aiLoading}
                     onClick={handleExplainBlunder}
-                    className="flex-1 text-xs gap-1.5 border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 text-amber-200"
+                    className="flex-1 text-xs gap-1.5 border-amber-500/50 bg-amber-50 hover:bg-amber-100 text-amber-900 hover:text-amber-950 dark:border-amber-500/40 dark:bg-amber-500/10 dark:hover:bg-amber-500/20 dark:text-amber-200"
                   >
                     {aiLoading ? (
                       <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -1011,24 +1017,24 @@ const BlunderReviewMode = ({
                       title={t("common.speakStop")}
                     >
                       {loadingId === `blunder-review-${index}` ? (
-                        <Loader2 className="w-3.5 h-3.5 animate-spin text-cyan-400" />
+                        <Loader2 className="w-3.5 h-3.5 animate-spin text-cyan-600 dark:text-cyan-400" />
                       ) : speakingId === `blunder-review-${index}` ? (
-                        <Square className="w-3.5 h-3.5 text-amber-400" />
+                        <Square className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
                       ) : (
-                        <Volume2 className="w-3.5 h-3.5 text-cyan-400" />
+                        <Volume2 className="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-400" />
                       )}
                     </Button>
                   )}
                 </div>
 
                 {aiError && (
-                  <p className="text-xs text-red-400 rounded-lg border border-red-500/30 bg-red-950/30 p-2.5">
+                  <p className="text-xs text-red-700 dark:text-red-400 rounded-lg border border-red-300 bg-red-50 dark:border-red-500/30 dark:bg-red-950/30 p-2.5">
                     {aiError}
                   </p>
                 )}
 
                 {aiExplanation && (
-                  <div className="rounded-xl border border-border bg-secondary/40 p-3 text-xs leading-relaxed prose prose-invert max-w-none prose-p:my-1 prose-li:my-0.5">
+                  <div className="rounded-xl border border-border bg-secondary/40 p-3 text-xs leading-relaxed prose dark:prose-invert max-w-none prose-p:my-1 prose-li:my-0.5">
                     <ReactMarkdown skipHtml>
                       {tablesToLists(stripBoardMarkers(aiExplanation))}
                     </ReactMarkdown>

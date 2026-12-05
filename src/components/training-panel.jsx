@@ -1839,7 +1839,7 @@ const TrainingAIChat = ({
               {message.role === "assistant" &&
               typeof message.content === "string" ? (
                 <div className="space-y-1.5">
-                  <div className="prose prose-invert max-w-none prose-p:my-0 prose-headings:my-0 prose-li:my-0 text-sm">
+                  <div className="prose dark:prose-invert max-w-none prose-p:my-0 prose-headings:my-0 prose-li:my-0 text-sm">
                     {/* Same rendering as the main chat: clickable moves,
                         hidden board markers removed. */}
                     <AiMarkdown
@@ -2028,9 +2028,9 @@ export default function TrainingPanel({
       icon: Trophy,
       label: t("training.modCoachTitle"),
       desc: t("training.modCoachDesc"),
-      color: "text-emerald-400",
-      bg: "bg-emerald-500/10",
-      border: "border-emerald-500/35 hover:border-emerald-400/70",
+      color: "text-emerald-700 dark:text-emerald-400",
+      bg: "bg-emerald-50/90 dark:bg-emerald-500/10",
+      border: "border-emerald-300 hover:border-emerald-500 dark:border-emerald-500/35 dark:hover:border-emerald-400/70",
       count:
         dueBlundersCount > 0
           ? t("coach.dueBadge", { n: dueBlundersCount })
@@ -2041,9 +2041,9 @@ export default function TrainingPanel({
       icon: Puzzle,
       label: t("training.modPuzzleTitle"),
       desc: t("training.modPuzzleDesc"),
-      color: "text-orange-400",
-      bg: "bg-orange-500/10",
-      border: "border-orange-500/30 hover:border-orange-400/60",
+      color: "text-orange-700 dark:text-orange-400",
+      bg: "bg-orange-50/90 dark:bg-orange-500/10",
+      border: "border-orange-300 hover:border-orange-500 dark:border-orange-500/30 dark:hover:border-orange-400/60",
       count: t("training.jsonLibrary"),
     },
     {
@@ -2051,9 +2051,9 @@ export default function TrainingPanel({
       icon: BookOpen,
       label: t("training.modOpeningTitle"),
       desc: t("training.modOpeningDesc"),
-      color: "text-blue-400",
-      bg: "bg-blue-500/10",
-      border: "border-blue-500/30 hover:border-blue-400/60",
+      color: "text-blue-700 dark:text-blue-400",
+      bg: "bg-blue-50/90 dark:bg-blue-500/10",
+      border: "border-blue-300 hover:border-blue-500 dark:border-blue-500/30 dark:hover:border-blue-400/60",
       count: t("training.jsonLibrary"),
     },
   ];

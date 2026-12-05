@@ -122,8 +122,14 @@ const App = () => {
   const triggerAIMoveReference = useRef(null);
   const [isAIThinking, setIsAIThinking] = useState(false);
 
-  // ── Dark mode ────────────────────────────────────────────────────────────
-  const { isDarkMode, toggleDarkMode } = useDarkMode();
+  // ── Theme mode (system / light / dark) ───────────────────────────────────
+  const {
+    themeMode,
+    setThemeMode,
+    isDarkMode,
+    systemPrefersDark,
+    toggleDarkMode,
+  } = useDarkMode();
 
   // ── Review mode ──────────────────────────────────────────────────────────
   const displayGame = useMemo(() => {
@@ -1885,6 +1891,9 @@ const App = () => {
         onOpponentChange={setOpponent}
         difficulty={difficulty}
         onDifficultyChange={setDifficulty}
+        themeMode={themeMode}
+        systemPrefersDark={systemPrefersDark}
+        onThemeModeChange={setThemeMode}
         isDarkMode={isDarkMode}
         onToggleDarkMode={toggleDarkMode}
         isGameInProgress={moveHistory.length > 0}
@@ -1900,7 +1909,7 @@ const App = () => {
       />
 
       {sparringContext && (
-        <div className="flex items-center justify-between gap-2 px-3 py-1.5 bg-emerald-500/15 border-b border-emerald-500/30 text-xs text-emerald-200 flex-wrap">
+        <div className="flex items-center justify-between gap-2 px-3 py-1.5 bg-emerald-50 border-b border-emerald-300 text-xs text-emerald-900 dark:bg-emerald-500/15 dark:border-emerald-500/30 dark:text-emerald-200 flex-wrap">
           <span className="font-medium truncate">
             {t("blunder.sparringBanner", {
               num: sparringContext.blunder.moveNum,
@@ -1912,7 +1921,7 @@ const App = () => {
             <button
               type="button"
               onClick={handleResetSparringPosition}
-              className="px-2 py-0.5 rounded border border-emerald-500/40 hover:bg-emerald-500/20 font-semibold transition-colors"
+              className="px-2 py-0.5 rounded border border-emerald-600/40 hover:bg-emerald-100 dark:border-emerald-500/40 dark:hover:bg-emerald-500/20 font-semibold transition-colors"
             >
               {t("blunder.sparringReset")}
             </button>

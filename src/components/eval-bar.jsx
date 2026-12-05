@@ -23,7 +23,7 @@ const EvalBar = ({ score, orientation = "white", height, width = 38 }) => {
 
   return (
     <div
-      className="relative shrink-0 overflow-hidden rounded-sm border border-border bg-[#403d39] shadow-lg"
+      className="relative shrink-0 overflow-hidden rounded-sm border border-stone-400/70 dark:border-border bg-[#403d39] shadow-sm dark:shadow-lg"
       style={{ width, height }}
       role="meter"
       aria-label={t("sidebar.evaluation")}

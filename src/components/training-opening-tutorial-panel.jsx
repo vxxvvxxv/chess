@@ -847,13 +847,13 @@ const TrainingOpeningTutorialPanel = ({
           </p>
         )}
         {wrongMove && (
-          <p className="text-[11px] text-red-300 leading-relaxed flex items-start gap-1.5">
+          <p className="text-[11px] text-red-700 dark:text-red-300 leading-relaxed flex items-start gap-1.5">
             <XCircle className="h-3.5 w-3.5 shrink-0 mt-px" />
             {t("opening.notTheMove", { san: wrongMove.san })}
           </p>
         )}
         {hintLevel >= 1 && (
-          <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-2 py-1.5 text-[11px] text-amber-200 leading-relaxed space-y-0.5">
+          <div className="rounded-lg border border-amber-300 bg-amber-50 px-2 py-1.5 text-[11px] text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200 leading-relaxed space-y-0.5">
             {currentStep.hint && <p>{currentStep.hint}</p>}
             {hintLevel === 2 && <p>{t("opening.hintPiece")}</p>}
             {hintLevel >= 3 && <p>{t("opening.hintArrow")}</p>}
@@ -876,11 +876,11 @@ const TrainingOpeningTutorialPanel = ({
   };
 
   const nowCardTone = isReviewing
-    ? "border-amber-500/40 bg-amber-500/5"
+    ? "border-amber-400/70 bg-amber-50/70 dark:border-amber-500/40 dark:bg-amber-500/5"
     : isComplete
-      ? "border-emerald-500/40 bg-emerald-950/30"
+      ? "border-emerald-400/70 bg-emerald-50/80 dark:border-emerald-500/40 dark:bg-emerald-950/30"
       : wrongMove && isPlayerTurn
-        ? "border-red-500/40 bg-red-950/20"
+        ? "border-red-400/70 bg-red-50/80 dark:border-red-500/40 dark:bg-red-950/20"
         : "border-primary/40 bg-primary/5";
 
   return (
@@ -961,7 +961,7 @@ const TrainingOpeningTutorialPanel = ({
         className="flex-1 overflow-y-auto px-3 py-3 space-y-3"
       >
         {tutorialError && (
-          <div className="rounded-xl border border-red-500/30 bg-red-950/20 p-3 text-xs text-red-300">
+          <div className="rounded-xl border border-red-300 bg-red-50 p-3 text-xs text-red-700 dark:border-red-500/30 dark:bg-red-950/20 dark:text-red-300">
             {tutorialError}
           </div>
         )}
@@ -1014,7 +1014,7 @@ const TrainingOpeningTutorialPanel = ({
             type="button"
             variant="outline"
             size="sm"
-            className="w-full text-xs h-8 gap-1.5 border-cyan-500/40 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-200"
+            className="w-full text-xs h-8 gap-1.5 border-cyan-600/40 bg-cyan-50 hover:bg-cyan-100 text-cyan-900 hover:text-cyan-950 dark:border-cyan-500/40 dark:bg-cyan-500/10 dark:hover:bg-cyan-500/20 dark:text-cyan-200"
             onClick={() =>
               onExplainOpening({
                 name: selectedTutorial.title,
@@ -1037,7 +1037,7 @@ const TrainingOpeningTutorialPanel = ({
           >
             <BrainCircuit className="h-3.5 w-3.5" />
             {t("opening.explainWithAi")}
-            <Volume2 className="h-3.5 w-3.5 ml-auto text-cyan-300" />
+            <Volume2 className="h-3.5 w-3.5 ml-auto text-cyan-700 dark:text-cyan-300" />
           </Button>
         )}
         <div className="flex gap-2">

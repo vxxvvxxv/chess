@@ -9,6 +9,7 @@ import {
   FolderOpen,
   Moon,
   Sun,
+  Monitor,
   Languages,
   Trophy,
 } from "lucide-react";
@@ -108,10 +109,25 @@ const ControlBar = ({
   onOpponentChange,
   difficulty,
   onDifficultyChange,
+  themeMode = "system",
+  systemPrefersDark = true,
+  onThemeModeChange,
   isDarkMode,
   onToggleDarkMode,
 }) => {
   const { lang, toggleLanguage, t } = useI18n();
+  const [themeMenuOpen, setThemeMenuOpen] = useState(false);
+  const themeMenuRef = useRef(null);
+
+  useEffect(() => {
+    const handleOutside = (e) => {
+      if (themeMenuRef.current && !themeMenuRef.current.contains(e.target)) {
+        setThemeMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleOutside);
+    return () => document.removeEventListener("mousedown", handleOutside);
+  }, []);
 
   const opponentOptions = [
     {
@@ -236,18 +252,86 @@ const ControlBar = ({
           <Languages className="h-3.5 w-3.5 text-primary" />
           {lang.toUpperCase()}
         </Button>
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={onToggleDarkMode}
-          title={isDarkMode ? t("control.lightMode") : t("control.darkMode")}
-        >
-          {isDarkMode ? (
-            <Sun className="h-4 w-4" />
-          ) : (
-            <Moon className="h-4 w-4" />
+        <div ref={themeMenuRef} className="relative">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() =>
+              typeof onThemeModeChange === "function"
+                ? setThemeMenuOpen((o) => !o)
+                : onToggleDarkMode?.()
+            }
+            aria-label={t("control.theme")}
+            aria-expanded={themeMenuOpen}
+            title={
+              themeMode === "system"
+                ? t("control.themeSystemTitle", {
+                    current: systemPrefersDark
+                      ? t("control.themeDark").toLowerCase()
+                      : t("control.themeLight").toLowerCase(),
+                  })
+                : themeMode === "light"
+                  ? t("control.themeLight")
+                  : t("control.themeDark")
+            }
+            className="h-8 px-2 gap-1 text-xs"
+          >
+            {themeMode === "system" ? (
+              <Monitor className="h-4 w-4" />
+            ) : isDarkMode ? (
+              <Moon className="h-4 w-4" />
+            ) : (
+              <Sun className="h-4 w-4" />
+            )}
+            <ChevronDown className="h-3 w-3 text-muted-foreground hidden sm:inline" />
+          </Button>
+          {themeMenuOpen && typeof onThemeModeChange === "function" && (
+            <div className="absolute right-0 top-full mt-1 z-50 min-w-[185px] rounded-md border border-border bg-popover text-popover-foreground shadow-xl py-1 overflow-hidden">
+              {[
+                {
+                  value: "system",
+                  icon: Monitor,
+                  label: t("control.themeSystem"),
+                  hint: systemPrefersDark
+                    ? t("control.themeDarkShort")
+                    : t("control.themeLightShort"),
+                },
+                {
+                  value: "light",
+                  icon: Sun,
+                  label: t("control.themeLight"),
+                },
+                {
+                  value: "dark",
+                  icon: Moon,
+                  label: t("control.themeDark"),
+                },
+              ].map((opt) => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => {
+                    onThemeModeChange(opt.value);
+                    setThemeMenuOpen(false);
+                  }}
+                  className={`w-full flex items-center gap-2 px-3 py-2 text-xs hover:bg-secondary transition-colors text-left ${
+                    themeMode === opt.value
+                      ? "text-primary font-semibold bg-primary/10"
+                      : "text-foreground"
+                  }`}
+                >
+                  <opt.icon className="h-3.5 w-3.5 shrink-0" />
+                  <span>{opt.label}</span>
+                  {opt.hint && (
+                    <span className="ml-auto text-[10px] text-muted-foreground">
+                      {opt.hint}
+                    </span>
+                  )}
+                </button>
+              ))}
+            </div>
           )}
-        </Button>
+        </div>
         <Button
           variant="ghost"
           size="icon"

@@ -467,7 +467,7 @@ const SettingsDialog = ({ open, onOpenChange }) => {
               ttsEngine === "piper" &&
               engineStatus?.piper &&
               !engineStatus.piper.voices?.includes(ttsPiperVoice) && (
-                <p className="text-[11px] text-amber-300">
+                <p className="text-[11px] text-amber-700 dark:text-amber-300">
                   {t("settings.ttsPiperMissing")}
                 </p>
               )}

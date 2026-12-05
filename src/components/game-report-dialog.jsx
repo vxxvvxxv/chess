@@ -61,7 +61,7 @@ const EvalGraph = ({ evalHistory, onJumpToMove, t }) => {
       <p className="text-[10px] text-muted-foreground uppercase tracking-widest mb-1">
         {t("report.evalGraph")}
       </p>
-      <div className="relative rounded overflow-hidden bg-black/30 border border-border">
+      <div className="relative rounded overflow-hidden bg-zinc-200/80 dark:bg-black/30 border border-border">
         <svg
           viewBox={`0 0 ${W} ${H}`}
           className="w-full"
@@ -72,17 +72,12 @@ const EvalGraph = ({ evalHistory, onJumpToMove, t }) => {
           <rect x={0} y={0} width={W} height={H} fill="transparent" />
 
           {/* White-advantage region (above midline) */}
-          <polygon
-            points={whiteFill}
-            fill="#ffffff18"
-            clipPath={`polygon(0 0, ${W} 0, ${W} ${midY}, 0 ${midY})`}
-          />
           <clipPath id="whiteClip">
             <rect x={0} y={0} width={W} height={midY} />
           </clipPath>
           <polygon
             points={whiteFill}
-            fill="#ffffff22"
+            className="fill-white/85 dark:fill-white/15"
             clipPath="url(#whiteClip)"
           />
 
@@ -92,7 +87,7 @@ const EvalGraph = ({ evalHistory, onJumpToMove, t }) => {
           </clipPath>
           <polygon
             points={blackFill}
-            fill="#00000044"
+            className="fill-zinc-900/30 dark:fill-black/35"
             clipPath="url(#blackClip)"
           />
 
@@ -102,7 +97,7 @@ const EvalGraph = ({ evalHistory, onJumpToMove, t }) => {
             y1={midY}
             x2={W - PAD}
             y2={midY}
-            stroke="#ffffff30"
+            className="stroke-zinc-500/45 dark:stroke-white/25"
             strokeWidth={1}
           />
 
@@ -136,8 +131,8 @@ const EvalGraph = ({ evalHistory, onJumpToMove, t }) => {
           ))}
         </svg>
         <div className="absolute bottom-0 left-0 right-0 flex justify-between px-1 pb-0.5">
-          <span className="text-[9px] text-white/40">{t("common.white")}</span>
-          <span className="text-[9px] text-white/40">{t("common.black")}</span>
+          <span className="text-[9px] text-zinc-700 dark:text-white/50">{t("common.white")}</span>
+          <span className="text-[9px] text-zinc-700 dark:text-white/50">{t("common.black")}</span>
         </div>
       </div>
       <p className="text-[9px] text-muted-foreground mt-1 text-center">
@@ -172,7 +167,8 @@ const AccuracyRing = ({ accuracy, label, estimatedElo = null, acpl = null, t }) 
           cy="40"
           r={r}
           fill="none"
-          stroke="#ffffff15"
+          stroke="currentColor"
+          className="text-border"
           strokeWidth="6"
         />
         <circle
@@ -194,7 +190,7 @@ const AccuracyRing = ({ accuracy, label, estimatedElo = null, acpl = null, t }) 
           textAnchor="middle"
           fontSize="16"
           fontWeight="700"
-          fill="white"
+          className="fill-foreground"
         >
           {accuracy}%
         </text>
@@ -204,7 +200,7 @@ const AccuracyRing = ({ accuracy, label, estimatedElo = null, acpl = null, t }) 
       </span>
       {Number.isFinite(estimatedElo) && (
         <span
-          className="inline-flex items-center rounded-full border border-cyan-500/35 bg-cyan-500/15 px-2 py-0.5 text-xs font-bold tabular-nums text-cyan-300"
+          className="inline-flex items-center rounded-full border border-cyan-600/35 bg-cyan-500/10 px-2 py-0.5 text-xs font-bold tabular-nums text-cyan-800 dark:border-cyan-500/35 dark:bg-cyan-500/15 dark:text-cyan-300"
           title={t?.("report.estimatedEloHint")}
         >
           ~{estimatedElo} ELO
@@ -233,7 +229,7 @@ const QualityRow = ({ label, count, emoji, color, total }) => {
     <div className="flex items-center gap-2 text-xs">
       <span className="w-4 text-center">{emoji}</span>
       <span className="w-16 text-muted-foreground truncate">{label}</span>
-      <div className="flex-1 h-1.5 bg-white/5 rounded-full overflow-hidden">
+      <div className="flex-1 h-1.5 bg-muted dark:bg-white/5 rounded-full overflow-hidden">
         <div
           className="h-full rounded-full transition-all duration-700"
           style={{ width: `${pct}%`, backgroundColor: color }}
@@ -319,7 +315,7 @@ export default function GameReportDialog({
               {t("report.accuracy")}
             </span>
             <div className="w-px h-12 bg-border" />
-            <span className="text-[10px] uppercase tracking-widest text-cyan-400/80 font-semibold">
+            <span className="text-[10px] uppercase tracking-widest text-cyan-700 dark:text-cyan-400/80 font-semibold">
               {t("report.gameRating")}
             </span>
           </div>
@@ -383,11 +379,11 @@ export default function GameReportDialog({
         {/* Critical moment */}
         {criticalMove && (
           <div className="border border-orange-500/30 rounded-lg p-3 bg-orange-500/5">
-            <p className="text-[10px] font-semibold uppercase tracking-widest text-orange-400 mb-1">
+            <p className="text-[10px] font-semibold uppercase tracking-widest text-orange-700 dark:text-orange-400 mb-1">
               {t("report.criticalMoment")}
             </p>
             <p className="text-sm text-foreground">
-              <span className="font-bold text-orange-400">
+              <span className="font-bold text-orange-700 dark:text-orange-400">
                 {t("report.moveLabel", { num: criticalMove.moveNum })}
                 {criticalMove.side === "w" ? "." : "..."} {criticalMove.san}
               </span>{" "}
@@ -402,7 +398,7 @@ export default function GameReportDialog({
             {criticalMove.bestSan && (
               <p className="text-xs text-muted-foreground mt-0.5">
                 {t("report.betterWas")}{" "}
-                <span className="text-green-400 font-semibold">
+                <span className="text-emerald-700 dark:text-green-400 font-semibold">
                   {criticalMove.bestSan}
                 </span>
               </p>
