@@ -78,7 +78,7 @@ describe("StockfishEngine", () => {
 
     expect(MockWorker.instances).toHaveLength(1);
     expect(MockWorker.instances[0].url).toContain(
-      "stockfish-18-lite-single.js",
+      "stockfish-19-lite-single.js",
     );
     expect(MockWorker.instances[0].messages).toContain("uci");
 

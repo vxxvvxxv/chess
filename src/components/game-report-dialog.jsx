@@ -255,12 +255,24 @@ export default function GameReportDialog({
   moveHistory = [],
   onJumpToMove,
   onReviewBlunders,
+  onOpenCoachDashboard,
 }) {
   const { lang, t } = useI18n();
   if (!report) return null;
 
-  const { white, black, evalHistory, criticalMoveIdx, moveSummary, blunders } =
-    report;
+  const {
+    white,
+    black,
+    evalHistory,
+    criticalMoveIdx,
+    moveSummary,
+    blunders = [],
+    playerBlunders,
+  } = report;
+  const reviewableBlunders =
+    Array.isArray(playerBlunders) && playerBlunders.length > 0
+      ? playerBlunders
+      : blunders;
 
   const whiteTotalMoves = moveHistory.filter(
     (_, index) => index % 2 === 0,
@@ -422,21 +434,33 @@ export default function GameReportDialog({
                 {t("report.stepReview")}
               </Button>
             )}
-            {blunders.length > 0 ? (
+            {reviewableBlunders.length > 0 ? (
               <Button
                 variant="default"
                 size="sm"
                 onClick={() => {
                   onOpenChange(false);
-                  onReviewBlunders && onReviewBlunders();
+                  onReviewBlunders && onReviewBlunders(reviewableBlunders);
                 }}
               >
-                {t("report.reviewErrors", { n: blunders.length })}
+                {t("report.reviewErrors", { n: reviewableBlunders.length })}
               </Button>
             ) : (
               <p className="text-xs text-muted-foreground">
                 {t("report.cleanGame")}
               </p>
+            )}
+            {typeof onOpenCoachDashboard === "function" && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  onOpenChange(false);
+                  onOpenCoachDashboard();
+                }}
+              >
+                {t("report.openCoach")}
+              </Button>
             )}
           </div>
           <Button variant="ghost" size="sm" onClick={() => onOpenChange(false)}>

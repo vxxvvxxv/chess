@@ -36,6 +36,7 @@ import { useState, useCallback, useEffect, useRef, useMemo } from "react";
 
 import AiErrorCard from "@/components/ai-error-card";
 import { AiMarkdown } from "@/components/chat-panel";
+import CoachDashboard from "@/components/coach-dashboard";
 import { parseLegacyAiErrorMessage } from "@/lib/ai-errors";
 import TrainingOpeningTutorialPanel from "@/components/training-opening-tutorial-panel";
 import TrainingPuzzleQuizPanel from "@/components/training-puzzle-quiz-panel";
@@ -2009,16 +2010,32 @@ export default function TrainingPanel({
   tokenStats,
   setMessages,
   initialStudy = null,
+  dueBlundersCount = 0,
+  onStartBlunderDrill = null,
+  onLoadPgnGame = null,
 }) {
   // A "study this opening" tab starts directly in the opening tutorials.
   const [activeModule, setActiveModule] = useState(
     initialStudy?.type === "opening" ? "opening" : null,
-  ); // null | "puzzle" | "opening"
+  ); // null | "coach" | "puzzle" | "opening"
   const [rightTab, setRightTab] = useState("training"); // "training" | "ai"
   const { t } = useI18n();
   const { isSpeaking, ttsSettings, toggleAutoSpeak, stop } = useTts();
 
   const modules = [
+    {
+      id: "coach",
+      icon: Trophy,
+      label: t("training.modCoachTitle"),
+      desc: t("training.modCoachDesc"),
+      color: "text-emerald-400",
+      bg: "bg-emerald-500/10",
+      border: "border-emerald-500/35 hover:border-emerald-400/70",
+      count:
+        dueBlundersCount > 0
+          ? t("coach.dueBadge", { n: dueBlundersCount })
+          : t("training.coachStatsBadge"),
+    },
     {
       id: "puzzle",
       icon: Puzzle,
@@ -2307,6 +2324,16 @@ export default function TrainingPanel({
         </div>
       ) : (
         <>
+          {activeModule === "coach" && (
+            <div className="flex-1 min-h-0 overflow-hidden">
+              <CoachDashboard
+                mode="embedded"
+                onBack={handleBack}
+                onStartBlunderDrill={onStartBlunderDrill}
+                onLoadPgnGame={onLoadPgnGame}
+              />
+            </div>
+          )}
           {activeModule === "puzzle" && (
             <TrainingPuzzleQuizPanel {...sharedProperties} />
           )}

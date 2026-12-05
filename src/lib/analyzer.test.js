@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  calcPhaseAccuracy,
   classifyMove,
   cpToWinPercent,
   estimateGameElo,
@@ -101,5 +102,16 @@ describe("estimateGameElo", () => {
     const drop100 = cpToWinPercent(0) - cpToWinPercent(-100);
     expect(moveAccuracyFromWinDiff(drop100)).toBeGreaterThan(60);
     expect(moveAccuracyFromWinDiff(drop100)).toBeLessThan(72);
+  });
+
+  it("calculates phaseAccuracy per game phase and returns null for unplayed phases", () => {
+    const res = calcPhaseAccuracy([
+      { phase: "opening", winDiff: 0 },
+      { phase: "opening", winDiff: 1 },
+      { phase: "middlegame", winDiff: 15 },
+    ]);
+    expect(res.opening).toBeGreaterThanOrEqual(95);
+    expect(res.middlegame).toBeLessThan(60);
+    expect(res.endgame).toBeNull();
   });
 });

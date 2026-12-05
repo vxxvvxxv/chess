@@ -7,8 +7,16 @@
 
 import { Chess } from "chess.js";
 
+import {
+  classifyBlunder,
+  detectGamePhase,
+  GAME_PHASES,
+} from "./blunder-classifier.js";
 import { pvToSan } from "./chess-helpers.js";
+import { makeBlunderId } from "./db.js";
 import { isBrilliantMove } from "./move-badges.js";
+import { detectOpening } from "./opening-stats.js";
+import { OPENINGS } from "./openings.js";
 import { getStockfishEngine } from "./stockfish.js";
 
 // ─── Quality levels (mirror intelligence.js thresholds) ──────────────────────
@@ -147,6 +155,24 @@ const calcAcpl = (moves) => {
   return Math.round(sum / valid.length);
 };
 
+export const calcPhaseAccuracy = (moves = []) => {
+  const out = {
+    [GAME_PHASES.OPENING]: null,
+    [GAME_PHASES.MIDDLEGAME]: null,
+    [GAME_PHASES.ENDGAME]: null,
+  };
+  for (const phase of Object.values(GAME_PHASES)) {
+    const subset = moves.filter(
+      (m) =>
+        m.phase === phase && m.winDiff !== null && m.winDiff !== undefined,
+    );
+    if (subset.length > 0) {
+      out[phase] = calcAccuracy(subset);
+    }
+  }
+  return out;
+};
+
 // Piecewise accuracy (%) -> raw ELO anchors calibrated to Chess.com Game Rating.
 const ACCURACY_ELO_ANCHORS = [
   [0, 200],
@@ -253,7 +279,15 @@ export const analyzeFullGame = async (
   options = {},
 ) => {
   if (!moveHistory || moveHistory.length < 2) return null;
-  const { result = null, baselineElo = 1200 } = options || {};
+  const {
+    result = null,
+    baselineElo = 1200,
+    playerColor = null,
+  } = options || {};
+  const opening = detectOpening(
+    moveHistory.map((m) => m.san),
+    OPENINGS,
+  );
 
   const sf = getStockfishEngine();
 
@@ -373,7 +407,33 @@ export const analyzeFullGame = async (
     const bestUci = preResult?.bestMove || null;
     const bestSan = uciBestToSan(preFen, bestUci);
     const bestLine = pvToSan(preFen, (preResult?.pv || []).slice(0, 6));
+    const punishmentUci = postResult?.pv?.[0] || postResult?.bestMove || null;
+    const punishmentLine = pvToSan(fen, (postResult?.pv || []).slice(0, 6));
     const evalAfterStr = formatWhiteEvalLabel(postResult, postTurn);
+    const moveNum = Math.floor(index / 2) + 1;
+    const isError = quality.label === "Mistake" || quality.label === "Blunder";
+    const phase = detectGamePhase(preFen, moveNum);
+
+    const classification =
+      isError && bestSan
+        ? classifyBlunder({
+            preFen,
+            postFen: fen,
+            san,
+            bestSan,
+            side,
+            moveNum,
+            cpLost,
+            evalBeforeCp: scoreBeforeWhiteCp,
+            evalAfterCp: scoreAfterWhiteCp,
+            isMateBefore: Boolean(preResult?.isMate),
+            mateInBefore: preResult?.mateIn ?? null,
+            isMateAfter: Boolean(postResult?.isMate),
+            mateInAfter: postResult?.mateIn ?? null,
+            punishmentLine,
+            bestLine,
+          })
+        : null;
 
     // Eval for graph: score after the move, from White's perspective
     const evalScore =
@@ -383,29 +443,42 @@ export const analyzeFullGame = async (
 
     evalHistory.push({
       moveIndex: index + 1,
-      label: `${Math.floor(index / 2) + 1}${side === "w" ? "." : "..."} ${san}`,
+      label: `${moveNum}${side === "w" ? "." : "..."} ${san}`,
       score: evalScore,
       side,
     });
 
     moveSummary.push({
+      id: makeBlunderId(preFen, san),
       san,
       fen, // FEN after the move
+      postFen: fen,
       preFen, // FEN before the move
       from,
       to,
       side,
-      moveNum: Math.floor(index / 2) + 1, // 1-based full move number
+      moveNum, // 1-based full move number
+      phase,
       quality: quality.label,
       qualityEmoji: quality.emoji,
       qualityColor: quality.color,
       cpLost,
       winDiff,
+      evalBeforeCp: scoreBeforeWhiteCp,
+      evalAfterCp: scoreAfterWhiteCp,
       evalAfter: evalAfterStr,
       bestSan,
       bestUci,
       bestLine,
-      isError: quality.label === "Mistake" || quality.label === "Blunder",
+      punishmentUci,
+      punishmentLine,
+      isError,
+      primaryTheme: classification?.primaryTheme ?? null,
+      tags: classification?.tags ?? [phase],
+      shortReasonRu: classification?.shortReasonRu ?? null,
+      shortReasonEn: classification?.shortReasonEn ?? null,
+      eco: opening?.eco ?? null,
+      openingName: opening?.name ?? null,
     });
   }
 
@@ -419,6 +492,8 @@ export const analyzeFullGame = async (
   const blackAcpl = calcAcpl(blackMoves);
   const whiteCounts = countQualities(whiteMoves);
   const blackCounts = countQualities(blackMoves);
+  const whitePhaseAccuracy = calcPhaseAccuracy(whiteMoves);
+  const blackPhaseAccuracy = calcPhaseAccuracy(blackMoves);
 
   const whiteOutcome =
     result === "w" ? "win" : result === "b" ? "loss" : result === "d" ? "draw" : null;
@@ -454,25 +529,38 @@ export const analyzeFullGame = async (
 
   // Blunder/mistake queue for review (only if has a known best move)
   const blunders = moveSummary.filter((m) => m.isError && m.bestSan);
+  const normalizedPlayerColor =
+    playerColor === "w" || playerColor === "white"
+      ? "w"
+      : playerColor === "b" || playerColor === "black"
+        ? "b"
+        : null;
+  const playerBlunders = normalizedPlayerColor
+    ? blunders.filter((m) => m.side === normalizedPlayerColor)
+    : blunders;
 
   return {
     moveSummary,
     evalHistory,
     result,
+    opening,
     analyzedMovesCount: moveHistory.length,
     white: {
       accuracy: whiteAccuracy,
       acpl: whiteAcpl,
       estimatedElo: whiteEstimatedElo,
       counts: whiteCounts,
+      phaseAccuracy: whitePhaseAccuracy,
     },
     black: {
       accuracy: blackAccuracy,
       acpl: blackAcpl,
       estimatedElo: blackEstimatedElo,
       counts: blackCounts,
+      phaseAccuracy: blackPhaseAccuracy,
     },
     criticalMoveIdx: criticalMoveIndex,
     blunders,
+    playerBlunders,
   };
 };

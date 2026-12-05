@@ -1,5 +1,5 @@
 /**
- * Stockfish 18 UCI wrapper.
+ * Stockfish 19 UCI wrapper.
  * Loads the lite single-threaded WASM build from the app base path.
  *
  * Difficulty → Skill Level + movetime mapping:
@@ -54,7 +54,7 @@ export class StockfishEngine {
 
     this._initPromise = new Promise((resolve, reject) => {
       try {
-        const workerUrl = withBaseUrl("stockfish-18-lite-single.js");
+        const workerUrl = withBaseUrl("stockfish-19-lite-single.js");
         this._worker = new Worker(workerUrl);
 
         this._worker.onmessage = (e) => {

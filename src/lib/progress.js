@@ -89,6 +89,11 @@ export const getAllProgress = async () => {
   return progressGetAll();
 };
 
+export const putProgressRaw = async (record) => {
+  if (!record?.id) return null;
+  return progressPut(record);
+};
+
 export const getSolvedItems = async (type) => {
   const all = await progressGetAll();
   return all.filter((p) => p.type === type && p.solved);

@@ -10,6 +10,7 @@ import {
   Moon,
   Sun,
   Languages,
+  Trophy,
 } from "lucide-react";
 import { useState, useRef, useEffect } from "react";
 
@@ -101,6 +102,8 @@ const ControlBar = ({
   onNewGame,
   onOpenSettings,
   onOpenSavedGames,
+  onOpenCoachDashboard,
+  dueBlundersCount = 0,
   opponent,
   onOpponentChange,
   difficulty,
@@ -200,6 +203,25 @@ const ControlBar = ({
           <FolderOpen className="h-4 w-4" />
           <span className="hidden sm:inline">{t("control.saveLoad")}</span>
         </Button>
+
+        {typeof onOpenCoachDashboard === "function" && (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={onOpenCoachDashboard}
+            title={t("control.coachDashboard")}
+            aria-label={t("control.coachDashboard")}
+            className="relative gap-1.5"
+          >
+            <Trophy className="h-4 w-4 text-primary" />
+            <span className="hidden sm:inline">{t("control.coachBtn")}</span>
+            {dueBlundersCount > 0 && (
+              <span className="inline-flex items-center justify-center min-w-4 h-4 px-1 rounded-full bg-amber-500 text-[10px] font-bold text-black tabular-nums">
+                {dueBlundersCount > 99 ? "99+" : dueBlundersCount}
+              </span>
+            )}
+          </Button>
+        )}
       </div>
 
       {/* Right — language + dark mode + settings */}

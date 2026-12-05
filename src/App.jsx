@@ -5,6 +5,10 @@ import { useState, useCallback, useRef, useEffect, useMemo } from "react";
 import BlunderReviewMode from "@/components/blunder-review-mode";
 import BoardPanel, { playSound } from "@/components/board-panel";
 import ChatPanel from "@/components/chat-panel";
+import CoachDashboard, {
+  COACH_DATA_UPDATED_EVENT,
+  notifyCoachDataUpdated,
+} from "@/components/coach-dashboard";
 import ControlBar from "@/components/control-bar";
 import EndgameMode from "@/components/endgame-mode";
 import GameReportDialog from "@/components/game-report-dialog";
@@ -30,7 +34,17 @@ import {
   buildMoveQualityMap,
   selectBoardMoveBadge,
 } from "@/lib/move-badges";
-import { autoSave, clearAutoSave, loadAutoSave } from "@/lib/db";
+import {
+  autoSave,
+  clearAutoSave,
+  listDueBlunders,
+  loadAutoSave,
+  saveBlunderAiExplanation,
+  saveGameStat,
+  updateBlunderSrs,
+  upsertBlunders,
+} from "@/lib/db";
+import useI18n from "@/hooks/use-i18n";
 import { getBestMove } from "@/lib/engine";
 import { buildMyMoveCard } from "@/lib/intelligence";
 import { recordOpeningResult, detectOpening } from "@/lib/opening-stats";
@@ -67,9 +81,14 @@ const STUDY_REQUEST =
     ? null
     : parseStudyRequest(window.location.search);
 
+const makeGameId = () =>
+  `game-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+
 // ─────────────────────────────────────────────────────────────────────────────
 const App = () => {
+  const { t } = useI18n();
   const gameReference = useRef(new Chess());
+  const currentGameIdReference = useRef(makeGameId());
   const [fen, setFen] = useState(gameReference.current.fen());
   const [messages, setMessages] = useState([]);
   const [moveHistory, setMoveHistory] = useState([]); // { san, fen, from, to }[]
@@ -316,7 +335,26 @@ const App = () => {
     canAnalyze: !isAIThinking && !isAnalyzing,
   });
   const [analysisProgress, setAnalysisProgress] = useState(0);
-  const [blunderReviewOpen, setBlunderReviewOpen] = useState(false);
+  const [blunderReviewSession, setBlunderReviewSession] = useState(null); // { blunders, title } | null
+  const [coachDashboardOpen, setCoachDashboardOpen] = useState(false);
+  const [dueBlundersCount, setDueBlundersCount] = useState(0);
+  const [sparringContext, setSparringContext] = useState(null);
+
+  const refreshDueBlundersCount = useCallback(() => {
+    listDueBlunders()
+      .then((list) => setDueBlundersCount(list.length))
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    refreshDueBlundersCount();
+    window.addEventListener(COACH_DATA_UPDATED_EVENT, refreshDueBlundersCount);
+    return () =>
+      window.removeEventListener(
+        COACH_DATA_UPDATED_EVENT,
+        refreshDueBlundersCount,
+      );
+  }, [refreshDueBlundersCount]);
 
   // ── Training modes ───────────────────────────────────────────────────────
   const [puzzleOpen, setPuzzleOpen] = useState(false);
@@ -359,6 +397,88 @@ const App = () => {
     clockReference.current = clock;
   });
 
+  // ── Record game outcome & analyzed blunders into IndexedDB Coach Vault ───
+  const difficultyReference = useRef(difficulty);
+  useEffect(() => {
+    difficultyReference.current = difficulty;
+  }, [difficulty]);
+
+  const recordGameOutcome = useCallback(
+    ({ result = null, history = [], report = null } = {}) => {
+      if (STUDY_REQUEST || sparringContext) return;
+      const side = playerColorReference.current === "black" ? "b" : "w";
+      const opp = opponentReference.current;
+      let playerResult = "analyzed";
+      if (result === "d") {
+        playerResult = "draw";
+      } else if (result === "w" || result === "b") {
+        playerResult =
+          opp === "manual"
+            ? result === "w"
+              ? "win"
+              : "loss"
+            : result === side
+              ? "win"
+              : "loss";
+      }
+      const opening =
+        report?.opening ||
+        detectOpening(
+          (history || []).map((m) => m.san),
+          OPENINGS,
+        );
+      const sideReport = side === "w" ? report?.white : report?.black;
+      const stat = {
+        id: currentGameIdReference.current,
+        result: playerResult,
+        winner: result,
+        playerColor: side,
+        opponent: opp,
+        difficulty: difficultyReference.current,
+        movesCount: history?.length ?? 0,
+        pgn: gameReference.current.pgn(),
+        eco: opening?.eco ?? null,
+        openingName: opening?.name ?? null,
+        ...(sideReport
+          ? {
+              accuracy: sideReport.accuracy,
+              acpl: sideReport.acpl,
+              estimatedElo: sideReport.estimatedElo,
+              phaseAccuracy: sideReport.phaseAccuracy ?? null,
+              blundersCount: sideReport.counts?.Blunder ?? 0,
+              mistakesCount: sideReport.counts?.Mistake ?? 0,
+            }
+          : {}),
+        ...(report
+          ? {
+              whiteAccuracy: report.white?.accuracy ?? null,
+              blackAccuracy: report.black?.accuracy ?? null,
+              whiteEstimatedElo: report.white?.estimatedElo ?? null,
+              blackEstimatedElo: report.black?.estimatedElo ?? null,
+            }
+          : {}),
+      };
+
+      const tasks = [saveGameStat(stat)];
+      const toIngest =
+        opp === "manual" ? report?.blunders : report?.playerBlunders;
+      if (Array.isArray(toIngest) && toIngest.length > 0) {
+        tasks.push(
+          upsertBlunders(
+            toIngest.map((b) => ({
+              ...b,
+              gameId: currentGameIdReference.current,
+            })),
+          ),
+        );
+      }
+      Promise.all(tasks)
+        .then(() => notifyCoachDataUpdated())
+        .catch((error) => console.error("Failed to persist coach stats:", error));
+    },
+    [sparringContext],
+  );
+
   // ── Engine coach ─────────────────────────────────────────────────────────
   const autoExplainMoveReference = useRef(null);
   // Bumped on New Game / Load / Clear chat: async engine and AI work started
@@ -390,6 +510,13 @@ const App = () => {
     setGameReportOpen,
     onAutoExplainMove: (card) =>
       autoExplainMoveReference.current?.(card, { auto: true }),
+    onAnalysisComplete: (report, history, opts) => {
+      recordGameOutcome({
+        result: opts?.result ?? report?.result ?? null,
+        history,
+        report,
+      });
+    },
     gameEpochRef: gameEpochReference,
   });
 
@@ -532,6 +659,9 @@ const App = () => {
           if (saved.resignedSide !== undefined) {
             setResignedSide(saved.resignedSide ?? null);
           }
+          if (saved.gameId) {
+            currentGameIdReference.current = saved.gameId;
+          }
           if (saved.annotations && typeof saved.annotations === "object") {
             setAnnotations(saved.annotations);
           }
@@ -588,6 +718,7 @@ const App = () => {
     clearTimeout(autoSaveTimerReference.current);
     autoSaveTimerReference.current = setTimeout(() => {
       autoSave({
+        gameId: currentGameIdReference.current,
         fen: gameReference.current.fen(),
         pgn: gameReference.current.pgn(),
         moveHistory,
@@ -642,10 +773,11 @@ const App = () => {
         setIsAIThinking(false);
         setEvalScore(saved.evalScore ?? null);
         setGameReport(saved.gameReport ?? null);
-      setResignedSide(saved.resignedSide ?? null);
+        setResignedSide(saved.resignedSide ?? null);
+        currentGameIdReference.current = saved.gameId || saved.id || makeGameId();
         setIsAnalyzing(false);
         setAnalysisProgress(0);
-        setBlunderReviewOpen(false);
+        setBlunderReviewSession(null);
         isAnalyzingRef.current = false;
         setPremove(null);
         premoveReference.current = null;
@@ -783,8 +915,13 @@ const App = () => {
                 playerColor: playerColorReference.current[0],
               });
             }
+            recordGameOutcome({ result: gameResult, history: newHistory });
             setTimeout(
-              () => triggerPostGameAnalysis(newHistory, { result: gameResult }),
+              () =>
+                triggerPostGameAnalysis(newHistory, {
+                  result: gameResult,
+                  playerColor: playerColorReference.current[0],
+                }),
               1200,
             );
           } else if (game.inCheck()) {
@@ -833,6 +970,7 @@ const App = () => {
     [
       difficulty,
       opponent,
+      recordGameOutcome,
       triggerPostGameAnalysis,
       updateEvalBar,
       runThreatDetection,
@@ -1389,10 +1527,12 @@ const App = () => {
             playerColor: playerColorReference.current[0],
           });
         }
+        recordGameOutcome({ result: playerGameResult, history: newMoveHistory });
         setTimeout(
           () =>
             triggerPostGameAnalysis(newMoveHistory, {
               result: playerGameResult,
+              playerColor: playerColorReference.current[0],
             }),
           1200,
         );
@@ -1434,6 +1574,7 @@ const App = () => {
       isLiveMode,
       moveHistory,
       opponent,
+      recordGameOutcome,
       resignedSide,
       triggerAIMove,
       triggerPostGameAnalysis,
@@ -1477,6 +1618,8 @@ const App = () => {
     if (!STUDY_REQUEST) clearAutoSave().catch(console.error);
     destroyStockfishEngine();
     gameReference.current = new Chess();
+    currentGameIdReference.current = makeGameId();
+    setSparringContext(null);
     setFen(gameReference.current.fen());
     setMoveHistory([]);
     setViewIndex(null);
@@ -1490,7 +1633,7 @@ const App = () => {
     setResignedSide(null);
     setIsAnalyzing(false);
     setAnalysisProgress(0);
-    setBlunderReviewOpen(false);
+    setBlunderReviewSession(null);
     isAnalyzingRef.current = false;
     clockReference.current.reset();
     setPremove(null);
@@ -1514,6 +1657,7 @@ const App = () => {
           else if (type === "pgn") g.loadPgn(pgn);
         }
         gameReference.current = g;
+        currentGameIdReference.current = makeGameId();
         setFen(g.fen());
         const hist = g.history({ verbose: true });
         const temporaryG = new Chess();
@@ -1532,7 +1676,7 @@ const App = () => {
         setResignedSide(null);
         setIsAnalyzing(false);
         setAnalysisProgress(0);
-        setBlunderReviewOpen(false);
+        setBlunderReviewSession(null);
         isAnalyzingRef.current = false;
         setPremove(null);
         premoveReference.current = null;
@@ -1600,7 +1744,10 @@ const App = () => {
 
   const handleAnalyzeGame = useCallback(() => {
     if (moveHistory.length < 2 || isAnalyzing) return;
-    triggerPostGameAnalysis(moveHistory, { result: getCurrentGameResult() });
+    triggerPostGameAnalysis(moveHistory, {
+      result: getCurrentGameResult(),
+      playerColor: playerColorReference.current[0],
+    });
   }, [moveHistory, isAnalyzing, triggerPostGameAnalysis, getCurrentGameResult]);
 
   const handleResign = useCallback(() => {
@@ -1632,10 +1779,89 @@ const App = () => {
         playerColor: playerColorReference.current[0],
       });
     }
+    recordGameOutcome({ result: winner, history: moveHistory });
     if (moveHistory.length >= 2) {
-      triggerPostGameAnalysis(moveHistory, { result: winner });
+      triggerPostGameAnalysis(moveHistory, {
+        result: winner,
+        playerColor: playerColorReference.current[0],
+      });
     }
-  }, [moveHistory, opponent, resignedSide, triggerPostGameAnalysis]);
+  }, [
+    moveHistory,
+    opponent,
+    recordGameOutcome,
+    resignedSide,
+    triggerPostGameAnalysis,
+  ]);
+
+  // ── Coach Dashboard & Blunder Trainer actions ────────────────────────────
+  const handleStartBlunderDrill = useCallback((list, title = null) => {
+    if (!Array.isArray(list) || list.length === 0) return;
+    setCoachDashboardOpen(false);
+    setBlunderReviewSession({ blunders: list, title });
+  }, []);
+
+  const handleBlunderReviewed = useCallback(async (blunderId, quality) => {
+    const updated = await updateBlunderSrs(blunderId, quality);
+    notifyCoachDataUpdated();
+    return updated;
+  }, []);
+
+  const handleCacheBlunderAi = useCallback(async (blunderId, text) => {
+    await saveBlunderAiExplanation(blunderId, text);
+    notifyCoachDataUpdated();
+  }, []);
+
+  const handlePracticeBlunderPosition = useCallback(
+    (blunder) => {
+      if (!blunder?.preFen) return;
+      const snapshot = getCurrentSnapshot();
+      const targetColor = blunder.side === "b" ? "black" : "white";
+      setSparringContext({
+        blunder,
+        previousSnapshot: snapshot,
+      });
+      setBlunderReviewSession(null);
+      setCoachDashboardOpen(false);
+      setIsLiveMode(true);
+      setOpponent("engine");
+      setPlayerColor(targetColor);
+      setBoardOrientation(targetColor);
+      handleLoadPosition({ type: "fen", fen: blunder.preFen });
+    },
+    [getCurrentSnapshot, handleLoadPosition],
+  );
+
+  const handleResetSparringPosition = useCallback(() => {
+    if (!sparringContext?.blunder?.preFen) return;
+    handleLoadPosition({ type: "fen", fen: sparringContext.blunder.preFen });
+  }, [sparringContext, handleLoadPosition]);
+
+  const handleExitSparring = useCallback(() => {
+    const prev = sparringContext?.previousSnapshot;
+    setSparringContext(null);
+    if (prev && (prev.moveHistory?.length > 0 || prev.messages?.length > 0)) {
+      handleLoadGame(prev);
+    } else {
+      handleNewGame();
+    }
+  }, [sparringContext, handleLoadGame, handleNewGame]);
+
+  const handleLoadGameFromCoachHistory = useCallback(
+    (pgn, stat) => {
+      if (!pgn) return;
+      setSparringContext(null);
+      setIsLiveMode(true);
+      const pc = stat?.playerColor === "b" ? "black" : "white";
+      setPlayerColor(pc);
+      setBoardOrientation(pc);
+      handleLoadPosition({ type: "pgn", pgn });
+      if (stat?.id) {
+        currentGameIdReference.current = stat.id;
+      }
+    },
+    [handleLoadPosition],
+  );
 
   // ── Pre-warm Stockfish ───────────────────────────────────────────────────
   useEffect(() => {
@@ -1653,6 +1879,8 @@ const App = () => {
         onNewGame={handleNewGame}
         onOpenSettings={() => setSettingsOpen(true)}
         onOpenSavedGames={() => setSavedGamesOpen(true)}
+        onOpenCoachDashboard={() => setCoachDashboardOpen(true)}
+        dueBlundersCount={dueBlundersCount}
         opponent={opponent}
         onOpponentChange={setOpponent}
         difficulty={difficulty}
@@ -1670,6 +1898,34 @@ const App = () => {
         onToggleClock={() => setClockEnabled((enabled) => !enabled)}
         onSetTimeControl={setClockTimeControl}
       />
+
+      {sparringContext && (
+        <div className="flex items-center justify-between gap-2 px-3 py-1.5 bg-emerald-500/15 border-b border-emerald-500/30 text-xs text-emerald-200 flex-wrap">
+          <span className="font-medium truncate">
+            {t("blunder.sparringBanner", {
+              num: sparringContext.blunder.moveNum,
+              played: sparringContext.blunder.san,
+              best: sparringContext.blunder.bestSan,
+            })}
+          </span>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={handleResetSparringPosition}
+              className="px-2 py-0.5 rounded border border-emerald-500/40 hover:bg-emerald-500/20 font-semibold transition-colors"
+            >
+              {t("blunder.sparringReset")}
+            </button>
+            <button
+              type="button"
+              onClick={handleExitSparring}
+              className="px-2 py-0.5 rounded bg-emerald-600 hover:bg-emerald-500 text-white font-semibold transition-colors"
+            >
+              {t("blunder.sparringExit")}
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Desktop (lg+): three columns. Narrow screens: board on top, then a
           tab strip switching between the side panels (page scrolls). */}
@@ -1817,6 +2073,9 @@ const App = () => {
               }
               tokenStats={tokenStats}
               setMessages={setMessages}
+              dueBlundersCount={dueBlundersCount}
+              onStartBlunderDrill={handleStartBlunderDrill}
+              onLoadPgnGame={handleLoadGameFromCoachHistory}
             />
           ) : (
             <ChatPanel
@@ -1881,15 +2140,32 @@ const App = () => {
         report={gameReport}
         moveHistory={moveHistory}
         onJumpToMove={handleJumpToMove}
-        onReviewBlunders={() => setBlunderReviewOpen(true)}
+        onReviewBlunders={(list) =>
+          handleStartBlunderDrill(
+            list && list.length > 0 ? list : gameReport?.blunders || [],
+          )
+        }
+        onOpenCoachDashboard={() => setCoachDashboardOpen(true)}
       />
 
-      {blunderReviewOpen && gameReport?.blunders?.length > 0 && (
+      {blunderReviewSession && blunderReviewSession.blunders?.length > 0 && (
         <BlunderReviewMode
-          blunders={gameReport.blunders}
-          onClose={() => setBlunderReviewOpen(false)}
+          blunders={blunderReviewSession.blunders}
+          title={blunderReviewSession.title}
+          onClose={() => setBlunderReviewSession(null)}
+          onPracticeFromPosition={handlePracticeBlunderPosition}
+          onBlunderReviewed={handleBlunderReviewed}
+          onCacheAiExplanation={handleCacheBlunderAi}
         />
       )}
+
+      <CoachDashboard
+        mode="modal"
+        open={coachDashboardOpen}
+        onClose={() => setCoachDashboardOpen(false)}
+        onStartBlunderDrill={handleStartBlunderDrill}
+        onLoadPgnGame={handleLoadGameFromCoachHistory}
+      />
 
       <PositionSetupDialog
         open={positionSetupOpen}

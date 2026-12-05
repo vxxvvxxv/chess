@@ -239,6 +239,7 @@ const useEngineCoach = ({
   setGameReport,
   setGameReportOpen,
   onAutoExplainMove,
+  onAnalysisComplete = null,
   gameEpochRef = null,
 }) => {
   const messageSeedReference = useRef(0);
@@ -523,11 +524,13 @@ const useEngineCoach = ({
           {
             result: options?.result ?? null,
             baselineElo: options?.baselineElo ?? getElo(),
+            playerColor: options?.playerColor ?? null,
           },
         );
         // A report for a game that was replaced meanwhile must not pop up.
         if (report && getEpoch() === epoch) {
           setGameReport(report);
+          onAnalysisComplete?.(report, history, options);
           if (options?.openDialog !== false) {
             setGameReportOpen(true);
           }
@@ -543,6 +546,7 @@ const useEngineCoach = ({
     },
     [
       getEpoch,
+      onAnalysisComplete,
       setIsAnalyzing,
       setAnalysisProgress,
       setGameReport,
