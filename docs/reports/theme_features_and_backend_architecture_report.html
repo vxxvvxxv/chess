@@ -1,0 +1,2157 @@
+<!doctype html>
+<html lang="ru" data-theme="system">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
+  <title>Chess King — Функционал из 9 тем, Архитектура и нужен ли Backend?</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    /* ========================================================================
+       1. DESIGN TOKENS — LIGHT / DARK / SYSTEM (WCAG AA/AAA PARITY)
+       ======================================================================== */
+    :root {
+      color-scheme: light dark;
+      --bg: #f5f7fa;
+      --surface: #ffffff;
+      --surface-2: #edf1f6;
+      --surface-3: #e3e9f1;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #d5dde8;
+      --border-strong: #94a3b8;
+      --primary: #0f6e50;
+      --primary-hover: #0a583f;
+      --primary-fg: #ffffff;
+      --primary-soft: rgba(15, 110, 80, 0.11);
+      --indigo: #4338ca;
+      --indigo-soft: rgba(67, 56, 202, 0.11);
+      --cyan: #0e7490;
+      --cyan-soft: rgba(14, 116, 144, 0.11);
+      --amber: #b45309;
+      --amber-soft: rgba(180, 83, 9, 0.12);
+      --red: #b91c1c;
+      --red-soft: rgba(185, 28, 28, 0.11);
+      --glass: rgba(255, 255, 255, 0.86);
+      --shadow: 0 1px 2px rgba(15, 23, 42, 0.05), 0 10px 28px rgba(15, 23, 42, 0.06);
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      --font-display: 'Space Grotesk', 'Inter', system-ui, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+      /* Heatmap greens (Light) */
+      --hm-0: #e5ebf2;
+      --hm-1: #b7e4c7;
+      --hm-2: #52b788;
+      --hm-3: #2d6a4f;
+      --hm-4: #1b4332;
+      /* SVG Architecture Palette (Light) */
+      --svg-bg: #f8fafc;
+      --svg-card: #ffffff;
+      --svg-card-alt: #f1f5f9;
+      --svg-stroke: #cbd5e1;
+      --svg-text: #0f172a;
+      --svg-muted: #475569;
+      --svg-arrow: #64748b;
+    }
+
+    html[data-resolved-theme="dark"] {
+      color-scheme: dark;
+      --bg: #0b0f17;
+      --surface: #121824;
+      --surface-2: #192233;
+      --surface-3: #222e44;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --border: #263248;
+      --border-strong: #475569;
+      --primary: #34d399;
+      --primary-hover: #5eead4;
+      --primary-fg: #052218;
+      --primary-soft: rgba(52, 211, 153, 0.14);
+      --indigo: #818cf8;
+      --indigo-soft: rgba(129, 140, 248, 0.16);
+      --cyan: #38bdf8;
+      --cyan-soft: rgba(56, 189, 248, 0.14);
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.15);
+      --red: #f87171;
+      --red-soft: rgba(248, 113, 113, 0.15);
+      --glass: rgba(15, 21, 33, 0.86);
+      --shadow: 0 2px 6px rgba(0, 0, 0, 0.4), 0 14px 36px rgba(0, 0, 0, 0.45);
+      --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
+      /* Heatmap greens (Dark) */
+      --hm-0: #1a2436;
+      --hm-1: #12402d;
+      --hm-2: #1a6b48;
+      --hm-3: #28a76d;
+      --hm-4: #4ade80;
+      /* SVG Architecture Palette (Dark) */
+      --svg-bg: #0e1420;
+      --svg-card: #161f2f;
+      --svg-card-alt: #1d283c;
+      --svg-stroke: #2e3d57;
+      --svg-text: #f1f5f9;
+      --svg-muted: #94a3b8;
+      --svg-arrow: #7c8ea8;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.58;
+      font-size: 14.5px;
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    a { color: var(--cyan); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    button { font-family: inherit; cursor: pointer; }
+    button:focus-visible, a:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.86em;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 1px 5px;
+      border-radius: 5px;
+    }
+    .mono { font-family: var(--font-mono); }
+    .tabular { font-variant-numeric: tabular-nums; }
+
+    /* ========================================================================
+       2. STICKY HEADER
+       ======================================================================== */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 60;
+      background: var(--glass);
+      backdrop-filter: blur(14px) saturate(160%);
+      -webkit-backdrop-filter: blur(14px) saturate(160%);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-inner {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 11px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, var(--primary), var(--cyan));
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-size: 17px;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+    html[data-resolved-theme="dark"] .brand-icon { color: #052218; }
+    .brand-title { font-weight: 700; font-size: 14px; letter-spacing: -0.015em; line-height: 1.2; }
+    .brand-sub { font-size: 11.5px; color: var(--muted); display: block; }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+    .nav-links a {
+      color: var(--muted);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 6px 10px;
+      border-radius: 7px;
+      text-decoration: none;
+      transition: background 0.15s, color 0.15s;
+    }
+    .nav-links a:hover { background: var(--surface-2); color: var(--text); text-decoration: none; }
+
+    .theme-seg {
+      display: inline-flex;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 3px;
+      border-radius: 9px;
+      gap: 2px;
+    }
+    .theme-seg button {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 6px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: background 0.15s, color 0.15s, box-shadow 0.15s;
+    }
+    .theme-seg button:hover { color: var(--text); }
+    .theme-seg button[aria-pressed="true"] {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: var(--shadow-sm);
+    }
+
+    /* ========================================================================
+       3. CONTAINER, HERO & SECTION SHELLS
+       ======================================================================== */
+    .container {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 28px 22px 84px;
+      display: flex;
+      flex-direction: column;
+      gap: 44px;
+    }
+
+    .hero {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 34px 38px;
+      box-shadow: var(--shadow);
+      position: relative;
+      overflow: hidden;
+    }
+    .hero::before {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 4px;
+      background: linear-gradient(90deg, var(--primary), var(--cyan), var(--indigo));
+    }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--primary);
+      background: var(--primary-soft);
+      padding: 5px 12px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+    }
+    .hero h1 {
+      margin: 0 0 12px;
+      font-family: var(--font-display);
+      font-size: clamp(25px, 3.2vw, 38px);
+      line-height: 1.15;
+      letter-spacing: -0.025em;
+      max-width: 980px;
+    }
+    .hero-lead {
+      margin: 0 0 24px;
+      font-size: 15.5px;
+      color: var(--muted);
+      max-width: 920px;
+    }
+
+    .verdict-strip {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+    .verdict-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--primary);
+      border-radius: var(--radius-md);
+      padding: 15px 18px;
+    }
+    .verdict-box.backend { border-left-color: var(--indigo); }
+    .verdict-box h3 {
+      margin: 0 0 5px;
+      font-size: 14px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .verdict-box p { margin: 0; font-size: 13.5px; color: var(--muted); }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .kpi {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 15px 17px;
+    }
+    .kpi-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+    .kpi-val {
+      font-family: var(--font-display);
+      font-size: 26px;
+      font-weight: 700;
+      margin: 4px 0 2px;
+      line-height: 1.15;
+    }
+    .kpi-sub { font-size: 12px; color: var(--muted); }
+
+    section.report-sec {
+      scroll-margin-top: 76px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .sec-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .sec-kicker {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--primary);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 4px;
+    }
+    .sec-head h2 {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: clamp(21px, 2.4vw, 29px);
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+    }
+    .sec-desc {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 14.5px;
+      max-width: 900px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 22px 24px;
+      box-shadow: var(--shadow);
+    }
+
+    /* ========================================================================
+       4. PILLS, BADGES & FILTERS
+       ======================================================================== */
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+    .pill-new { background: var(--primary-soft); color: var(--primary); border-color: color-mix(in srgb, var(--primary) 30%, transparent); }
+    .pill-boost { background: var(--indigo-soft); color: var(--indigo); border-color: color-mix(in srgb, var(--indigo) 30%, transparent); }
+    .pill-done { background: var(--cyan-soft); color: var(--cyan); border-color: color-mix(in srgb, var(--cyan) 30%, transparent); }
+    .pill-zero { background: var(--surface-2); color: var(--text); border-color: var(--border); font-family: var(--font-mono); font-size: 11px; }
+    .pill-warn { background: var(--amber-soft); color: var(--amber); border-color: color-mix(in srgb, var(--amber) 30%, transparent); }
+    .pill-red { background: var(--red-soft); color: var(--red); border-color: color-mix(in srgb, var(--red) 30%, transparent); }
+
+    .filter-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .filter-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 6px 13px;
+      border-radius: 999px;
+      transition: all 0.15s ease;
+    }
+    .filter-btn:hover { border-color: var(--border-strong); color: var(--text); }
+    .filter-btn[aria-pressed="true"] {
+      background: var(--primary);
+      color: var(--primary-fg);
+      border-color: var(--primary);
+    }
+
+    /* ========================================================================
+       5. FEATURE TABLE & CARDS
+       ======================================================================== */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--surface);
+    }
+    table.data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.2px;
+      min-width: 880px;
+    }
+    .data-table th, .data-table td {
+      padding: 12px 14px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    .data-table thead th {
+      background: var(--surface-2);
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+    .data-table tbody tr:last-child td { border-bottom: none; }
+    .data-table tbody tr.is-hidden { display: none; }
+    .data-table tbody tr:hover td { background: color-mix(in srgb, var(--surface-2) 45%, transparent); }
+
+    .feature-cards-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .feat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 15px;
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.16s ease, border-color 0.16s ease;
+    }
+    .feat-card:hover { transform: translateY(-2px); border-color: var(--primary); }
+    .feat-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .feat-card h3 { margin: 0; font-size: 15px; font-weight: 700; line-height: 1.3; }
+    .feat-card p { margin: 0; font-size: 13px; color: var(--muted); }
+    .feat-meta {
+      margin-top: auto;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    /* ========================================================================
+       6. INTERACTIVE MINI-WIDGETS (WDL + MULTIPV + CHIPS / RADAR + HEATMAP)
+       ======================================================================== */
+    .demos-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+    }
+    .demo-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 20px 22px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      transition: all 0.25s ease;
+    }
+    .demo-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .demo-head h3 { margin: 0; font-size: 15.5px; font-weight: 700; }
+    .demo-sub { font-size: 12px; color: var(--muted); }
+
+    .ctrl-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .mini-btn {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 7px;
+      transition: all 0.14s ease;
+    }
+    .mini-btn:hover { border-color: var(--primary); }
+    .mini-btn[aria-pressed="true"], .mini-btn.active {
+      background: var(--primary);
+      color: var(--primary-fg);
+      border-color: var(--primary);
+    }
+
+    /* WDL Probability Bar */
+    .wdl-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .wdl-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .wdl-track {
+      height: 28px;
+      border-radius: 8px;
+      overflow: hidden;
+      display: flex;
+      border: 1px solid var(--border-strong);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+    .wdl-seg {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      white-space: nowrap;
+      transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .wdl-w { background: #f8fafc; color: #0f172a; }
+    .wdl-d { background: #64748b; color: #ffffff; }
+    .wdl-l { background: #1e293b; color: #f8fafc; }
+
+    /* MultiPV rows */
+    .pv-list { display: flex; flex-direction: column; gap: 6px; }
+    .pv-row {
+      width: 100%;
+      text-align: left;
+      display: grid;
+      grid-template-columns: 36px 56px 1fr;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      transition: border-color 0.14s, background 0.14s;
+    }
+    .pv-row:hover { border-color: var(--primary); }
+    .pv-row.active {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+    .pv-rank { font-size: 10.5px; font-weight: 700; color: var(--muted); }
+    .pv-score {
+      font-weight: 700;
+      text-align: center;
+      padding: 2px 5px;
+      border-radius: 5px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+    .pv-score.pos { color: var(--primary); }
+    .pv-score.neg { color: var(--red); }
+
+    /* Quick AI Chips */
+    .ai-chips { display: flex; flex-wrap: wrap; gap: 7px; }
+    .ai-chip {
+      border: 1px solid color-mix(in srgb, var(--indigo) 35%, var(--border));
+      background: var(--indigo-soft);
+      color: var(--indigo);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 11px;
+      border-radius: 999px;
+      transition: all 0.14s ease;
+    }
+    .ai-chip:hover, .ai-chip.active {
+      background: var(--indigo);
+      color: #ffffff;
+    }
+    html[data-resolved-theme="dark"] .ai-chip:hover,
+    html[data-resolved-theme="dark"] .ai-chip.active { color: #0c0e1d; }
+
+    .ai-answer {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--indigo);
+      border-radius: 9px;
+      padding: 11px 13px;
+      font-size: 13px;
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .zen-hideable { transition: opacity 0.25s ease, filter 0.25s ease; }
+    .demo-card.zen-on .zen-hideable { opacity: 0.16; filter: blur(1.5px); pointer-events: none; }
+
+    /* Radar + Heatmap Widget */
+    .radar-layout {
+      display: grid;
+      grid-template-columns: 220px 1fr;
+      gap: 14px;
+      align-items: center;
+    }
+    .radar-svg { width: 100%; max-width: 220px; height: auto; display: block; margin: 0 auto; }
+    .radar-poly { transition: all 0.35s ease; }
+
+    .phase-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .phase-chip {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--cyan);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 11.5px;
+    }
+    .phase-chip.mid { border-top-color: var(--amber); }
+    .phase-chip.end { border-top-color: var(--red); }
+    .phase-chip strong { display: block; font-family: var(--font-mono); font-size: 13px; margin-top: 2px; }
+
+    .heatmap-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+    }
+    .heatmap-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+      font-size: 12px;
+    }
+    .heatmap-grid {
+      display: grid;
+      grid-template-columns: repeat(16, minmax(0, 1fr));
+      gap: 4px;
+    }
+    .hm-cell {
+      aspect-ratio: 1 / 1;
+      border-radius: 3px;
+      cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+    .hm-cell:hover { transform: scale(1.25); outline: 1.5px solid var(--text); }
+    .hm-0 { background: var(--hm-0); }
+    .hm-1 { background: var(--hm-1); }
+    .hm-2 { background: var(--hm-2); }
+    .hm-3 { background: var(--hm-3); }
+    .hm-4 { background: var(--hm-4); }
+    .hm-status {
+      margin-top: 8px;
+      font-size: 11.5px;
+      font-family: var(--font-mono);
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* ========================================================================
+       7. IMAGE GALLERY + LIGHTBOX
+       ======================================================================== */
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+    }
+    .img-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+    .img-card:hover { transform: translateY(-3px); border-color: var(--primary); box-shadow: var(--shadow); }
+    .img-wrap {
+      position: relative;
+      aspect-ratio: 16 / 9;
+      background: var(--surface-2);
+      overflow: hidden;
+      cursor: zoom-in;
+    }
+    .img-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.25s ease;
+    }
+    .img-card:hover .img-wrap img { transform: scale(1.025); }
+    .zoom-hint {
+      position: absolute;
+      right: 10px;
+      bottom: 10px;
+      background: rgba(15, 23, 42, 0.78);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: 999px;
+      backdrop-filter: blur(6px);
+    }
+    .img-body {
+      padding: 15px 17px 17px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex: 1;
+    }
+    .img-body h3 { margin: 0; font-size: 14.5px; font-weight: 700; line-height: 1.3; }
+    .img-body p { margin: 0; font-size: 12.8px; color: var(--muted); }
+
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: rgba(6, 10, 18, 0.88);
+      backdrop-filter: blur(8px);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      padding: 24px;
+      cursor: zoom-out;
+    }
+    .lightbox.open { display: flex; }
+    .lightbox img {
+      max-width: 95vw;
+      max-height: 84vh;
+      border-radius: 12px;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+    .lightbox-cap {
+      color: #e2e8f0;
+      font-size: 13.5px;
+      font-weight: 600;
+      text-align: center;
+      max-width: 900px;
+    }
+
+    /* ========================================================================
+       8. INLINE SVG ARCHITECTURE DIAGRAMS
+       ======================================================================== */
+    .arch-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 20px;
+    }
+    .arch-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 20px 24px 24px;
+      box-shadow: var(--shadow);
+    }
+    .arch-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .arch-card-head h3 { margin: 0; font-size: 16px; font-weight: 700; }
+    .arch-svg-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--svg-bg);
+      padding: 12px;
+    }
+    .arch-svg {
+      width: 100%;
+      min-width: 820px;
+      height: auto;
+      display: block;
+    }
+
+    /* ========================================================================
+       9. TRIGGERS & 3-STAGE ROADMAP
+       ======================================================================== */
+    .triggers-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .trigger-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
+    }
+    .trigger-box h3 {
+      margin: 0 0 10px;
+      font-size: 15px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .trigger-box ul {
+      margin: 0;
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      font-size: 13.5px;
+      color: var(--muted);
+    }
+    .trigger-box li strong { color: var(--text); }
+
+    .roadmap-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+    }
+    .stage-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 4px solid var(--primary);
+      border-radius: 16px;
+      padding: 20px 22px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .stage-card.stage-2 { border-top-color: var(--cyan); }
+    .stage-card.stage-3 { border-top-color: var(--indigo); }
+    .stage-num {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--primary);
+      text-transform: uppercase;
+    }
+    .stage-card.stage-2 .stage-num { color: var(--cyan); }
+    .stage-card.stage-3 .stage-num { color: var(--indigo); }
+    .stage-card h3 { margin: 0; font-size: 16.5px; line-height: 1.25; }
+    .stage-card ul {
+      margin: 0;
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .stage-card li strong { color: var(--text); }
+    .stage-foot {
+      margin-top: auto;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    footer.report-footer {
+      text-align: center;
+      font-size: 12.5px;
+      color: var(--muted);
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+    }
+
+    /* ========================================================================
+       10. RESPONSIVE BREAKPOINTS
+       ======================================================================== */
+    @media (max-width: 1080px) {
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .feature-cards-grid, .gallery-grid, .roadmap-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .demos-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 740px) {
+      .hero { padding: 24px 20px; }
+      .verdict-strip, .triggers-grid, .feature-cards-grid, .gallery-grid, .roadmap-grid, .radar-layout {
+        grid-template-columns: 1fr;
+      }
+      .nav-links { display: none; }
+      .phase-strip { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ======================================================================
+       STICKY HEADER WITH LIVE LIGHT / DARK / SYSTEM THEME SWITCHER
+       ====================================================================== -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">♞</div>
+        <div>
+          <span class="brand-title">Chess King · Аудит фич из 9 тем и Архитектура Backend</span>
+          <span class="brand-sub">Продуктовый разбор концептов 1A–3C vs кодовая база + Local-First vs Cloud</span>
+        </div>
+      </div>
+
+      <nav class="nav-links" aria-label="Навигация по разделам отчёта">
+        <a href="#inventory">1. Фичи из 9 тем</a>
+        <a href="#interactive-demos">2. Живые виджеты</a>
+        <a href="#gallery">3. Галерея (6)</a>
+        <a href="#architecture">4. Нужен ли Backend?</a>
+        <a href="#roadmap">5. Матрица и план</a>
+      </nav>
+
+      <div class="theme-seg" role="group" aria-label="Тема отчёта">
+        <button type="button" data-set-theme="system" aria-pressed="true">◐ Система</button>
+        <button type="button" data-set-theme="light" aria-pressed="false">☀ Светлая</button>
+        <button type="button" data-set-theme="dark" aria-pressed="false">☾ Тёмная</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- ====================================================================
+         HERO EXECUTIVE SUMMARY
+         ==================================================================== -->
+    <section class="hero">
+      <div class="eyebrow">Архитектурное исследование · 9 дизайн-концепций × Реальный стек Chess King</div>
+      <h1>Что полезного забрать из 9 дизайн-тем и нужен ли проекту Backend?</h1>
+      <p class="hero-lead">
+        Мы разобрали все три отчёта дизайн-исследователей (<strong>1A–1C Классика/Эфир</strong>, <strong>2A–2C Минимализм/Фокус</strong>, <strong>3A–3C Коучинг/Bento/Баухаус</strong>) и сверили каждую показанную в них фичу с текущей кодовой базой <code>src/</code> (<code>React 19</code>, <code>Stockfish 19 WASM</code>, <code>IndexedDB v2</code>, <code>vite-local-api-plugin.js</code>). Ниже — полная карта фич, интерактивные превью, 6 визуальных иллюстраций и честный ответ про бэкенд.
+      </p>
+
+      <div class="verdict-strip">
+        <div class="verdict-box">
+          <h3>✦ Что забрать из 9 тем прямо сейчас?</h3>
+          <p>
+            Из 14 выделенных паттернов <strong>3 крупных блока уже готовы</strong> в коде (Eval Bar с рисками, Opening Explorer с WDL, Blunder Vault SM-2 + JSON Backup), <strong>2 стоит усилить</strong> (MultiPV-карточка и фазы с ACPL), а <strong>9 сильных фич — полностью новые</strong> и не требуют бэкенда: <strong>WDL-шкала Stockfish 19</strong>, <strong>Focus/Zen Mode</strong>, <strong>Quick AI Chips</strong>, <strong>5-осевой SVG Radar + Heatmap</strong>, <strong><code>Ctrl+K</code> палитра</strong> и <strong>импорт партий с Lichess/Chess.com</strong>.
+          </p>
+        </div>
+        <div class="verdict-box backend">
+          <h3>⚖ Главный вердикт: нужен ли Backend?</h3>
+          <p>
+            <strong>Для 85% функционала (включая почти всё из 9 тем) Backend НЕ нужен.</strong> Текущий <strong>Local-First</strong> стек (браузер + <code>Stockfish 19 WASM</code> + <code>IndexedDB v2</code> + локальный TTS/CORS middleware) работает мгновенно, офлайн и стоит <strong>$0/мес</strong>. Сервер понадобится только ради <strong>синхронизации ПК ↔ телефон</strong>, <strong>OAuth Lichess</strong> или запуска как <strong>публичного SaaS</strong> для чужих пользователей.
+          </p>
+        </div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi">
+          <div class="kpi-label">Новые фичи из 9 тем</div>
+          <div class="kpi-val tabular" style="color: var(--primary);">9 + 2</div>
+          <div class="kpi-sub">9 новых фич · 2 усиления существующих</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Работают без бэкенда</div>
+          <div class="kpi-val tabular" style="color: var(--cyan);">100%</div>
+          <div class="kpi-sub">Все 11 улучшений из тем = 0 backend</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Текущая стоимость владения</div>
+          <div class="kpi-val tabular" style="color: var(--amber);">$0 / мес</div>
+          <div class="kpi-sub">Статика SPA + локальный движок + BYOK</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Визуальная база отчёта</div>
+          <div class="kpi-val tabular" style="color: var(--indigo);">6 + 4</div>
+          <div class="kpi-sub">6 иллюстраций (zoom) + 4 интерактивных SVG</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         SECTION 1: FEATURE INVENTORY (9 THEMES VS CURRENT CODEBASE)
+         ==================================================================== -->
+    <section id="inventory" class="report-sec">
+      <div class="sec-head">
+        <div>
+          <div class="sec-kicker">Раздел 01 · Продуктовая инвентаризация</div>
+          <h2>Инвентаризация фич из всех 9 тем: что уже есть vs что забрать</h2>
+          <p class="sec-desc">
+            Каждая строчка проверена по реальным файлам <code>src/lib/stockfish.js</code>, <code>src/components/chat-panel.jsx</code>, <code>src/components/coach-dashboard.jsx</code>, <code>src/components/opening-explorer-panel.jsx</code> и <code>src/components/settings-dialog.jsx</code>.
+          </p>
+        </div>
+        <div class="filter-bar" role="group" aria-label="Фильтр фич по статусу">
+          <button type="button" class="filter-btn" data-feat-filter="all" aria-pressed="true">Все (14)</button>
+          <button type="button" class="filter-btn" data-feat-filter="new" aria-pressed="false">🆕 Забрать новое (9)</button>
+          <button type="button" class="filter-btn" data-feat-filter="boost" aria-pressed="false">⚡ Усилить (2)</button>
+          <button type="button" class="filter-btn" data-feat-filter="done" aria-pressed="false">✅ Уже есть (3)</button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="data-table" id="featureTable">
+          <thead>
+            <tr>
+              <th style="width:19%">Фича / UX-паттерн</th>
+              <th style="width:11%">Откуда (темы)</th>
+              <th style="width:12%">Статус в коде</th>
+              <th style="width:30%">Что реально есть сейчас vs что добавляем</th>
+              <th style="width:14%">Оценка трудозатрат</th>
+              <th style="width:14%">Нужен Backend?</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr data-status="new">
+              <td><strong>1. WDL Probability Bar движка</strong><br><span class="mono" style="font-size:11px;color:var(--muted)">Win / Draw / Loss %</span></td>
+              <td><span class="pill pill-zero">1C</span> Broadcast</td>
+              <td><span class="pill pill-new">🆕 Новое</span></td>
+              <td>Сейчас WDL есть только в <code>opening-explorer-panel.jsx</code> (статистика мастеров Lichess). В <code>src/lib/stockfish.js</code> Stockfish 19 уже поддерживает <code>setoption name UCI_ShowWDL value true</code> — достаточно распарсить <code>wdl W D L</code> из строк <code>info</code>.</td>
+              <td><strong>Очень низкие</strong><br>~2–3 часа</td>
+              <td><span class="pill pill-zero">0 Backend</span></td>
+            </tr>
+            <tr data-status="boost">
+              <td><strong>2. Интерактивный MultiPV-3 переключатель</strong><br><span class="mono" style="font-size:11px;color:var(--muted)">3 ветки + nps + клик</span></td>
+              <td><span class="pill pill-zero">1B · 1C · 2A</span></td>
+              <td><span class="pill pill-boost">⚡ Усилить</span></td>
+              <td><code>stockfish.js</code> уже считает <code>MultiPV = 3</code>, а <code>AutoAnalysisPanel</code> выводит линии. Но стоит сделать компактную 3-строчную карточку с бейджами оценки, <code>nodes/s</code> и мгновенным переключением стрелок/просмотра по клику на любую ветку.</td>
+              <td><strong>Низкие</strong><br>~3–4 часа</td>
+              <td><span class="pill pill-zero">0 Backend</span></td>
+            </tr>
+            <tr data-status="new">
+              <td><strong>3. Быстрые чипы вопросов к ИИ</strong><br><span class="mono" style="font-size:11px;color:var(--muted)">Quick AI Prompt Chips</span></td>
+              <td><span class="pill pill-zero">1A · 2A · 2B · 3A</span></td>
+              <td><span class="pill pill-new">🆕 Новое</span></td>
+              <td>В <code>chat-panel.jsx</code> над полем ввода сейчас только кнопка Walkthrough. Добавим динамические чипы: <em>«Почему это зевок?»</em>, <em>«План за белых»</em>, <em>«Ловушка соперника»</em>, <em>«А если [2-й ход PV]?»</em> — 1 клик вместо набора текста.</td>
+              <td><strong>Очень низкие</strong><br>~2 часа</td>
+              <td><span class="pill pill-zero">0 Backend</span></td>
+            </tr>
+            <tr data-status="new">
+              <td><strong>4. Focus / Zen Mode</strong><br><span class="mono" style="font-size:11px;color:var(--muted)">Скрытие шума в 1 клик</span></td>
+              <td><span class="pill pill-zero">2C · 3B</span></td>
+              <td><span class="pill pill-new">🆕 Новое</span></td>
+              <td>Во время партии Eval Bar, бейджи, XP и панели могут отвлекать или провоцировать «подглядывать» оценку. Горячая клавиша <code>Z</code> / кнопка в тулбаре прячет всю телеметрию, оставляя чистую доску, фигуры и часы.</td>
+              <td><strong>Очень низкие</strong><br>~2 часа</td>
+              <td><span class="pill pill-zero">0 Backend</span></td>
+            </tr>
+            <tr data-status="new">
+              <td><strong>5. 5-осевой SVG Weakness Radar</strong><br><span class="mono" style="font-size:11px;color:var(--muted)">Паутинный график слабостей</span></td>
+              <td><span class="pill pill-zero">3A</span> Nordic Bento</td>
+              <td><span class="pill pill-new">🆕 Новое</span></td>
+              <td>В <code>coach-dashboard.jsx</code> радар слабостей сейчас показан обычными горизонтальными полосками (<code>weaknesses.byTheme</code>). 5-осевой SVG-радар (Дебют / Тактика / Эндшпиль / Цейтнот / Структура) мгновенно рисует «форму» профиля игрока.</td>
+              <td><strong>Низкие</strong><br>~3 часа</td>
+              <td><span class="pill pill-zero">0 Backend</span></td>
+            </tr>
+            <tr data-status="new">
+              <td><strong>6. Activity Heatmap + Стрики + Daily Goal XP</strong><br><span class="mono" style="font-size:11px;color:var(--muted)">Календарь как в GitHub/Lichess</span></td>
+              <td><span class="pill pill-zero">3A · 3B</span> Academy</td>
+              <td><span class="pill pill-new">🆕 Новое</span></td>
+              <td>В <code>coach-dashboard.jsx</code> сейчас есть только <code>currentStreak</code> побед подряд. Все метки времени игр (<code>gameStats.timestamp</code>) и повторений (<code>blunders.updatedAt</code>) уже в IndexedDB — из них бесплатно строится календарь-heatmap, ежедневный стрик и кольцо цели дня!</td>
+              <td><strong>Низкие</strong><br>~4 часа</td>
+              <td><span class="pill pill-zero">0 Backend</span></td>
+            </tr>
+            <tr data-status="boost">
+              <td><strong>7. Геометрические фазы + ACPL + Анализ цейтнота</strong><br><span class="mono" style="font-size:11px;color:var(--muted)">■ Дебют · ▲ Миттель · ● Эндшпиль</span></td>
+              <td><span class="pill pill-zero">3A · 3C</span> Bauhaus</td>
+              <td><span class="pill pill-boost">⚡ Усилить</span></td>
+              <td><code>PhaseBar</code> в <code>coach-dashboard.jsx</code> сейчас показывает только <code>%</code> точности. Добавим colorblind-safe геометрию (<code>■/▲/●</code>), среднюю потерю сантипешек (<code>ACPL</code>) по фазам и долю зевков в цейтноте (&lt;90 сек на часах <code>use-chess-clock.js</code>).</td>
+              <td><strong>Низкие</strong><br>~3 часа</td>
+              <td><span class="pill pill-zero">0 Backend</span></td>
+            </tr>
+            <tr data-status="new">
+              <td><strong>8. Command Palette (<code>Ctrl+K</code> / <code>Cmd+K</code>)</strong><br><span class="mono" style="font-size:11px;color:var(--muted)">Быстрый пульт действий</span></td>
+              <td><span class="pill pill-zero">2A</span> Linear</td>
+              <td><span class="pill pill-new">🆕 Новое</span></td>
+              <td>Мгновенный поиск команд с клавиатуры: сменить одну из 10 дизайн-тем, включить Focus Mode, вставить FEN/PGN, запустить Blunder Drill, открыть Настройки или Дебютный тренажёр.</td>
+              <td><strong>Низкие</strong><br>~3–4 часа</td>
+              <td><span class="pill pill-zero">0 Backend</span></td>
+            </tr>
+            <tr data-status="new">
+              <td><strong>9. Независимый выбор доски, фигур и звуков</strong><br><span class="mono" style="font-size:11px;color:var(--muted)">Decoupled Board &amp; Audio</span></td>
+              <td><span class="pill pill-zero">1A · 1B · 2B</span></td>
+              <td><span class="pill pill-new">🆕 Новое</span></td>
+              <td>В <code>settings-dialog.jsx</code> пока нет выбора доски/фигур/звука отдельно от темы. Разделение позволит сочетать, например, строгий UI <code>Linear Precision</code> с тёплой доской <code>Walnut</code>, фигурами Staunton/Neo и звуком дерева.</td>
+              <td><strong>Средние</strong><br>~4–5 часов</td>
+              <td><span class="pill pill-zero">0 Backend</span></td>
+            </tr>
+            <tr data-status="new">
+              <td><strong>10. Импорт партий с Lichess / Chess.com по нику</strong><br><span class="mono" style="font-size:11px;color:var(--muted)">Массовый разбор в Blunder Vault</span></td>
+              <td><span class="pill pill-zero">3A · 3B · 3C</span></td>
+              <td><span class="pill pill-new">🆕 Новое</span></td>
+              <td>Забираем последние 10–20 партий по никнейму через открытые CORS-API Chess.com (<code>api.chess.com/pub/...</code>) и Lichess (<code>lichess.org/api/games/user/...</code> + уже имеющийся <code>lichessToken</code>), прогоняем Stockfish 19 WASM в очереди и наполняем Blunder Vault реальными ошибками!</td>
+              <td><strong>Средние</strong><br>~1 день</td>
+              <td><span class="pill pill-zero">0 Backend</span></td>
+            </tr>
+            <tr data-status="new">
+              <td><strong>11. «План тренера на сегодня» (Daily 3-Step Card)</strong><br><span class="mono" style="font-size:11px;color:var(--muted)">Умный чеклист дня</span></td>
+              <td><span class="pill pill-zero">2A–2C · 3A</span></td>
+              <td><span class="pill pill-new">🆕 Новое</span></td>
+              <td>Компактная карточка из 3 шагов: (1) закрыть N просроченных карточек Blunder Vault, (2) разобрать слабую фазу (напр., эндшпиль), (3) сыграть 1 тренировочную партию. Считается локально из IndexedDB, 0 AI-токенов.</td>
+              <td><strong>Очень низкие</strong><br>~2 часа</td>
+              <td><span class="pill pill-zero">0 Backend</span></td>
+            </tr>
+            <tr data-status="done">
+              <td><strong>12. Eval Bar с рисками + График + Move Badges + Кликабельные SAN в чате</strong></td>
+              <td><span class="pill pill-zero">1A–3C</span> Все</td>
+              <td><span class="pill pill-done">✅ Уже есть</span></td>
+              <td>Полностью реализовано в <code>eval-bar.jsx</code> (риски <code>±1..±4</code>), <code>move-history-sidebar.jsx</code>, <code>move-badges.js</code>, <code>chat-panel.jsx</code> (интерактивные SAN-ссылки + подсветка клеток + <code>WalkthroughCard</code> + локальная озвучка Piper/Edge).</td>
+              <td>Готово</td>
+              <td><span class="pill pill-zero">0 Backend</span></td>
+            </tr>
+            <tr data-status="done">
+              <td><strong>13. Lichess Opening Explorer (Masters &amp; DB + WDL + токен)</strong></td>
+              <td><span class="pill pill-zero">1A · 1C · 2A–2C</span></td>
+              <td><span class="pill pill-done">✅ Уже есть</span></td>
+              <td>Уже реализован в <code>opening-explorer-panel.jsx</code>: переключение Masters / Lichess, полосы W/D/L по ходам, автоследование за текущим FEN и сохранение личного токена Lichess (0 AI-токенов).</td>
+              <td>Готово</td>
+              <td><span class="pill pill-zero">0 Backend</span></td>
+            </tr>
+            <tr data-status="done">
+              <td><strong>14. Coach Dashboard + Blunder Vault SM-2 + JSON Export/Import + Light/Dark/System</strong></td>
+              <td><span class="pill pill-zero">3A · 3B · 3C</span></td>
+              <td><span class="pill pill-done">✅ Уже есть</span></td>
+              <td>Уже работают: <code>coach-dashboard.jsx</code> (W/L/D, ELO sparkline, история с фильтрами), <code>blunder-review-mode.jsx</code> (3 попытки, проверка альтернатив, плеер линии, спарринг), <code>coach-backup.js</code> (merge/replace JSON) и 3-режимная тема (+ ветка с 9 темами).</td>
+              <td>Готово</td>
+              <td><span class="pill pill-zero">0 Backend</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Highlight Cards for Top 6 Quick Wins -->
+      <div class="feature-cards-grid">
+        <article class="feat-card">
+          <div class="feat-card-top">
+            <span class="pill pill-new">🔥 Топ-1 Quick Win</span>
+            <span class="pill pill-zero">1C · ~2 часа · 0 Backend</span>
+          </div>
+          <h3>WDL-шкала Stockfish 19 (Win / Draw / Loss %)</h3>
+          <p>Для любителя «+1.65» часто абстрактно, а <strong>«68% победа · 24% ничья · 8% поражение»</strong> считывается за долю секунды. Stockfish 19 NNUE уже умеет выдавать WDL нативно по флагу <code>UCI_ShowWDL</code>.</p>
+          <div class="feat-meta"><span>Файл: <code>src/lib/stockfish.js</code></span><span>Сложность: ★☆☆</span></div>
+        </article>
+
+        <article class="feat-card">
+          <div class="feat-card-top">
+            <span class="pill pill-new">🔥 Топ-2 Quick Win</span>
+            <span class="pill pill-zero">1A/2B · ~2 часа · 0 Backend</span>
+          </div>
+          <h3>Контекстные Quick AI Chips над чатом</h3>
+          <p>Вместо ручного ввода промптов пользователь кликает на умные кнопки: <code>Почему это зевок?</code>, <code>План за белых</code>, <code>Ловушка соперника</code>, <code>Показать альтернативу</code>. Резко повышает частоту использования ИИ-тренера.</p>
+          <div class="feat-meta"><span>Файл: <code>chat-panel.jsx</code></span><span>Сложность: ★☆☆</span></div>
+        </article>
+
+        <article class="feat-card">
+          <div class="feat-card-top">
+            <span class="pill pill-new">🔥 Топ-3 Quick Win</span>
+            <span class="pill pill-zero">2C/3B · ~2 часа · 0 Backend</span>
+          </div>
+          <h3>Focus / Zen Mode во время партии</h3>
+          <p>Во время игры против бота важно думать самому, не отвлекаясь на полосу оценки, бейджи и счётчики. Режим Zen по клавише <code>Z</code> оставляет только доску, взятые фигуры и часы — а после партии открывает полный разбор.</p>
+          <div class="feat-meta"><span>Файл: <code>App.jsx</code> + <code>control-bar.jsx</code></span><span>Сложность: ★☆☆</span></div>
+        </article>
+
+        <article class="feat-card">
+          <div class="feat-card-top">
+            <span class="pill pill-new">📈 Удержание и мотивация</span>
+            <span class="pill pill-zero">3A/3B · ~4 часа · 0 Backend</span>
+          </div>
+          <h3>5-осевой SVG Radar + Activity Heatmap</h3>
+          <p>Превращает <code>CoachDashboard</code> в настоящий персональный центр роста: паутинный радар слабостей + календарь тренировок в стиле GitHub/Lichess + ежедневный стрик и кольцо цели SRS. Все данные уже есть в <code>IndexedDB</code>.</p>
+          <div class="feat-meta"><span>Файл: <code>coach-dashboard.jsx</code></span><span>Сложность: ★★☆</span></div>
+        </article>
+
+        <article class="feat-card">
+          <div class="feat-card-top">
+            <span class="pill pill-new">⚡ Киллер-фича роста</span>
+            <span class="pill pill-zero">API · ~1 день · 0 Backend</span>
+          </div>
+          <h3>Импорт партий с Lichess / Chess.com по нику</h3>
+          <p>Вводим никнейм → загружаем последние 10–20 реальных партий напрямую из браузера → Stockfish 19 WASM находит все зевки → они автоматически ложатся в <strong>Blunder Vault SRS</strong>! Бесплатная альтернатива платному Game Review.</p>
+          <div class="feat-meta"><span>Новый модуль: <code>game-importer.js</code></span><span>Сложность: ★★☆</span></div>
+        </article>
+
+        <article class="feat-card">
+          <div class="feat-card-top">
+            <span class="pill pill-new">⌨ Power-User UX</span>
+            <span class="pill pill-zero">2A/3C · ~3 часа · 0 Backend</span>
+          </div>
+          <h3>Command Palette (<code>Ctrl+K</code>) + Фазы <code>■▲●</code></h3>
+          <p>Мгновенный доступ с клавиатуры к 10 темам, загрузке FEN/PGN и режимам тренажёра, плюс colorblind-safe геометрические маркеры фаз (<code>■ Дебют</code>, <code>▲ Миттельшпиль</code>, <code>● Эндшпиль</code>) с метрикой <code>ACPL</code>.</p>
+          <div class="feat-meta"><span>Файлы: <code>command-palette.jsx</code></span><span>Сложность: ★★☆</span></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         SECTION 2: INTERACTIVE MINI-WIDGETS (TRY THE NEW FEATURES LIVE!)
+         ==================================================================== -->
+    <section id="interactive-demos" class="report-sec">
+      <div class="sec-head">
+        <div>
+          <div class="sec-kicker">Раздел 02 · Интерактивные прототипы (0 Backend)</div>
+          <h2>Попробуйте новые фичи вживую прямо в отчёте</h2>
+          <p class="sec-desc">
+            Оба интерактивных виджета ниже работают на чистом клиентском SVG/JS — ровно так же легко они встраиваются в наш React-интерфейс. Кликайте по позициям, линиям MultiPV, чипам ИИ, кнопке Focus Mode и профилям радара.
+          </p>
+        </div>
+      </div>
+
+      <div class="demos-grid">
+        <!-- LIVE WIDGET 1: WDL + MultiPV + Quick AI Chips + Focus Mode -->
+        <div class="demo-card" id="wdlDemoCard">
+          <div class="demo-head">
+            <div>
+              <h3>Виджет #1 · Stockfish 19 WDL + MultiPV-3 + Quick AI Chips</h3>
+              <div class="demo-sub">Из тем 1C (Broadcast), 2A (Linear) и 2B/3B (Chips &amp; Focus Mode)</div>
+            </div>
+            <button type="button" class="mini-btn" id="zenToggleBtn" aria-pressed="false">🧘 Focus Mode: ВЫКЛ</button>
+          </div>
+
+          <div class="ctrl-row" role="group" aria-label="Выбор тестовой позиции">
+            <span style="font-size:11.5px;color:var(--muted);font-weight:600;margin-right:4px">Позиция:</span>
+            <button type="button" class="mini-btn active" data-wdl-preset="eq">Равно (0.00)</button>
+            <button type="button" class="mini-btn" data-wdl-preset="adv">Атака (+1.84)</button>
+            <button type="button" class="mini-btn" data-wdl-preset="win">Перевес (+3.40)</button>
+            <button type="button" class="mini-btn" data-wdl-preset="blunder">Зевок (-2.95)</button>
+          </div>
+
+          <div class="wdl-box zen-hideable">
+            <div class="wdl-header">
+              <span>Stockfish 19 NNUE · <code>UCI_ShowWDL</code></span>
+              <span class="mono tabular" id="wdlMeta">Depth 24 · 2.1M n/s · Оценка: 0.00</span>
+            </div>
+            <div class="wdl-track tabular" aria-label="Вероятность победы, ничьей и поражения">
+              <div class="wdl-seg wdl-w" id="wdlW" style="width:26%">26% W</div>
+              <div class="wdl-seg wdl-d" id="wdlD" style="width:50%">50% D</div>
+              <div class="wdl-seg wdl-l" id="wdlL" style="width:24%">24% L</div>
+            </div>
+          </div>
+
+          <div class="zen-hideable">
+            <div style="font-size:11.5px;font-weight:700;color:var(--muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:0.04em">
+              MultiPV-3 (кликните любую линию для превью стрелки)
+            </div>
+            <div class="pv-list" id="pvList">
+              <button type="button" class="pv-row active" data-pv-idx="0">
+                <span class="pv-rank">PV1</span>
+                <span class="pv-score pos" id="pvScore0">+1.84</span>
+                <span id="pvLine0">14. Nd5! Nxd5 15. exd5 Nb6 16. Bb3</span>
+              </button>
+              <button type="button" class="pv-row" data-pv-idx="1">
+                <span class="pv-rank">PV2</span>
+                <span class="pv-score pos" id="pvScore1">+0.92</span>
+                <span id="pvLine1">14. Bg5 b4 15. Nce2 a5 16. Kb1</span>
+              </button>
+              <button type="button" class="pv-row" data-pv-idx="2">
+                <span class="pv-rank">PV3</span>
+                <span class="pv-score" id="pvScore2">+0.41</span>
+                <span id="pvLine2">14. Bb3 Nc5 15. Kb1 Bb7 16. Rhe1</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="zen-hideable">
+            <div style="font-size:11.5px;font-weight:700;color:var(--muted);margin-bottom:7px;text-transform:uppercase;letter-spacing:0.04em">
+              Quick AI Chips (1 клик → контекстный ответ с опорой на Stockfish)
+            </div>
+            <div class="ai-chips">
+              <button type="button" class="ai-chip active" data-ai-chip="blunder">❓ Почему 13…b5 — ошибка?</button>
+              <button type="button" class="ai-chip" data-ai-chip="plan">♟ План за белых</button>
+              <button type="button" class="ai-chip" data-ai-chip="trap">⚠ Ловушка соперника</button>
+              <button type="button" class="ai-chip" data-ai-chip="alt">🔀 Почему не 14. Bg5?</button>
+            </div>
+            <div class="ai-answer" id="aiChipAnswer" style="margin-top:9px">
+              <strong>ИИ-Тренер:</strong> Ход <code>13…b5?</code> ослабил ключевой пункт <code>d5</code> и оставил пешку <code>e5</code> без защиты коня <code>c6</code>. Вторжение <code>14. Nd5!</code> (PV1, <strong>+1.84</strong>) создаёт давление по линии <code>d</code> и даёт <strong>66%</strong> шансов на победу по WDL.
+            </div>
+          </div>
+        </div>
+
+        <!-- LIVE WIDGET 2: 5-Axis SVG Radar + Activity Heatmap + Phase ACPL -->
+        <div class="demo-card">
+          <div class="demo-head">
+            <div>
+              <h3>Виджет #2 · 5-осевой Weakness Radar + Heatmap + Фазы</h3>
+              <div class="demo-sub">Из тем 3A (Nordic Bento), 3B (Tactile Academy) и 3C (Neo-Bauhaus)</div>
+            </div>
+            <div class="ctrl-row">
+              <button type="button" class="mini-btn active" data-radar-mode="now">Сейчас</button>
+              <button type="button" class="mini-btn" data-radar-mode="after30">+30д SRS</button>
+            </div>
+          </div>
+
+          <!-- Colorblind-safe Neo-Bauhaus Phase Strip -->
+          <div class="phase-strip tabular">
+            <div class="phase-chip">
+              <span>■ ДЕБЮТ (1–12)</span>
+              <strong id="phOpen">86% · ACPL 18</strong>
+            </div>
+            <div class="phase-chip mid">
+              <span>▲ МИТТЕЛЬ (13–34)</span>
+              <strong id="phMid">75% · ACPL 37</strong>
+            </div>
+            <div class="phase-chip end">
+              <span>● ЭНДШПИЛЬ (35+)</span>
+              <strong id="phEnd">54% · ACPL 62</strong>
+            </div>
+          </div>
+
+          <!-- 5-Axis SVG Spider Radar + Daily Goal Ring -->
+          <div class="radar-layout">
+            <svg class="radar-svg" viewBox="0 0 220 205" role="img" aria-label="5-осевой радар слабостей">
+              <g transform="translate(110,104)">
+                <!-- Grid Pentagons (100%, 66%, 33%) -->
+                <polygon points="0,-72 68.5,-22.2 42.3,58.2 -42.3,58.2 -68.5,-22.2" fill="none" stroke="var(--border)" stroke-width="1"/>
+                <polygon points="0,-48 45.6,-14.8 28.2,38.8 -28.2,38.8 -45.6,-14.8" fill="none" stroke="var(--border)" stroke-dasharray="3 3" stroke-width="1"/>
+                <polygon points="0,-24 22.8,-7.4 14.1,19.4 -14.1,19.4 -22.8,-7.4" fill="none" stroke="var(--border)" stroke-width="1"/>
+                <!-- Spokes -->
+                <line x1="0" y1="0" x2="0" y2="-72" stroke="var(--border)"/>
+                <line x1="0" y1="0" x2="68.5" y2="-22.2" stroke="var(--border)"/>
+                <line x1="0" y1="0" x2="42.3" y2="58.2" stroke="var(--border)"/>
+                <line x1="0" y1="0" x2="-42.3" y2="58.2" stroke="var(--border)"/>
+                <line x1="0" y1="0" x2="-68.5" y2="-22.2" stroke="var(--border)"/>
+                <!-- Dynamic Data Polygon -->
+                <polygon id="radarPoly" class="radar-poly"
+                  points="0,-61.9 52.0,-16.9 30.5,41.9 -22.8,31.4 -32.9,-10.7"
+                  fill="var(--indigo-soft)" stroke="var(--indigo)" stroke-width="2.4" stroke-linejoin="round"/>
+                <!-- Data Vertices -->
+                <g id="radarDots" fill="var(--indigo)"></g>
+              </g>
+              <!-- Axis Labels -->
+              <g font-size="10.5" font-weight="700" fill="var(--muted)" text-anchor="middle" font-family="var(--font-sans)">
+                <text x="110" y="20">Дебют <tspan id="lbl0" fill="var(--text)">86%</tspan></text>
+                <text x="190" y="79">Тактика <tspan id="lbl1" fill="var(--text)">76%</tspan></text>
+                <text x="166" y="182">Структура <tspan id="lbl2" fill="var(--text)">72%</tspan></text>
+                <text x="54" y="182">Эндшпиль <tspan id="lbl3" fill="var(--text)">54%</tspan></text>
+                <text x="34" y="79">Цейтнот <tspan id="lbl4" fill="var(--text)">48%</tspan></text>
+              </g>
+            </svg>
+
+            <div style="display:flex;flex-direction:column;gap:10px">
+              <div style="background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:11px 13px;display:flex;align-items:center;gap:12px">
+                <svg width="54" height="54" viewBox="0 0 54 54" aria-label="Дневная цель 85%">
+                  <circle cx="27" cy="27" r="22" fill="none" stroke="var(--surface-3)" stroke-width="5"/>
+                  <circle cx="27" cy="27" r="22" fill="none" stroke="var(--primary)" stroke-width="5"
+                    stroke-dasharray="138.2" stroke-dashoffset="20.7" stroke-linecap="round" transform="rotate(-90 27 27)"/>
+                  <text x="27" y="31" text-anchor="middle" font-size="11.5" font-weight="800" fill="var(--text)" font-family="var(--font-mono)">85%</text>
+                </svg>
+                <div>
+                  <div style="font-size:12.5px;font-weight:700">Цель дня · 🔥 Стрик 12 дн</div>
+                  <div style="font-size:11.5px;color:var(--muted)" class="tabular">340 / 400 XP · Осталось 2 карточки Blunder Vault</div>
+                </div>
+              </div>
+              <div style="background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:11px 13px;font-size:12.5px">
+                <strong id="radarInsightTitle" style="color:var(--red)">⚠ Фокус недели: Цейтнот (48%) и Эндшпиль (54%)</strong>
+                <p id="radarInsightText" style="margin:4px 0 0;color:var(--muted)">62% критических зевков приходятся на остаток &lt;90 сек. Переключите кнопку «+30д SRS» сверху, чтобы увидеть целевой профиль.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- GitHub-style Activity Heatmap -->
+          <div class="heatmap-box">
+            <div class="heatmap-head">
+              <strong>Календарь тренировок (16 недель · из IndexedDB)</strong>
+              <span style="color:var(--muted)">Наведите на клетку для деталей</span>
+            </div>
+            <div class="heatmap-grid" id="heatmapGrid" aria-label="Тепловая карта ежедневных тренировок"></div>
+            <div class="hm-status">
+              <span id="hmHoverInfo">Наведите на любой день, чтобы увидеть партии, повторения SRS и XP</span>
+              <span>Меньше <span style="display:inline-flex;gap:3px;vertical-align:middle;margin:0 4px">
+                <i style="width:10px;height:10px;border-radius:2px;background:var(--hm-0);display:inline-block"></i>
+                <i style="width:10px;height:10px;border-radius:2px;background:var(--hm-1);display:inline-block"></i>
+                <i style="width:10px;height:10px;border-radius:2px;background:var(--hm-2);display:inline-block"></i>
+                <i style="width:10px;height:10px;border-radius:2px;background:var(--hm-3);display:inline-block"></i>
+                <i style="width:10px;height:10px;border-radius:2px;background:var(--hm-4);display:inline-block"></i>
+              </span> Больше</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         SECTION 3: VISUAL GALLERY (6 IMAGES WITH CLICK-TO-ZOOM LIGHTBOX)
+         ==================================================================== -->
+    <section id="gallery" class="report-sec">
+      <div class="sec-head">
+        <div>
+          <div class="sec-kicker">Раздел 03 · Визуальная галерея дизайна, фич и архитектуры</div>
+          <h2>6 иллюстраций: новые фичи, схемы архитектуры и UI-концепты</h2>
+          <p class="sec-desc">
+            Нажмите на любое изображение, чтобы открыть его во весь экран (клик или <code>Esc</code> закрывает просмотр). Первые 3 иллюстрации созданы специально под этот продуктово-архитектурный разбор; следующие 3 — эталонные мокапы направлений из предыдущего исследования.
+          </p>
+        </div>
+      </div>
+
+      <div class="gallery-grid">
+        <!-- New Illustration 1 -->
+        <article class="img-card">
+          <div class="img-wrap" data-zoom-src="feature_showcase_focus_and_wdl_v3_1796499201896.jpg" data-zoom-cap="Фичи во время партии: Focus Mode, WDL Probability Bar, Stockfish MultiPV-3, Ask AI Quick Chips и Move Quality Timeline">
+            <img src="feature_showcase_focus_and_wdl_v3_1796499201896.jpg" alt="UI концепт: Focus Mode, WDL Bar, MultiPV-3 и Quick AI Chips" loading="lazy" />
+            <span class="zoom-hint">🔍 Увеличить</span>
+          </div>
+          <div class="img-body">
+            <div style="display:flex;gap:6px;flex-wrap:wrap"><span class="pill pill-new">Новые фичи · Партия</span><span class="pill pill-zero">0 Backend</span></div>
+            <h3>Focus Mode, WDL-шкала, MultiPV-3 и Quick AI Chips</h3>
+            <p>Как объединить спокойную доску, вероятности Win/Draw/Loss, 3 ветки Stockfish, чипы быстрых вопросов к ИИ и шкалу качества ходов без перегруза экрана.</p>
+          </div>
+        </article>
+
+        <!-- New Illustration 2 -->
+        <article class="img-card">
+          <div class="img-wrap" data-zoom-src="feature_showcase_srs_radar_heatmap_1796499159866.jpg" data-zoom-cap="Фичи дашборда тренера: 5-осевой Tactical Weakness Radar, Daily Streak & XP Heatmap, Blunder Vault SRS очередь и кольца Phase Accuracy">
+            <img src="feature_showcase_srs_radar_heatmap_1796499159866.jpg" alt="UI концепт дашборда: Weakness Radar, Heatmap, Blunder Vault SRS и Phase Accuracy" loading="lazy" />
+            <span class="zoom-hint">🔍 Увеличить</span>
+          </div>
+          <div class="img-body">
+            <div style="display:flex;gap:6px;flex-wrap:wrap"><span class="pill pill-new">Новые фичи · Аналитика</span><span class="pill pill-zero">0 Backend</span></div>
+            <h3>Weakness Radar, Heatmap стриков, SRS-очередь и кольца фаз</h3>
+            <p>Эволюция нашего <code>CoachDashboard</code> в Bento-аналитику: 5-осевой радар, календарь тренировок, прогресс интервалов <code>1d → 3d → 7d → Mastered</code> и точность по фазам.</p>
+          </div>
+        </article>
+
+        <!-- New Illustration 3 -->
+        <article class="img-card">
+          <div class="img-wrap" data-zoom-src="architecture_local_vs_backend_1796499168233.jpg" data-zoom-cap="Сравнение архитектур: Local-First (текущий стек Chess King) vs Optional Hybrid Cloud Backend (при масштабировании в SaaS)">
+            <img src="architecture_local_vs_backend_1796499168233.jpg" alt="Архитектурная схема: Local-First Architecture vs Optional Hybrid Cloud Backend" loading="lazy" />
+            <span class="zoom-hint">🔍 Увеличить</span>
+          </div>
+          <div class="img-body">
+            <div style="display:flex;gap:6px;flex-wrap:wrap"><span class="pill pill-boost">Архитектура</span><span class="pill pill-zero">Local vs Cloud</span></div>
+            <h3>Инфографика: Local-First (сейчас) vs Hybrid Backend (будущее)</h3>
+            <p>Наглядное сопоставление клиентской архитектуры (<code>Stockfish 19 WASM + IndexedDB + Local TTS</code>) и опционального облачного слоя с <code>Edge API / Postgres / Sync</code>.</p>
+          </div>
+        </article>
+
+        <!-- Existing Mockup 1 -->
+        <article class="img-card">
+          <div class="img-wrap" data-zoom-src="mockup_classic_walnut_light_1796467938028.jpg" data-zoom-cap="Направление 1 (1A–1C): Walnut & Parchment Atelier — тёплая классика, деревянная доска, книжная типографика">
+            <img src="mockup_classic_walnut_light_1796467938028.jpg" alt="Дизайн-мокап 1A: Walnut & Parchment Atelier" loading="lazy" />
+            <span class="zoom-hint">🔍 Увеличить</span>
+          </div>
+          <div class="img-body">
+            <div style="display:flex;gap:6px;flex-wrap:wrap"><span class="pill pill-done">Дизайн 1A–1C</span><span class="pill pill-zero">Классика</span></div>
+            <h3>Направление 1 · Walnut Atelier / Swiss Forest / Broadcast</h3>
+            <p>Источник идей: WDL-телеметрия турнирного эфира, чипы вопросов над чатом и независимая настройка текстуры доски/фигур. <a href="design_alternatives_1_classic_editorial.html" target="_blank">Отчёт #1 →</a></p>
+          </div>
+        </article>
+
+        <!-- Existing Mockup 2 -->
+        <article class="img-card">
+          <div class="img-wrap" data-zoom-src="mockup_minimal_linear_light_1796467948493.jpg" data-zoom-cap="Направление 2 (2A–2C): Linear Precision / Apple Porcelain / Calm Study Paper — минимализм и анти-усталость">
+            <img src="mockup_minimal_linear_light_1796467948493.jpg" alt="Дизайн-мокап 2A: Linear Precision" loading="lazy" />
+            <span class="zoom-hint">🔍 Увеличить</span>
+          </div>
+          <div class="img-body">
+            <div style="display:flex;gap:6px;flex-wrap:wrap"><span class="pill pill-done">Дизайн 2A–2C</span><span class="pill pill-zero">Минимализм</span></div>
+            <h3>Направление 2 · Linear Precision / Apple Spatial / Study Paper</h3>
+            <p>Источник идей: <code>Ctrl+K</code> Command Palette, Focus/Zen Mode, компактная 4-я вкладка «Прогресс» в правой панели и MultiPV-строки. <a href="design_alternatives_2_modern_minimal.html" target="_blank">Отчёт #2 →</a></p>
+          </div>
+        </article>
+
+        <!-- Existing Mockup 3 -->
+        <article class="img-card">
+          <div class="img-wrap" data-zoom-src="mockup_bento_coach_light_1796467958168.jpg" data-zoom-cap="Направление 3 (3A–3C): Nordic Bento Coach / Tactile Academy / Neo-Bauhaus Tactical Lab — аналитика и SRS">
+            <img src="mockup_bento_coach_light_1796467958168.jpg" alt="Дизайн-мокап 3A: Nordic Bento Coach" loading="lazy" />
+            <span class="zoom-hint">🔍 Увеличить</span>
+          </div>
+          <div class="img-body">
+            <div style="display:flex;gap:6px;flex-wrap:wrap"><span class="pill pill-done">Дизайн 3A–3C</span><span class="pill pill-zero">Коучинг</span></div>
+            <h3>Направление 3 · Nordic Bento / Tactile Academy / Neo-Bauhaus</h3>
+            <p>Источник идей: 5-осевой SVG Radar, стрики и Daily Goal XP, чеклист плана на сегодня и геометрическая кодировка фаз <code>■ ▲ ●</code> с ACPL. <a href="design_alternatives_3_coaching_bento.html" target="_blank">Отчёт #3 →</a></p>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         SECTION 4: ARCHITECTURE DIAGRAMS (INLINE SVG) & BACKEND VERDICT
+         ==================================================================== -->
+    <section id="architecture" class="report-sec">
+      <div class="sec-head">
+        <div>
+          <div class="sec-kicker">Раздел 04 · Архитектура системы</div>
+          <h2>Нужен ли Backend? Разбор текущей и целевой архитектуры</h2>
+          <p class="sec-desc">
+            В нашем приложении уже заложена сильная <strong>Local-First</strong> архитектура: вся шахматная математика, база партий и Blunder Vault SRS работают локально в браузере, а крошечный Node-плагин <code>vite-local-api-plugin.js</code> закрывает только локальную озвучку Piper/Edge и CORS для Claude на <code>127.0.0.1</code>.
+          </p>
+        </div>
+      </div>
+
+      <div class="arch-grid">
+        <!-- SVG ARCHITECTURE DIAGRAM #1: CURRENT LOCAL-FIRST -->
+        <div class="arch-card">
+          <div class="arch-card-head">
+            <div>
+              <h3>Схема #1 · Текущая архитектура: 100% Local-First (0 внешнего бэкенда · $0/мес)</h3>
+              <div style="font-size:12.5px;color:var(--muted)">Реальные модули Chess King: всё хранится у пользователя, мгновенный отклик, работает офлайн</div>
+            </div>
+            <span class="pill pill-new">Рекомендуется сейчас (Этап 1)</span>
+          </div>
+
+          <div class="arch-svg-wrap">
+            <svg class="arch-svg" viewBox="0 0 1100 410" role="img" aria-label="Схема текущей Local-First архитектуры Chess King">
+              <defs>
+                <marker id="ar-pri" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <path d="M 0 1 L 9 5 L 0 9 z" fill="var(--primary)"/>
+                </marker>
+                <marker id="ar-cyn" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <path d="M 0 1 L 9 5 L 0 9 z" fill="var(--cyan)"/>
+                </marker>
+                <marker id="ar-ind" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <path d="M 0 1 L 9 5 L 0 9 z" fill="var(--indigo)"/>
+                </marker>
+              </defs>
+
+              <!-- Outer Browser Container -->
+              <rect x="16" y="16" width="690" height="378" rx="16" fill="var(--svg-card)" stroke="var(--primary)" stroke-width="2" stroke-dasharray="6 4"/>
+              <text x="36" y="42" font-size="13" font-weight="800" fill="var(--primary)" font-family="var(--font-mono)">BROWSER RUNTIME · LOCAL-FIRST SPA (0 MS LATENCY · OFFLINE READY)</text>
+
+              <!-- React 19 UI Core -->
+              <rect x="38" y="60" width="646" height="92" rx="12" fill="var(--svg-card-alt)" stroke="var(--svg-stroke)" stroke-width="1.5"/>
+              <text x="58" y="86" font-size="14" font-weight="800" fill="var(--svg-text)">React 19 + Tailwind v4 + Zustand (10 тем дизайна + Light/Dark/System)</text>
+              <text x="58" y="108" font-size="12" fill="var(--svg-muted)">BoardPanel · EvalBar + WDL · ChatPanel + Quick Chips · CoachDashboard (Radar + Heatmap) · BlunderReview · Focus Mode · Ctrl+K</text>
+              <rect x="58" y="120" width="118" height="22" rx="5" fill="var(--primary-soft)"/>
+              <text x="117" y="135" text-anchor="middle" font-size="11" font-weight="700" fill="var(--primary)" font-family="var(--font-mono)">chess.js v1.4</text>
+              <rect x="186" y="120" width="146" height="22" rx="5" fill="var(--cyan-soft)"/>
+              <text x="259" y="135" text-anchor="middle" font-size="11" font-weight="700" fill="var(--cyan)" font-family="var(--font-mono)">react-chessboard</text>
+              <rect x="342" y="120" width="150" height="22" rx="5" fill="var(--indigo-soft)"/>
+              <text x="417" y="135" text-anchor="middle" font-size="11" font-weight="700" fill="var(--indigo)" font-family="var(--font-mono)">SM-2 SRS Engine</text>
+              <rect x="502" y="120" width="162" height="22" rx="5" fill="var(--amber-soft)"/>
+              <text x="583" y="135" text-anchor="middle" font-size="11" font-weight="700" fill="var(--amber)" font-family="var(--font-mono)">JSON Backup Export</text>
+
+              <!-- Internal Arrows down -->
+              <line x1="160" y1="152" x2="160" y2="200" stroke="var(--primary)" stroke-width="2" marker-end="url(#ar-pri)" marker-start="url(#ar-pri)"/>
+              <line x1="485" y1="152" x2="485" y2="200" stroke="var(--cyan)" stroke-width="2" marker-end="url(#ar-cyn)" marker-start="url(#ar-cyn)"/>
+
+              <!-- Web Worker: Stockfish 19 WASM -->
+              <rect x="38" y="204" width="290" height="168" rx="12" fill="var(--svg-card-alt)" stroke="var(--primary)" stroke-width="1.6"/>
+              <text x="56" y="230" font-size="13.5" font-weight="800" fill="var(--svg-text)">Web Worker: Stockfish 19 WASM</text>
+              <text x="56" y="249" font-size="11.5" fill="var(--primary)" font-family="var(--font-mono)">stockfish-19-lite-single.js</text>
+              <text x="56" y="274" font-size="12" fill="var(--svg-muted)">• MultiPV = 3 (топ-3 ветки анализа)</text>
+              <text x="56" y="294" font-size="12" fill="var(--svg-muted)">• UCI_ShowWDL → Win/Draw/Loss %</text>
+              <text x="56" y="314" font-size="12" fill="var(--svg-muted)">• Очередь запросов + батч-анализ PGN</text>
+              <text x="56" y="334" font-size="12" fill="var(--svg-muted)">• 0 затрат на серверный CPU</text>
+              <text x="56" y="356" font-size="11" font-weight="700" fill="var(--primary)" font-family="var(--font-mono)">src/lib/stockfish.js</text>
+
+              <!-- IndexedDB v2 + LocalStorage -->
+              <rect x="348" y="204" width="336" height="168" rx="12" fill="var(--svg-card-alt)" stroke="var(--cyan)" stroke-width="1.6"/>
+              <text x="366" y="230" font-size="13.5" font-weight="800" fill="var(--svg-text)">Локальное хранилище (IndexedDB v2)</text>
+              <text x="366" y="249" font-size="11.5" fill="var(--cyan)" font-family="var(--font-mono)">DB: chess-games-db (v2)</text>
+              <text x="366" y="274" font-size="12" fill="var(--svg-muted)">• games — сохранённые партии + autosave</text>
+              <text x="366" y="294" font-size="12" fill="var(--svg-muted)">• blunders — Blunder Vault + SM-2 + кэш ИИ</text>
+              <text x="366" y="314" font-size="12" fill="var(--svg-muted)">• gameStats — W/L/D, ELO, фазы, heatmap</text>
+              <text x="366" y="334" font-size="12" fill="var(--svg-muted)">• localStorage — темы, BYOK ключи, Lichess token</text>
+              <text x="366" y="356" font-size="11" font-weight="700" fill="var(--cyan)" font-family="var(--font-mono)">src/lib/db.js · coach-backup.js</text>
+
+              <!-- Right Side: Local Vite Middleware & External APIs -->
+              <!-- Arrow to Vite Local Middleware -->
+              <line x1="706" y1="112" x2="762" y2="112" stroke="var(--indigo)" stroke-width="2" marker-end="url(#ar-ind)" marker-start="url(#ar-ind)"/>
+
+              <!-- Local Vite Middleware -->
+              <rect x="768" y="28" width="316" height="162" rx="12" fill="var(--svg-card)" stroke="var(--indigo)" stroke-width="1.6"/>
+              <text x="786" y="54" font-size="13.5" font-weight="800" fill="var(--svg-text)">Локальный Vite Middleware</text>
+              <text x="786" y="73" font-size="11.5" fill="var(--indigo)" font-family="var(--font-mono)">127.0.0.1 · vite-local-api-plugin.js</text>
+              <text x="786" y="98" font-size="12" fill="var(--svg-muted)">• /api/tts — Piper ONNX (офлайн)</text>
+              <text x="786" y="118" font-size="12" fill="var(--svg-muted)">  + Edge TTS (нейро-голоса RU/EN)</text>
+              <text x="786" y="138" font-size="12" fill="var(--svg-muted)">• /api/claude — CORS-прокси Anthropic</text>
+              <text x="786" y="160" font-size="11" font-weight="700" fill="var(--muted)">Опционально: без него есть Browser TTS</text>
+              <text x="786" y="176" font-size="11" font-weight="700" fill="var(--muted)">и прямой вызов Gemini / OpenAI!</text>
+
+              <!-- Arrow to External Direct APIs -->
+              <line x1="706" y1="292" x2="762" y2="292" stroke="var(--cyan)" stroke-width="2" marker-end="url(#ar-cyn)" marker-start="url(#ar-cyn)"/>
+
+              <!-- External Public / BYOK APIs -->
+              <rect x="768" y="212" width="316" height="182" rx="12" fill="var(--svg-card)" stroke="var(--svg-stroke)" stroke-width="1.6"/>
+              <text x="786" y="238" font-size="13.5" font-weight="800" fill="var(--svg-text)">Внешние API (Direct HTTPS)</text>
+              <text x="786" y="257" font-size="11.5" fill="var(--cyan)" font-family="var(--font-mono)">BYOK (личные ключи) + Open API</text>
+              <text x="786" y="282" font-size="12" fill="var(--svg-muted)">• Google Gemini API / OpenAI API</text>
+              <text x="786" y="302" font-size="12" fill="var(--svg-muted)">• Lichess Opening Explorer API</text>
+              <text x="786" y="322" font-size="12" fill="var(--svg-muted)">• Lichess Games API (импорт партий)</text>
+              <text x="786" y="342" font-size="12" fill="var(--svg-muted)">• Chess.com Public API (импорт партий)</text>
+              <text x="786" y="372" font-size="11" font-weight="700" fill="var(--primary)">Итог: статический билд dist/ → GitHub Pages</text>
+            </svg>
+          </div>
+        </div>
+
+        <!-- SVG ARCHITECTURE DIAGRAM #2: OPTIONAL HYBRID CLOUD BACKEND -->
+        <div class="arch-card">
+          <div class="arch-card-head">
+            <div>
+              <h3>Схема #2 · Опциональная гибридная архитектура (Local-First + Лёгкий Go / PocketBase Backend)</h3>
+              <div style="font-size:12.5px;color:var(--muted)">Нужна ТОЛЬКО если понадобится синхронизация ПК ↔ телефон, OAuth Lichess или запуск публичного SaaS</div>
+            </div>
+            <span class="pill pill-boost">Опционально · Этап 2–3</span>
+          </div>
+
+          <div class="arch-svg-wrap">
+            <svg class="arch-svg" viewBox="0 0 1100 390" role="img" aria-label="Схема опциональной гибридной архитектуры с лёгким бэкендом">
+              <!-- Multi-Device Client Column -->
+              <rect x="18" y="22" width="278" height="346" rx="14" fill="var(--svg-card)" stroke="var(--cyan)" stroke-width="1.8"/>
+              <text x="36" y="48" font-size="13" font-weight="800" fill="var(--cyan)" font-family="var(--font-mono)">КЛИЕНТЫ (LOCAL-FIRST)</text>
+
+              <rect x="36" y="66" width="242" height="114" rx="10" fill="var(--svg-card-alt)" stroke="var(--svg-stroke)"/>
+              <text x="52" y="90" font-size="13" font-weight="700" fill="var(--svg-text)">💻 Desktop Browser / PWA</text>
+              <text x="52" y="112" font-size="11.5" fill="var(--svg-muted)">• Stockfish 19 WASM (локально)</text>
+              <text x="52" y="131" font-size="11.5" fill="var(--svg-muted)">• IndexedDB v2 (быстрый кэш)</text>
+              <text x="52" y="150" font-size="11.5" fill="var(--svg-muted)">• Offline-очередь изменений</text>
+              <text x="52" y="168" font-size="11" font-weight="700" fill="var(--primary)" font-family="var(--font-mono)">Instant UI (0 ms)</text>
+
+              <rect x="36" y="196" width="242" height="94" rx="10" fill="var(--svg-card-alt)" stroke="var(--svg-stroke)"/>
+              <text x="52" y="220" font-size="13" font-weight="700" fill="var(--svg-text)">📱 Телефон / Планшет</text>
+              <text x="52" y="242" font-size="11.5" fill="var(--svg-muted)">• Повтор Blunder Vault в дороге</text>
+              <text x="52" y="261" font-size="11.5" fill="var(--svg-muted)">• Синхронный ELO и стрик</text>
+              <text x="52" y="279" font-size="11" font-weight="700" fill="var(--cyan)" font-family="var(--font-mono)">Delta Sync JSON</text>
+
+              <rect x="36" y="304" width="242" height="48" rx="9" fill="var(--primary-soft)"/>
+              <text x="157" y="325" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--primary)">Важно: движок остаётся в браузере!</text>
+              <text x="157" y="342" text-anchor="middle" font-size="11" fill="var(--svg-muted)">Сервер не тратит CPU на расчёт ходов</text>
+
+              <!-- Bidirectional Sync Arrows -->
+              <line x1="298" y1="185" x2="370" y2="185" stroke="var(--indigo)" stroke-width="2.4" marker-end="url(#ar-ind)" marker-start="url(#ar-ind)"/>
+              <text x="334" y="172" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--indigo)" font-family="var(--font-mono)">HTTPS/JWT</text>
+
+              <!-- Lightweight Backend Gateway -->
+              <rect x="376" y="22" width="328" height="346" rx="14" fill="var(--svg-card)" stroke="var(--indigo)" stroke-width="2"/>
+              <text x="396" y="48" font-size="13" font-weight="800" fill="var(--indigo)" font-family="var(--font-mono)">ЛЁГКИЙ BACKEND (1 БИНАРНИК)</text>
+              <text x="396" y="68" font-size="12" fill="var(--svg-muted)">Варианты: PocketBase / Supabase / Go API</text>
+
+              <rect x="396" y="84" width="288" height="60" rx="9" fill="var(--svg-card-alt)" stroke="var(--svg-stroke)"/>
+              <text x="412" y="106" font-size="12.5" font-weight="700" fill="var(--svg-text)">🔐 Auth + Lichess OAuth (PKCE)</text>
+              <text x="412" y="126" font-size="11.5" fill="var(--svg-muted)">Вход в 1 клик без ручного копирования токена</text>
+
+              <rect x="396" y="156" width="288" height="62" rx="9" fill="var(--svg-card-alt)" stroke="var(--svg-stroke)"/>
+              <text x="412" y="178" font-size="12.5" font-weight="700" fill="var(--svg-text)">🔄 Delta Sync Endpoint</text>
+              <text x="412" y="198" font-size="11.5" fill="var(--svg-muted)">Merge по <code>updatedAt</code>: партии, Blunder Vault, настройки</text>
+
+              <rect x="396" y="230" width="288" height="60" rx="9" fill="var(--svg-card-alt)" stroke="var(--svg-stroke)"/>
+              <text x="412" y="252" font-size="12.5" font-weight="700" fill="var(--svg-text)">🛡 LLM Proxy + Rate Limiter</text>
+              <text x="412" y="272" font-size="11.5" fill="var(--svg-muted)">Скрывает ключи Gemini/Claude в SaaS + квоты</text>
+
+              <rect x="396" y="302" width="288" height="50" rx="9" fill="var(--svg-card-alt)" stroke="var(--svg-stroke)"/>
+              <text x="412" y="324" font-size="12.5" font-weight="700" fill="var(--svg-text)">🔗 Публичные ссылки разборов</text>
+              <text x="412" y="342" font-size="11.5" fill="var(--svg-muted)"><code>/share/abc123</code> — поделиться разбором с другом</text>
+
+              <!-- Arrows to Storage & External -->
+              <line x1="706" y1="115" x2="764" y2="115" stroke="var(--primary)" stroke-width="2" marker-end="url(#ar-pri)" marker-start="url(#ar-pri)"/>
+              <line x1="706" y1="275" x2="764" y2="275" stroke="var(--cyan)" stroke-width="2" marker-end="url(#ar-cyn)" marker-start="url(#ar-cyn)"/>
+
+              <!-- Database & Storage -->
+              <rect x="770" y="22" width="312" height="176" rx="14" fill="var(--svg-card)" stroke="var(--primary)" stroke-width="1.6"/>
+              <text x="790" y="48" font-size="13" font-weight="800" fill="var(--primary)" font-family="var(--font-mono)">БАЗА ДАННЫХ И ФАЙЛЫ</text>
+              <text x="790" y="76" font-size="12.5" font-weight="700" fill="var(--svg-text)">SQLite (WAL) или PostgreSQL</text>
+              <text x="790" y="98" font-size="11.5" fill="var(--svg-muted)">• users &amp; oauth_tokens</text>
+              <text x="790" y="118" font-size="11.5" fill="var(--svg-muted)">• games &amp; game_stats (PGN + ACPL)</text>
+              <text x="790" y="138" font-size="11.5" fill="var(--svg-muted)">• blunders_srs (SM-2 + кэш ответов ИИ)</text>
+              <text x="790" y="164" font-size="11.5" font-weight="700" fill="var(--svg-text)">S3 / Local Disk: кэш аудио TTS (опц.)</text>
+              <text x="790" y="182" font-size="11" fill="var(--primary)" font-family="var(--font-mono)">Ресурсы: 512 МБ RAM VPS (~$4–5/мес)</text>
+
+              <!-- External Integrations -->
+              <rect x="770" y="214" width="312" height="154" rx="14" fill="var(--svg-card)" stroke="var(--svg-stroke)" stroke-width="1.6"/>
+              <text x="790" y="240" font-size="13" font-weight="800" fill="var(--cyan)" font-family="var(--font-mono)">ВНЕШНИЕ СЕРВИСЫ</text>
+              <text x="790" y="268" font-size="12" fill="var(--svg-muted)">• Gemini / Claude / OpenAI (серв. ключ)</text>
+              <text x="790" y="290" font-size="12" fill="var(--svg-muted)">• Lichess &amp; Chess.com Auto-Sync Cron</text>
+              <text x="790" y="312" font-size="12" fill="var(--svg-muted)">• Опц. серверный Stockfish 19 (для 50+ игр)</text>
+              <text x="790" y="346" font-size="11" font-weight="700" fill="var(--indigo)">Репо уже в ~/go/src → Go-бэкенд идеален!</text>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         SECTION 5: 10-CRITERIA MATRIX & 3-STAGE ROADMAP
+         ==================================================================== -->
+    <section id="roadmap" class="report-sec">
+      <div class="sec-head">
+        <div>
+          <div class="sec-kicker">Раздел 05 · Архитектурный выбор и план действий</div>
+          <h2>Матрица: Local-First vs Лёгкий BaaS vs Свой Go Backend</h2>
+          <p class="sec-desc">
+            Честное сравнение по 10 инженерным и продуктовым критериям — без оверинжиниринга.
+          </p>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th style="width:20%">Критерий</th>
+              <th style="width:27%">Без бэкенда (Local-First)<br><span class="pill pill-new" style="margin-top:4px">★ Выбор для 1 пользователя</span></th>
+              <th style="width:26%">Лёгкий BaaS / Self-Host<br><span class="pill pill-done" style="margin-top:4px">PocketBase / Supabase</span></th>
+              <th style="width:27%">Свой Go / Node Backend<br><span class="pill pill-boost" style="margin-top:4px">Go + SQLite / Postgres</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>1. Синхронизация ПК ↔ телефон</strong></td>
+              <td>Ручной экспорт/импорт JSON (<code>coach-backup.js</code>) или авто-синк через GitHub Gist / Google Drive.</td>
+              <td><strong>Из коробки:</strong> автоматическая синхронизация в реальном времени между всеми устройствами.</td>
+              <td><strong>Полный контроль:</strong> кастомный delta-sync, разрешение конфликтов SM-2 по <code>updatedAt</code>.</td>
+            </tr>
+            <tr>
+              <td><strong>2. Безопасность API-ключей ИИ</strong></td>
+              <td>Ключи хранятся в <code>localStorage</code> браузера (BYOK). Безопасно для личного ПК, <strong>нельзя</strong> для публичного SaaS.</td>
+              <td>Edge Functions / хуки прячут серверные ключи и проверяют JWT-сессию.</td>
+              <td><strong>Эталон:</strong> ключи только в ENV сервера, строгие лимиты токенов и биллинг на пользователя.</td>
+            </tr>
+            <tr>
+              <td><strong>3. Массовый анализ 20–50 партий</strong></td>
+              <td>Работает в браузере (10–20 партий в фоне через Web Worker ~1–3 мин; вкладка должна быть открыта).</td>
+              <td>Всё ещё в браузере (Edge Functions ограничены по CPU/таймауту — Stockfish туда не влезет).</td>
+              <td><strong>Фоновая очередь:</strong> нативный многопоточный Stockfish 19 на сервере прогонит 50 партий за 20 сек.</td>
+            </tr>
+            <tr>
+              <td><strong>4. Lichess авторизация</strong></td>
+              <td>Работает через личный токен (уже готово) или клиентский PKCE OAuth на статическом домене.</td>
+              <td>Встроенный OAuth2 провайдер в 1 клик с безопасным обновлением токенов.</td>
+              <td>Полноценный OAuth2 + авто-подтягивание новых партий Lichess по расписанию (webhook/cron).</td>
+            </tr>
+            <tr>
+              <td><strong>5. Лидерборды, друзья, шаринг</strong></td>
+              <td>Только шаринг PGN/FEN через URL-хеш (без базы пользователей).</td>
+              <td>Легко: таблицы друзей, публичные разборы <code>/share/:id</code>, RLS-политики доступа.</td>
+              <td>Любая социальная логика: клубы, челленджи Blunder Vault, рейтинги друзей.</td>
+            </tr>
+            <tr>
+              <td><strong>6. Работа офлайн</strong></td>
+              <td><strong>100% офлайн</strong> (кроме облачных LLM; Stockfish, Blunder Vault, дебюты и Piper TTS работают без сети).</td>
+              <td>Высокая (если оставить IndexedDB локальным слоем поверх BaaS).</td>
+              <td>Высокая (при сохранении Local-First кэша + PWA Service Worker).</td>
+            </tr>
+            <tr>
+              <td><strong>7. Задержка отклика UI/движка</strong></td>
+              <td><strong>0 мс</strong> — доска, Stockfish WASM и IndexedDB работают мгновенно.</td>
+              <td>0 мс локально + 50–150 мс фоновый синк.</td>
+              <td>0 мс локально + 20–80 мс API.</td>
+            </tr>
+            <tr>
+              <td><strong>8. Стоимость хостинга</strong></td>
+              <td><strong>$0 / мес</strong> (локальный ПК или GitHub Pages / Cloudflare Pages).</td>
+              <td><strong>$0 / мес</strong> (Free Tier Supabase или PocketBase на домашнем ПК/сервере) → $5–25/мес.</td>
+              <td><strong>$5–15 / мес</strong> (VPS 1–2 vCPU + домен + бэкапы) + оплата общих API LLM.</td>
+            </tr>
+            <tr>
+              <td><strong>9. Сложность поддержки</strong></td>
+              <td><strong>Минимальная:</strong> 0 серверов, 0 миграций прод-БД, 0 падений в 3 часа ночи.</td>
+              <td><strong>Низкая–средняя:</strong> следить за квотами, схемой коллекций и бэкапами.</td>
+              <td><strong>Средняя–высокая:</strong> деплой, TLS, мониторинг, бэкапы, безопасность Auth.</td>
+            </tr>
+            <tr>
+              <td><strong>10. Идеальный сценарий</strong></td>
+              <td>Личный супер-тренер на компьютере + опциональный деплой для друзей по модели BYOK.</td>
+              <td>Нужна синхронизация между ноутбуком, рабочим ПК и телефоном за 1 вечер.</td>
+              <td>Коммерческий / публичный SaaS с подписками, своими ключами ИИ и массовым анализом.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Clear Triggers: When NOT to vs When TO add a Backend -->
+      <div class="triggers-grid">
+        <div class="trigger-box" style="border-top:3px solid var(--primary)">
+          <h3>✅ Бэкенд НЕ нужен, если…</h3>
+          <ul>
+            <li>Вы используете <strong>Chess King</strong> в основном сами на 1–2 компьютерах.</li>
+            <li>Вас устраивает модель <strong>BYOK</strong> (свой ключ Gemini/Claude/OpenAI и токен Lichess).</li>
+            <li>Вы хотите внедрить <strong>все фичи из 9 тем</strong> (WDL, Focus Mode, Radar, Heatmap, Quick Chips, <code>Ctrl+K</code>, импорт партий) максимально быстро и за <strong>$0/мес</strong>.</li>
+            <li>Для переноса прогресса достаточно кнопки <strong>JSON Export/Import</strong> (или авто-бэкапа в GitHub Gist).</li>
+          </ul>
+        </div>
+        <div class="trigger-box" style="border-top:3px solid var(--indigo)">
+          <h3>🚀 Пора добавлять Backend, когда…</h3>
+          <ul>
+            <li>Вы хотите <strong>ежедневно тренировать Blunder Vault с телефона</strong> в метро и видеть синхронный прогресс вечером на ПК.</li>
+            <li>Вы решаете <strong>открыть приложение другим пользователям</strong> без требования «вставьте свой API-ключ Gemini».</li>
+            <li>Нужен <strong>фоновый анализ 50–100 партий</strong> с Lichess/Chess.com на мощном серверном CPU без нагрузки на ноутбук.</li>
+            <li>Появляются <strong>социальные фичи</strong>: ссылки на разборы партий, профили, сравнение точности с друзьями.</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- 3-Stage Actionable Roadmap -->
+      <div class="sec-head" style="margin-top:8px">
+        <div>
+          <div class="sec-kicker">Рекомендуемый план эволюции</div>
+          <h2>3-этапная дорожная карта развития Chess King</h2>
+        </div>
+      </div>
+
+      <div class="roadmap-grid">
+        <article class="stage-card">
+          <div class="stage-num">Этап 1 · Сейчас (0 Backend)</div>
+          <h3>Забираем максимум фич из 9 тем</h3>
+          <ul>
+            <li><strong>Stockfish 19 WDL + MultiPV-3:</strong> включаем <code>UCI_ShowWDL</code>, рисуем полоску Win/Draw/Loss и кликабельные 3 ветки.</li>
+            <li><strong>Focus / Zen Mode + Quick AI Chips:</strong> чистая доска по клавише <code>Z</code> и 4 умные кнопки-подсказки над полем чата.</li>
+            <li><strong>Аналитика 3A–3C:</strong> 5-осевой SVG Radar, календарь-heatmap, Daily Goal XP, фазы <code>■/▲/●</code> с ACPL и цейтнот-анализ.</li>
+            <li><strong>Импорт с Lichess / Chess.com:</strong> загрузка последних 10–20 партий по нику прямо в браузере → автоанализ → Blunder Vault.</li>
+            <li><strong><code>Ctrl+K</code> + пресеты доски/фигур/звука</strong> независимо от 10 тем интерфейса.</li>
+          </ul>
+          <div class="stage-foot">
+            <span class="pill pill-new">Backend: НЕ нужен</span>
+            <span class="mono">$0 / мес</span>
+          </div>
+        </article>
+
+        <article class="stage-card stage-2">
+          <div class="stage-num">Этап 2 · Опционально (0 своего сервера)</div>
+          <h3>Синхронизация между устройствами</h3>
+          <ul>
+            <li><strong>Облачный авто-бэкап JSON:</strong> подключаем к готовому <code>coach-backup.js</code> сохранение в личный <strong>GitHub Gist</strong>, <strong>Google Drive AppData</strong> или <strong>WebDAV</strong>.</li>
+            <li><strong>Альтернатива «1 бинарник»:</strong> если нужен real-time синк ПК ↔ телефон — поднимаем <strong>PocketBase</strong> (Go + SQLite) на домашнем сервере или дешёвом VPS за 1 вечер.</li>
+            <li><strong>PWA-режим:</strong> установка на телефон как приложение с полным офлайн-доступом к Blunder Vault SRS.</li>
+          </ul>
+          <div class="stage-foot">
+            <span class="pill pill-done">Минимальный ops</span>
+            <span class="mono">$0–4 / мес</span>
+          </div>
+        </article>
+
+        <article class="stage-card stage-3">
+          <div class="stage-num">Этап 3 · Только для публичного SaaS</div>
+          <h3>Свой лёгкий Go-бэкенд</h3>
+          <ul>
+            <li><strong>Идеальная база:</strong> проект уже лежит в <code>~/go/src/github.com/vxxvvxxv/chess</code> — один Go-бинарник (<code>chi</code> + <code>SQLite WAL / Postgres</code>) раздаёт <code>dist/</code> и API.</li>
+            <li><strong>Серверный прокси ИИ:</strong> единые ключи Gemini/Claude, квоты токенов, кэш типовых позиций для экономии.</li>
+            <li><strong>OAuth Lichess + фоновый Stockfish:</strong> вход в 1 клик, авто-разбор новых партий и публичные ссылки <code>/share/:id</code>.</li>
+          </ul>
+          <div class="stage-foot">
+            <span class="pill pill-boost">Go + Postgres/SQLite</span>
+            <span class="mono">$5–15+ / мес</span>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <footer class="report-footer">
+      Подготовлено на основе аудита <code>design_alternatives_1..3</code> и реальной кодовой базы <code>github.com/vxxvvxxv/chess</code> · Полная поддержка <strong>Light / Dark / System</strong>.
+    </footer>
+  </main>
+
+  <!-- Full-Screen Image Lightbox -->
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Увеличенный просмотр изображения">
+    <img id="lightboxImg" src="" alt="" />
+    <div class="lightbox-cap" id="lightboxCap"></div>
+  </div>
+
+  <script>
+    (() => {
+      /* ======================================================================
+         1. THEME SWITCHER (LIGHT / DARK / SYSTEM)
+         ====================================================================== */
+      const root = document.documentElement;
+      const mediaDark = window.matchMedia('(prefers-color-scheme: dark)');
+      let themePref = 'system';
+
+      function applyTheme(pref) {
+        themePref = pref;
+        const resolved = pref === 'system' ? (mediaDark.matches ? 'dark' : 'light') : pref;
+        root.setAttribute('data-theme', pref);
+        root.setAttribute('data-resolved-theme', resolved);
+        document.querySelectorAll('[data-set-theme]').forEach(btn => {
+          btn.setAttribute('aria-pressed', String(btn.dataset.setTheme === pref));
+        });
+      }
+
+      document.querySelectorAll('[data-set-theme]').forEach(btn => {
+        btn.addEventListener('click', () => applyTheme(btn.dataset.setTheme));
+      });
+      mediaDark.addEventListener('change', () => {
+        if (themePref === 'system') applyTheme('system');
+      });
+      applyTheme('system');
+
+      /* ======================================================================
+         2. FEATURE TABLE FILTER
+         ====================================================================== */
+      const rows = document.querySelectorAll('#featureTable tbody tr');
+      document.querySelectorAll('[data-feat-filter]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const f = btn.dataset.featFilter;
+          document.querySelectorAll('[data-feat-filter]').forEach(b => {
+            b.setAttribute('aria-pressed', String(b === btn));
+          });
+          rows.forEach(tr => {
+            const match = f === 'all' || tr.dataset.status === f;
+            tr.classList.toggle('is-hidden', !match);
+          });
+        });
+      });
+
+      /* ======================================================================
+         3. INTERACTIVE WIDGET #1: WDL + MULTIPV + QUICK AI CHIPS + FOCUS MODE
+         ====================================================================== */
+      const WDL_PRESETS = {
+        eq: {
+          meta: 'Depth 24 · 2.1M n/s · Оценка: 0.00',
+          w: 26, d: 50, l: 24,
+          pvs: [
+            { s: '+0.08', cls: '', l: '10. O-O Be7 11. Be3 O-O 12. f4' },
+            { s: '+0.02', cls: '', l: '10. Be3 Be7 11. Qd2 O-O 12. O-O-O' },
+            { s: '-0.05', cls: '', l: '10. a4 Be7 11. O-O O-O 12. Kh1' }
+          ]
+        },
+        adv: {
+          meta: 'Depth 24 · 2.4M n/s · Оценка: +1.84',
+          w: 66, d: 26, l: 8,
+          pvs: [
+            { s: '+1.84', cls: 'pos', l: '14. Nd5! Nxd5 15. exd5 Nb6 16. Bb3' },
+            { s: '+0.92', cls: 'pos', l: '14. Bg5 b4 15. Nce2 a5 16. Kb1' },
+            { s: '+0.41', cls: '', l: '14. Bb3 Nc5 15. Kb1 Bb7 16. Rhe1' }
+          ]
+        },
+        win: {
+          meta: 'Depth 26 · 2.8M n/s · Оценка: +3.40',
+          w: 89, d: 9, l: 2,
+          pvs: [
+            { s: '+3.40', cls: 'pos', l: '18. Nxg6! hxg6 19. Qxg6+ Kh8 20. Re3!' },
+            { s: '+1.60', cls: 'pos', l: '18. Qh6 Re8 19. Re3 Bf8 20. Qh4' },
+            { s: '+0.75', cls: '', l: '18. Re3 Kg7 19. Rg3 Rh8 20. Rf1' }
+          ]
+        },
+        blunder: {
+          meta: 'Depth 24 · 1.9M n/s · Оценка: -2.95',
+          w: 6, d: 14, l: 80,
+          pvs: [
+            { s: '-2.95', cls: 'neg', l: '14...Nxe4! 15. Qe1 Nec5 16. Nxc5 Nxc5' },
+            { s: '-3.18', cls: 'neg', l: '14...Qb6 15. Kb1 Nxe4 16. fxe4 e5' },
+            { s: '-3.45', cls: 'neg', l: '14...e5 15. Nf5 Bxf5 16. gxf5 Nxe4' }
+          ]
+        }
+      };
+
+      function setWdlPreset(key) {
+        const d = WDL_PRESETS[key];
+        if (!d) return;
+        document.getElementById('wdlMeta').textContent = d.meta;
+        const wEl = document.getElementById('wdlW');
+        const dEl = document.getElementById('wdlD');
+        const lEl = document.getElementById('wdlL');
+        wEl.style.width = d.w + '%'; wEl.textContent = d.w >= 12 ? d.w + '% W' : d.w + '%';
+        dEl.style.width = d.d + '%'; dEl.textContent = d.d >= 12 ? d.d + '% D' : d.d + '%';
+        lEl.style.width = d.l + '%'; lEl.textContent = d.l >= 12 ? d.l + '% L' : d.l + '%';
+
+        d.pvs.forEach((pv, i) => {
+          const sc = document.getElementById('pvScore' + i);
+          sc.textContent = pv.s;
+          sc.className = 'pv-score ' + pv.cls;
+          document.getElementById('pvLine' + i).textContent = pv.l;
+        });
+      }
+
+      document.querySelectorAll('[data-wdl-preset]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('[data-wdl-preset]').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          setWdlPreset(btn.dataset.wdlPreset);
+        });
+      });
+      setWdlPreset('adv');
+      document.querySelector('[data-wdl-preset="eq"]').classList.remove('active');
+      document.querySelector('[data-wdl-preset="adv"]').classList.add('active');
+
+      document.querySelectorAll('[data-pv-idx]').forEach(row => {
+        row.addEventListener('click', () => {
+          document.querySelectorAll('[data-pv-idx]').forEach(r => r.classList.remove('active'));
+          row.classList.add('active');
+        });
+      });
+
+      const AI_CHIP_ANSWERS = {
+        blunder: '<strong>ИИ-Тренер:</strong> Ход <code>13…b5?</code> ослабил ключевой пункт <code>d5</code> и оставил пешку <code>e5</code> без защиты коня <code>c6</code>. Вторжение <code>14. Nd5!</code> (PV1, <strong>+1.84</strong>) создаёт давление по линии <code>d</code> и даёт <strong>66%</strong> шансов на победу по WDL.',
+        plan: '<strong>План за белых:</strong> (1) Закрепиться на пункте <code>d5</code> через <code>14. Nd5!</code>; (2) перевести ферзя и ладьи на вертикаль <code>d</code>; (3) начать пешечный штурм <code>g4–g5</code> против короля чёрных, пока их фигуры связаны защитой <code>d6</code>.',
+        trap: '<strong>Ловушка соперника:</strong> Если сыграть пассивно <code>14. a3?</code>, чёрные проведут контрудар <code>14…d5!</code> и полностью уравняют игру, избавившись от отсталой пешки. Не отдавайте инициативу!',
+        alt: '<strong>Сравнение PV1 vs PV2:</strong> После <code>14. Bg5</code> (+0.92) чёрные успевают отбросить коня ходом <code>14…b4!</code> и получить контригру по линии <code>c</code>. Немедленное <code>14. Nd5!</code> (+1.84) лишает их этого темпа.'
+      };
+
+      document.querySelectorAll('[data-ai-chip]').forEach(chip => {
+        chip.addEventListener('click', () => {
+          document.querySelectorAll('[data-ai-chip]').forEach(c => c.classList.remove('active'));
+          chip.classList.add('active');
+          document.getElementById('aiChipAnswer').innerHTML = AI_CHIP_ANSWERS[chip.dataset.aiChip];
+        });
+      });
+
+      const zenBtn = document.getElementById('zenToggleBtn');
+      const wdlCard = document.getElementById('wdlDemoCard');
+      zenBtn.addEventListener('click', () => {
+        const on = wdlCard.classList.toggle('zen-on');
+        zenBtn.setAttribute('aria-pressed', String(on));
+        zenBtn.textContent = on ? '🧘 Focus Mode: ВКЛ (шум скрыт)' : '🧘 Focus Mode: ВЫКЛ';
+      });
+
+      /* ======================================================================
+         4. INTERACTIVE WIDGET #2: 5-AXIS SVG RADAR + GITHUB HEATMAP
+         ====================================================================== */
+      const RADAR_PROFILES = {
+        now: {
+          vals: [86, 76, 72, 54, 48],
+          phases: ['86% · ACPL 18', '75% · ACPL 37', '54% · ACPL 62'],
+          title: '⚠ Фокус недели: Цейтнот (48%) и Эндшпиль (54%)',
+          titleColor: 'var(--red)',
+          text: '62% критических зевков приходятся на остаток <90 сек. Переключите кнопку «+30д SRS» сверху, чтобы увидеть целевой профиль.'
+        },
+        after30: {
+          vals: [90, 84, 79, 76, 71],
+          phases: ['90% · ACPL 14', '83% · ACPL 24', '76% · ACPL 34'],
+          title: '✓ Прогноз после 30 дней Blunder Vault SRS (+22% в эндшпиле)',
+          titleColor: 'var(--primary)',
+          text: 'Закрытие 45 повторяющихся карточек и тренировка ладейных окончаний сокращают ACPL в эндшпиле почти вдвое (62 → 34).'
+        }
+      };
+
+      const ANGLES = [-90, -18, 54, 126, 198].map(deg => (deg * Math.PI) / 180);
+      const R_MAX = 72;
+
+      function renderRadar(mode) {
+        const prof = RADAR_PROFILES[mode];
+        const pts = prof.vals.map((v, i) => {
+          const r = (v / 100) * R_MAX;
+          return { x: +(Math.cos(ANGLES[i]) * r).toFixed(1), y: +(Math.sin(ANGLES[i]) * r).toFixed(1), v };
+        });
+        document.getElementById('radarPoly').setAttribute('points', pts.map(p => `${p.x},${p.y}`).join(' '));
+        document.getElementById('radarDots').innerHTML = pts.map(p => `<circle cx="${p.x}" cy="${p.y}" r="3.6"/>`).join('');
+        prof.vals.forEach((v, i) => {
+          document.getElementById('lbl' + i).textContent = v + '%';
+        });
+        document.getElementById('phOpen').textContent = prof.phases[0];
+        document.getElementById('phMid').textContent = prof.phases[1];
+        document.getElementById('phEnd').textContent = prof.phases[2];
+        const tEl = document.getElementById('radarInsightTitle');
+        tEl.textContent = prof.title;
+        tEl.style.color = prof.titleColor;
+        document.getElementById('radarInsightText').textContent = prof.text;
+      }
+
+      document.querySelectorAll('[data-radar-mode]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('[data-radar-mode]').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          renderRadar(btn.dataset.radarMode);
+        });
+      });
+      renderRadar('now');
+
+      // Procedural 16x7 = 112-day Activity Heatmap
+      const hmGrid = document.getElementById('heatmapGrid');
+      const hmInfo = document.getElementById('hmHoverInfo');
+      const pattern = [
+        0,1,2,1,0,3,2,1,2,3,4,2,1,2,3,4,
+        1,2,0,1,2,2,3,2,0,1,2,3,2,3,4,3,
+        0,0,1,2,3,1,2,3,2,2,1,0,2,3,2,4,
+        2,1,2,0,1,3,4,2,1,3,2,2,3,4,3,2,
+        1,2,3,2,2,1,0,1,3,4,3,2,1,2,3,4,
+        0,1,1,2,0,2,2,3,2,1,2,3,4,3,2,3,
+        1,0,2,3,2,3,1,2,3,2,4,3,2,3,4,4
+      ];
+      const frag = document.createDocumentFragment();
+      const totalDays = pattern.length;
+      const nowMs = Date.now();
+      for (let i = 0; i < totalDays; i++) {
+        const lvl = pattern[i];
+        const cell = document.createElement('div');
+        cell.className = 'hm-cell hm-' + lvl;
+        const daysAgo = totalDays - 1 - i;
+        const dt = new Date(nowMs - daysAgo * 86400000);
+        const dateStr = dt.toLocaleDateString('ru-RU', { day: '2-digit', month: 'short' });
+        const drills = lvl === 0 ? 0 : lvl * 4 + (i % 3);
+        const games = lvl === 0 ? 0 : Math.max(1, lvl);
+        const xp = drills * 15 + games * 30;
+        const msg = lvl === 0
+          ? `${dateStr}: выходной (0 тренировок)`
+          : `${dateStr}: ${games} парт. · ${drills} карточек SRS · +${xp} XP`;
+        cell.title = msg;
+        cell.addEventListener('mouseenter', () => { hmInfo.textContent = msg; });
+        cell.addEventListener('click', () => { hmInfo.textContent = msg; });
+        frag.appendChild(cell);
+      }
+      hmGrid.appendChild(frag);
+
+      /* ======================================================================
+         5. IMAGE LIGHTBOX (CLICK TO ZOOM + ESC TO CLOSE)
+         ====================================================================== */
+      const lb = document.getElementById('lightbox');
+      const lbImg = document.getElementById('lightboxImg');
+      const lbCap = document.getElementById('lightboxCap');
+
+      document.querySelectorAll('[data-zoom-src]').forEach(el => {
+        el.addEventListener('click', () => {
+          lbImg.src = el.dataset.zoomSrc;
+          lbImg.alt = el.dataset.zoomCap || '';
+          lbCap.textContent = el.dataset.zoomCap || '';
+          lb.classList.add('open');
+        });
+      });
+
+      lb.addEventListener('click', () => lb.classList.remove('open'));
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') lb.classList.remove('open');
+      });
+    })();
+  </script>
+</body>
+</html>
