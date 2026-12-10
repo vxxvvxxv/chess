@@ -26,8 +26,17 @@ import {
 import { Input } from "@/components/ui/input";
 import useI18n from "@/hooks/use-i18n";
 import { CLAUDE_MODELS } from "@/lib/claude-ai";
+import {
+  clearEngineCache,
+  ensureEngineAssets,
+  getEngineDownloadState,
+  listCachedEngines,
+  subscribeEngineDownload,
+} from "@/lib/engine-assets";
+import { ANALYSIS_ENGINES, PLAY_ENGINES } from "@/lib/engine-registry";
 import { GEMINI_MODELS } from "@/lib/google-ai";
 import { setLanguage as applyGlobalLanguage } from "@/lib/i18n";
+import { destroyMaiaEngine, predownloadMaia3 } from "@/lib/maia-engine";
 import {
   clearPiperWasmCache,
   ensurePiperVoiceReady,
@@ -99,6 +108,8 @@ const SettingsDialog = ({ open, onOpenChange }) => {
   const [autoExplainBlunders, setAutoExplainBlunders] = useState(true);
 
   const [sfSettings, setSfSettings] = useState(DEFAULT_STOCKFISH_SETTINGS);
+  const [cachedEngines, setCachedEngines] = useState([]);
+  const [engineDownload, setEngineDownload] = useState(getEngineDownloadState);
 
   const [ttsEnabled, setTtsEnabled] = useState(true);
   const [ttsAutoSpeak, setTtsAutoSpeak] = useState(true);
@@ -116,6 +127,7 @@ const SettingsDialog = ({ open, onOpenChange }) => {
   const multiThreadSupported = isStockfishMultiThreadSupported();
 
   useEffect(() => subscribePiperDownload(setWasmDownload), []);
+  useEffect(() => subscribeEngineDownload(setEngineDownload), []);
 
   useEffect(() => {
     if (!open) return;
@@ -147,6 +159,9 @@ const SettingsDialog = ({ open, onOpenChange }) => {
     listCachedPiperVoices().then((voices) => {
       if (!cancelled) setCachedWasmVoices(voices);
     });
+    listCachedEngines().then((ids) => {
+      if (!cancelled) setCachedEngines(ids);
+    });
     return () => {
       cancelled = true;
     };
@@ -156,6 +171,11 @@ const SettingsDialog = ({ open, onOpenChange }) => {
     if (!open || wasmDownload.phase !== "ready") return;
     listCachedPiperVoices().then(setCachedWasmVoices).catch(() => {});
   }, [open, wasmDownload.phase]);
+
+  useEffect(() => {
+    if (!open || engineDownload.phase !== "ready") return;
+    listCachedEngines().then(setCachedEngines).catch(() => {});
+  }, [open, engineDownload.phase]);
 
   const handleSave = () => {
     const parsedElo = Math.max(
@@ -499,69 +519,389 @@ const SettingsDialog = ({ open, onOpenChange }) => {
             </div>
           )}
 
-          {/* ── TAB 2: Stockfish 19 Engine Settings ────────────────────────── */}
+          {/* ── TAB 2: Chess Engines (Analysis + Play) & UCI Parameters ─────── */}
           {activeTab === "stockfish" && (
             <div role="tabpanel" className="space-y-4">
-              {/* Quick Presets */}
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold">
-                    {t("settings.sfPresets")}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setSfSettings({ ...DEFAULT_STOCKFISH_SETTINGS })
-                    }
-                    className="inline-flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
-                  >
-                    <RotateCcw className="h-3 w-3" />
-                    {t("settings.sfReset")}
-                  </button>
+              {/* Section 1: Analysis Engine */}
+              <div className="space-y-2">
+                <div>
+                  <h3 className="text-xs font-semibold">
+                    {t("settings.engineAnalysisTitle")}
+                  </h3>
+                  <p className="text-[11px] text-muted-foreground">
+                    {t("settings.engineAnalysisDesc")}
+                  </p>
                 </div>
-                <div className="grid grid-cols-3 gap-2">
-                  {[
-                    {
-                      id: "fast",
-                      label: t("settings.sfPresetFast"),
-                      hint: "D12 · 2 PV",
-                      preset: STOCKFISH_PRESETS.fast,
-                    },
-                    {
-                      id: "balanced",
-                      label: t("settings.sfPresetBalanced"),
-                      hint: "D15 · 3 PV",
-                      preset: STOCKFISH_PRESETS.balanced,
-                    },
-                    {
-                      id: "deep",
-                      label: t("settings.sfPresetDeep"),
-                      hint: "D20 · 4 PV",
-                      preset: STOCKFISH_PRESETS.deep,
-                    },
-                  ].map((item) => {
-                    const active = matchesPreset(sfSettings, item.preset);
+                <div className="space-y-2">
+                  {ANALYSIS_ENGINES.map((engine) => {
+                    const selected = sfSettings.analysisEngine === engine.id;
+                    const isCached =
+                      engine.builtin || cachedEngines.includes(engine.id);
+                    const isDownloadingThis =
+                      engineDownload.engineId === engine.id &&
+                      (engineDownload.phase === "downloading" ||
+                        engineDownload.phase === "initializing");
                     return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        data-testid={`sf-preset-${item.id}`}
-                        onClick={() => setSfSettings({ ...item.preset })}
-                        className={`rounded-lg border px-2.5 py-2 text-left transition-colors cursor-pointer ${
-                          active
-                            ? "border-primary bg-primary/10 text-foreground"
-                            : "border-border bg-muted/20 hover:bg-secondary/70 text-foreground"
+                      <div
+                        key={`analysis-${engine.id}`}
+                        data-testid={`analysis-engine-${engine.id}`}
+                        onClick={() =>
+                          setSfSettings((prev) => ({
+                            ...prev,
+                            analysisEngine: engine.id,
+                          }))
+                        }
+                        role="radio"
+                        aria-checked={selected}
+                        tabIndex={0}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            setSfSettings((prev) => ({
+                              ...prev,
+                              analysisEngine: engine.id,
+                            }));
+                          }
+                        }}
+                        className={`rounded-lg border p-2.5 transition-colors cursor-pointer space-y-1.5 ${
+                          selected
+                            ? "border-primary bg-primary/10"
+                            : "border-border/70 bg-muted/20 hover:bg-secondary/60"
                         }`}
                       >
-                        <div className="text-xs font-semibold truncate">
-                          {item.label}
+                        <div className="flex items-center justify-between gap-2 flex-wrap">
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            <span
+                              className={`h-3 w-3 rounded-full border flex items-center justify-center shrink-0 ${
+                                selected
+                                  ? "border-primary bg-primary"
+                                  : "border-muted-foreground/50"
+                              }`}
+                            >
+                              {selected && (
+                                <span className="h-1.5 w-1.5 rounded-full bg-primary-foreground" />
+                              )}
+                            </span>
+                            <span className="text-xs font-semibold">
+                              {t(engine.nameKey)}
+                            </span>
+                            <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-secondary text-foreground">
+                              {engine.eloLabel}
+                            </span>
+                            <span className="text-[10px] font-mono text-muted-foreground">
+                              {engine.sizeLabel}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            {engine.builtin ? (
+                              <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-medium">
+                                {t("settings.engineBuiltinBadge")}
+                              </span>
+                            ) : isCached ? (
+                              <>
+                                <span className="inline-flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-medium">
+                                  <CheckCircle2 className="h-3 w-3" />
+                                  {t("settings.engineCachedBadge")}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={async (e) => {
+                                    e.stopPropagation();
+                                    await clearEngineCache(engine.id);
+                                    setCachedEngines((prev) =>
+                                      prev.filter((id) => id !== engine.id),
+                                    );
+                                  }}
+                                  title={t("settings.engineClearCacheBtn")}
+                                  className="p-1 rounded text-muted-foreground hover:text-destructive hover:bg-secondary transition-colors cursor-pointer"
+                                >
+                                  <Trash2 className="h-3 w-3" />
+                                </button>
+                              </>
+                            ) : (
+                              <button
+                                type="button"
+                                disabled={isDownloadingThis}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  ensureEngineAssets(engine.id).catch(() => {});
+                                }}
+                                className="inline-flex items-center gap-1 rounded border border-border bg-background px-2 py-0.5 text-[10px] font-semibold hover:bg-secondary disabled:opacity-60 transition-colors cursor-pointer"
+                              >
+                                {isDownloadingThis ? (
+                                  <>
+                                    <Loader2 className="h-3 w-3 animate-spin" />
+                                    {engineDownload.percent}%
+                                  </>
+                                ) : (
+                                  <>
+                                    <Download className="h-3 w-3" />
+                                    {t("settings.engineDownloadBtn")}
+                                  </>
+                                )}
+                              </button>
+                            )}
+                          </div>
                         </div>
-                        <div className="text-[10px] font-mono text-muted-foreground">
-                          {item.hint}
-                        </div>
-                      </button>
+                        <p className="text-[11px] text-muted-foreground leading-snug">
+                          {t(engine.descKey)}
+                        </p>
+                      </div>
                     );
                   })}
+                </div>
+              </div>
+
+              {/* Section 2: Play / Opponent Engine */}
+              <div className="space-y-2 pt-2 border-t border-border/60">
+                <div>
+                  <h3 className="text-xs font-semibold">
+                    {t("settings.enginePlayTitle")}
+                  </h3>
+                  <p className="text-[11px] text-muted-foreground">
+                    {t("settings.enginePlayDesc")}
+                  </p>
+                </div>
+                <div className="space-y-2">
+                  {PLAY_ENGINES.map((engine) => {
+                    const selected = sfSettings.playEngine === engine.id;
+                    const isCached =
+                      engine.builtin || cachedEngines.includes(engine.id);
+                    const isDownloadingThis =
+                      engineDownload.engineId === engine.id &&
+                      (engineDownload.phase === "downloading" ||
+                        engineDownload.phase === "initializing");
+                    return (
+                      <div
+                        key={`play-${engine.id}`}
+                        data-testid={`play-engine-${engine.id}`}
+                        onClick={() =>
+                          setSfSettings((prev) => ({
+                            ...prev,
+                            playEngine: engine.id,
+                          }))
+                        }
+                        role="radio"
+                        aria-checked={selected}
+                        tabIndex={0}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            setSfSettings((prev) => ({
+                              ...prev,
+                              playEngine: engine.id,
+                            }));
+                          }
+                        }}
+                        className={`rounded-lg border p-2.5 transition-colors cursor-pointer space-y-1.5 ${
+                          selected
+                            ? "border-primary bg-primary/10"
+                            : "border-border/70 bg-muted/20 hover:bg-secondary/60"
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2 flex-wrap">
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            <span
+                              className={`h-3 w-3 rounded-full border flex items-center justify-center shrink-0 ${
+                                selected
+                                  ? "border-primary bg-primary"
+                                  : "border-muted-foreground/50"
+                              }`}
+                            >
+                              {selected && (
+                                <span className="h-1.5 w-1.5 rounded-full bg-primary-foreground" />
+                              )}
+                            </span>
+                            <span className="text-xs font-semibold">
+                              {t(engine.nameKey)}
+                            </span>
+                            <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-secondary text-foreground">
+                              {engine.eloLabel}
+                            </span>
+                            <span className="text-[10px] font-mono text-muted-foreground">
+                              {engine.sizeLabel}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            {engine.builtin ? (
+                              <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-medium">
+                                {t("settings.engineBuiltinBadge")}
+                              </span>
+                            ) : isCached ? (
+                              <>
+                                <span className="inline-flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-medium">
+                                  <CheckCircle2 className="h-3 w-3" />
+                                  {t("settings.engineCachedBadge")}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={async (e) => {
+                                    e.stopPropagation();
+                                    if (engine.id === "maia3") {
+                                      await destroyMaiaEngine();
+                                    }
+                                    await clearEngineCache(engine.id);
+                                    setCachedEngines((prev) =>
+                                      prev.filter((id) => id !== engine.id),
+                                    );
+                                  }}
+                                  title={t("settings.engineClearCacheBtn")}
+                                  className="p-1 rounded text-muted-foreground hover:text-destructive hover:bg-secondary transition-colors cursor-pointer"
+                                >
+                                  <Trash2 className="h-3 w-3" />
+                                </button>
+                              </>
+                            ) : (
+                              <button
+                                type="button"
+                                disabled={isDownloadingThis}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  const action =
+                                    engine.id === "maia3"
+                                      ? predownloadMaia3()
+                                      : ensureEngineAssets(engine.id);
+                                  action.catch(() => {});
+                                }}
+                                className="inline-flex items-center gap-1 rounded border border-border bg-background px-2 py-0.5 text-[10px] font-semibold hover:bg-secondary disabled:opacity-60 transition-colors cursor-pointer"
+                              >
+                                {isDownloadingThis ? (
+                                  <>
+                                    <Loader2 className="h-3 w-3 animate-spin" />
+                                    {engineDownload.percent}%
+                                  </>
+                                ) : (
+                                  <>
+                                    <Download className="h-3 w-3" />
+                                    {t("settings.engineDownloadBtn")}
+                                  </>
+                                )}
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                        <p className="text-[11px] text-muted-foreground leading-snug">
+                          {t(engine.descKey)}
+                        </p>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Maia 3 ELO slider (shown when Maia 3 is selected as Play Engine) */}
+                {sfSettings.playEngine === "maia3" && (
+                  <div className="rounded-lg border border-primary/40 bg-primary/5 p-3 space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <label
+                        htmlFor="sf-maia-elo"
+                        className="text-xs font-semibold"
+                      >
+                        {t("settings.engineMaiaElo")}
+                      </label>
+                      <span className="text-xs font-mono font-semibold text-primary tabular-nums">
+                        {sfSettings.maiaElo} ELO
+                      </span>
+                    </div>
+                    <input
+                      id="sf-maia-elo"
+                      type="range"
+                      min={600}
+                      max={2600}
+                      step={100}
+                      value={sfSettings.maiaElo}
+                      onChange={(e) =>
+                        setSfSettings((prev) => ({
+                          ...prev,
+                          maiaElo: Number(e.target.value),
+                        }))
+                      }
+                      className="w-full accent-primary cursor-pointer"
+                    />
+                    <div className="flex justify-between text-[10px] text-muted-foreground font-mono">
+                      <span>600</span>
+                      <span>1100</span>
+                      <span>1500</span>
+                      <span>1900</span>
+                      <span>2600</span>
+                    </div>
+                    <p className="text-[11px] text-muted-foreground">
+                      {t("settings.engineMaiaEloHint")}
+                    </p>
+                  </div>
+                )}
+              </div>
+
+              {/* Section 3: UCI Search Parameters & Presets */}
+              <div className="space-y-3 pt-2 border-t border-border/60">
+                <h3 className="text-xs font-semibold">
+                  {t("settings.sfParamsTitle")}
+                </h3>
+                {/* Quick Presets */}
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-medium text-muted-foreground">
+                      {t("settings.sfPresets")}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setSfSettings({ ...DEFAULT_STOCKFISH_SETTINGS })
+                      }
+                      className="inline-flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+                    >
+                      <RotateCcw className="h-3 w-3" />
+                      {t("settings.sfReset")}
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-3 gap-2">
+                    {[
+                      {
+                        id: "fast",
+                        label: t("settings.sfPresetFast"),
+                        hint: "D12 · 2 PV",
+                        preset: STOCKFISH_PRESETS.fast,
+                      },
+                      {
+                        id: "balanced",
+                        label: t("settings.sfPresetBalanced"),
+                        hint: "D15 · 3 PV",
+                        preset: STOCKFISH_PRESETS.balanced,
+                      },
+                      {
+                        id: "deep",
+                        label: t("settings.sfPresetDeep"),
+                        hint: "D20 · 4 PV",
+                        preset: STOCKFISH_PRESETS.deep,
+                      },
+                    ].map((item) => {
+                      const active = matchesPreset(sfSettings, item.preset);
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          data-testid={`sf-preset-${item.id}`}
+                          onClick={() =>
+                            setSfSettings((prev) => ({
+                              ...prev,
+                              ...item.preset,
+                            }))
+                          }
+                          className={`rounded-lg border px-2.5 py-2 text-left transition-colors cursor-pointer ${
+                            active
+                              ? "border-primary bg-primary/10 text-foreground"
+                              : "border-border bg-muted/20 hover:bg-secondary/70 text-foreground"
+                          }`}
+                        >
+                          <div className="text-xs font-semibold truncate">
+                            {item.label}
+                          </div>
+                          <div className="text-[10px] font-mono text-muted-foreground">
+                            {item.hint}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
 

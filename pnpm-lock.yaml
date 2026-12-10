@@ -29,6 +29,9 @@ importers:
       lucide-react:
         specifier: ^0.575.0
         version: 0.575.0(react@19.3.1)
+      maia3-js:
+        specifier: ^0.2.0
+        version: 0.2.0(onnxruntime-web@1.31.1)
       msedge-tts:
         specifier: ^2.1.1
         version: 2.1.1(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
@@ -4020,6 +4023,18 @@ packages:
 
   magicast@0.5.5:
     resolution: {integrity: sha512-UicdXN8zQ3JHlxVq+28afMXPr1z7WNY6+7EJnzTdQWkTAlMLF5fNCCKxJHBQwGaNGR11581EiQmQzx73+MvszA==}
+
+  maia3-js@0.2.0:
+    resolution: {integrity: sha512-3LiJhezjRcQlIlI4Bs4rDf8LHPbB2vJ/LuNJoep6wIpyIzGG2gC1GW273ywOnJ698YIcK9ahilj3ODqzY/P7Tg==}
+    engines: {node: '>=18.0.0'}
+    peerDependencies:
+      onnxruntime-node: ^1.17.0
+      onnxruntime-web: ^1.17.0
+    peerDependenciesMeta:
+      onnxruntime-node:
+        optional: true
+      onnxruntime-web:
+        optional: true
 
   make-dir@4.0.0:
     resolution: {integrity: sha512-hXdUTZYIVOt1Ex//jAQi+wTZZpUpwBj/0QsOzqegb3rGMMeJiSEu5xLHnYfBrRV4RH2+OCSOO95Is/7x1WJ4bw==}
@@ -9381,6 +9396,12 @@ snapshots:
       '@babel/parser': 7.29.17
       '@babel/types': 7.29.17
       source-map-js: 1.3.0
+
+  maia3-js@0.2.0(onnxruntime-web@1.31.1):
+    dependencies:
+      chess.js: 1.4.0
+    optionalDependencies:
+      onnxruntime-web: 1.31.1
 
   make-dir@4.0.0:
     dependencies:

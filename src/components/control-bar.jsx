@@ -25,6 +25,11 @@ import {
   DESIGN_THEME_GROUPS,
   getDesignTheme,
 } from "@/lib/design-themes";
+import { getEngineMeta } from "@/lib/engine-registry";
+import {
+  getStockfishSettings,
+  STOCKFISH_SETTINGS_CHANGED_EVENT,
+} from "@/lib/settings";
 
 export const Dropdown = ({
   label,
@@ -126,8 +131,18 @@ const ControlBar = ({
 }) => {
   const { lang, toggleLanguage, t } = useI18n();
   const [themeMenuOpen, setThemeMenuOpen] = useState(false);
+  const [sfSettings, setSfSettings] = useState(getStockfishSettings);
   const themeMenuRef = useRef(null);
   const activePreset = getDesignTheme(designTheme);
+
+  useEffect(() => {
+    const onSfChange = (event) => {
+      setSfSettings(event?.detail || getStockfishSettings());
+    };
+    window.addEventListener(STOCKFISH_SETTINGS_CHANGED_EVENT, onSfChange);
+    return () =>
+      window.removeEventListener(STOCKFISH_SETTINGS_CHANGED_EVENT, onSfChange);
+  }, []);
 
   useEffect(() => {
     const handleOutside = (e) => {
@@ -146,12 +161,23 @@ const ControlBar = ({
     };
   }, []);
 
+  const activePlayEngineMeta = getEngineMeta(sfSettings.playEngine);
+  const activePlayEngineLabel =
+    sfSettings.playEngine === "maia3"
+      ? `Maia 3 (${sfSettings.maiaElo})`
+      : sfSettings.playEngine === "stockfish-lite"
+        ? t("control.oppEngine")
+        : t(activePlayEngineMeta.nameKey);
+
   const opponentOptions = [
     {
       value: "engine",
-      label: t("control.oppEngine"),
+      label: activePlayEngineLabel,
       icon: Cpu,
-      desc: t("control.oppEngineDesc"),
+      desc:
+        sfSettings.playEngine === "maia3"
+          ? t("engine.catalog.maia3.tagline")
+          : t("control.oppEngineDesc"),
     },
     {
       value: "ai",
@@ -192,14 +218,15 @@ const ControlBar = ({
           onChange={onOpponentChange}
         />
 
-        {opponent !== "manual" && (
-          <Dropdown
-            label={t("control.difficulty")}
-            options={difficultyOptions}
-            value={difficulty}
-            onChange={onDifficultyChange}
-          />
-        )}
+        {opponent !== "manual" &&
+          !(opponent === "engine" && sfSettings.playEngine === "maia3") && (
+            <Dropdown
+              label={t("control.difficulty")}
+              options={difficultyOptions}
+              value={difficulty}
+              onChange={onDifficultyChange}
+            />
+          )}
 
         <div className="hidden sm:block w-px h-4 bg-border mx-1" />
 

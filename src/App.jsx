@@ -11,6 +11,7 @@ import CoachDashboard, {
 } from "@/components/coach-dashboard";
 import ControlBar from "@/components/control-bar";
 import EndgameMode from "@/components/endgame-mode";
+import EngineDownloadBanner from "@/components/engine-download-banner";
 import GameReportDialog from "@/components/game-report-dialog";
 import MobilePanelTabs from "@/components/mobile-panel-tabs";
 import MoveHistorySidebar from "@/components/move-history-sidebar";
@@ -53,6 +54,7 @@ import { OPENINGS } from "@/lib/openings";
 import { revealOnNarrowScreen } from "@/lib/scroll";
 import { getAutoAnalysis, getElo, saveAutoAnalysis } from "@/lib/settings";
 import {
+  getPlayEngineMove,
   getStockfishEngine,
   destroyStockfishEngine,
   StockfishEngine,
@@ -873,8 +875,7 @@ const App = () => {
           let uciFrom, uciTo, uciPromotion;
 
           if (opponent === "engine") {
-            const sf = getStockfishEngine();
-            const uciMove = await sf.getMove(currentFen, difficulty);
+            const uciMove = await getPlayEngineMove(currentFen, difficulty);
             if (!uciMove) return;
             const parsed = StockfishEngine.uciToMove(uciMove);
             if (!parsed) return;
@@ -2212,6 +2213,7 @@ const App = () => {
         onClose={() => setOpeningStatsOpen(false)}
       />
 
+      <EngineDownloadBanner />
       <PiperDownloadBanner />
     </div>
   );

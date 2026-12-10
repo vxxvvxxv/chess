@@ -626,8 +626,54 @@ export const TRANSLATIONS = {
     "settings.ttsWasmDownloading": "Загрузка: {pct}%…",
     "settings.ttsWasmClearCache": "Очистить кэш WASM",
     "settings.tabCoach": "ИИ-тренер",
-    "settings.tabStockfish": "Stockfish 19",
+    "settings.tabStockfish": "Движки",
     "settings.tabTts": "Озвучка",
+    "settings.engineAnalysisTitle": "Движок для анализа и «Объясни с ИИ»",
+    "settings.engineAnalysisDesc":
+      "Отвечает за Eval Bar, «Лучший ход», «Анализ EVO», поиск зевков и точные варианты для ИИ-тренера.",
+    "settings.enginePlayTitle": "Движок соперника (для игры)",
+    "settings.enginePlayDesc":
+      "Отвечает только за ходы соперника. При игре против Maia 3 или Lozza анализ и «Объясни с ИИ» продолжают работать на выбранном выше движке анализа.",
+    "settings.engineMaiaElo": "Рейтинг игры Maia 3 (человеческий стиль)",
+    "settings.engineMaiaEloHint":
+      "Maia 3 подстраивает планы, тактику и типичные ошибки под выбранный ELO.",
+    "settings.engineBuiltinBadge": "встроен",
+    "settings.engineCachedBadge": "в кэше",
+    "settings.engineDownloadBtn": "Скачать",
+    "settings.engineClearCacheBtn": "Очистить кэш",
+    "settings.sfParamsTitle": "Параметры расчёта (UCI)",
+    "engine.catalog.sfLite.name": "Stockfish 19 Lite",
+    "engine.catalog.sfLite.tagline": "Мгновенный · рекомендуемый",
+    "engine.catalog.sfLite.desc":
+      "Компактная нейросеть NNUE (1.8 МБ). Запускается сразу, на ~500 ELO сильнее любого человека — оптимален для анализа и игры.",
+    "engine.catalog.sfFull.name": "Stockfish 19 Full",
+    "engine.catalog.sfFull.tagline": "Макс. точность NNUE",
+    "engine.catalog.sfFull.desc":
+      "Полная нейросеть NNUE (95 МБ). Глубочайшая позиционная оценка для сложных миттельшпилей и эндшпилей. Скачивается 1 раз и кэшируется в браузере.",
+    "engine.catalog.lozza.name": "Lozza 11.0 (JS)",
+    "engine.catalog.lozza.tagline": "Классика без нейросети",
+    "engine.catalog.lozza.desc":
+      "Классический UCI-движок на чистом JS с ручной оценкой (в духе Fruit). Уровень КМС/мастера (~2400 ELO), живой нестандартный стиль.",
+    "engine.catalog.maia3.name": "Maia 3 (Человеческий бот)",
+    "engine.catalog.maia3.tagline": "Реалистичный человек",
+    "engine.catalog.maia3.desc":
+      "Нейросеть Chessformer (ONNX, 22 МБ), обученная на партиях людей. Делает естественные человеческие планы и ошибки под ваш ELO (600–2600). Только для игры.",
+    "engine.catalog.minimax.name": "Minimax (Лёгкий JS)",
+    "engine.catalog.minimax.tagline": "Для новичков",
+    "engine.catalog.minimax.desc":
+      "Простой встроенный альфа-бета бот на JS без загрузки моделей — идеален для первых партий.",
+    "engine.asset.sfFullJs": "Обёртка Stockfish 19 Full (JS)",
+    "engine.asset.sfFullWasm": "Stockfish 19 Full NNUE (WASM)",
+    "engine.asset.maia3Model": "Нейросеть Maia 3 (5m ONNX)",
+    "engine.dlTitle": "Загрузка движка: {name}",
+    "engine.dlReadyTitle": "{name} готов!",
+    "engine.dlErrorTitle": "Не удалось загрузить {name}",
+    "engine.dlCanPlayDesc":
+      "Загрузка идёт в фоне — можно спокойно играть (пока работает встроенный Stockfish 19 Lite). После скачивания движок сохранится офлайн.",
+    "engine.dlReadyDesc":
+      "Файлы движка сохранены в браузере и готовы к работе офлайн.",
+    "engine.dlErrorDesc":
+      "Ошибка ({reason}). Пока используется встроенный Stockfish 19 Lite.",
     "settings.sfPresets": "Профиль производительности",
     "settings.sfReset": "Сбросить",
     "settings.sfPresetFast": "Быстрый",
@@ -1314,8 +1360,54 @@ export const TRANSLATIONS = {
     "settings.ttsWasmDownloading": "Downloading: {pct}%…",
     "settings.ttsWasmClearCache": "Clear WASM cache",
     "settings.tabCoach": "AI Coach",
-    "settings.tabStockfish": "Stockfish 19",
+    "settings.tabStockfish": "Engines",
     "settings.tabTts": "Voiceover",
+    "settings.engineAnalysisTitle": "Analysis & “Explain with AI” Engine",
+    "settings.engineAnalysisDesc":
+      "Powers the Eval Bar, Best Move, EVO Game Review, blunder detection, and exact variations for the AI Coach.",
+    "settings.enginePlayTitle": "Opponent Engine (Play & Sparring)",
+    "settings.enginePlayDesc":
+      "Controls only opponent moves. Even when playing against Maia 3 or Lozza, your analysis & AI explanations keep using the Analysis Engine above.",
+    "settings.engineMaiaElo": "Maia 3 Target Rating (Human Style)",
+    "settings.engineMaiaEloHint":
+      "Maia 3 adapts plans, tactics, and natural human mistakes to the selected ELO.",
+    "settings.engineBuiltinBadge": "built-in",
+    "settings.engineCachedBadge": "cached",
+    "settings.engineDownloadBtn": "Download",
+    "settings.engineClearCacheBtn": "Clear cache",
+    "settings.sfParamsTitle": "Search Parameters (UCI)",
+    "engine.catalog.sfLite.name": "Stockfish 19 Lite",
+    "engine.catalog.sfLite.tagline": "Instant · Recommended",
+    "engine.catalog.sfLite.desc":
+      "Compact NNUE network (1.8 MB). Starts instantly and plays ~500 ELO above any human — ideal default for both analysis and play.",
+    "engine.catalog.sfFull.name": "Stockfish 19 Full",
+    "engine.catalog.sfFull.tagline": "Max NNUE precision",
+    "engine.catalog.sfFull.desc":
+      "Full NNUE network (95 MB). Maximum positional accuracy for deep middlegames and endgames. Downloaded once and cached offline in browser.",
+    "engine.catalog.lozza.name": "Lozza 11.0 (JS)",
+    "engine.catalog.lozza.tagline": "Classic non-neural",
+    "engine.catalog.lozza.desc":
+      "Pure-JS classic UCI engine with hand-crafted evaluation (Fruit-style). Master-level (~2400 ELO) with a distinctive classic feel.",
+    "engine.catalog.maia3.name": "Maia 3 (Human Bot)",
+    "engine.catalog.maia3.tagline": "Realistic human play",
+    "engine.catalog.maia3.desc":
+      "Chessformer neural net (ONNX, 22 MB) trained on human games. Plays natural human plans and mistakes at your target ELO (600–2600). Play only.",
+    "engine.catalog.minimax.name": "Minimax (Light JS)",
+    "engine.catalog.minimax.tagline": "Beginner friendly",
+    "engine.catalog.minimax.desc":
+      "Ultra-light built-in JS alpha-beta bot with zero downloads — great for casual beginner games.",
+    "engine.asset.sfFullJs": "Stockfish 19 Full Worker (JS)",
+    "engine.asset.sfFullWasm": "Stockfish 19 Full NNUE (WASM)",
+    "engine.asset.maia3Model": "Maia 3 Neural Network (5m ONNX)",
+    "engine.dlTitle": "Downloading engine: {name}",
+    "engine.dlReadyTitle": "{name} is ready!",
+    "engine.dlErrorTitle": "Failed to download {name}",
+    "engine.dlCanPlayDesc":
+      "Downloading in the background — you can keep playing (built-in Stockfish 19 Lite handles moves/analysis meanwhile). Cached offline once done.",
+    "engine.dlReadyDesc":
+      "Engine files are saved in your browser cache and ready for offline use.",
+    "engine.dlErrorDesc":
+      "Error ({reason}). Using built-in Stockfish 19 Lite meanwhile.",
     "settings.sfPresets": "Performance Preset",
     "settings.sfReset": "Reset",
     "settings.sfPresetFast": "Fast",

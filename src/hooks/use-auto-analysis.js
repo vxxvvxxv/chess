@@ -92,6 +92,7 @@ const useAutoAnalysis = ({
     getEngine,
     applyEvalScore,
     setBestMoveArrows,
+    sfSettings.analysisEngine,
     sfSettings.analysisDepth,
     sfSettings.multiPV,
     sfSettings.hashMb,

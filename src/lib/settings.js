@@ -1,3 +1,8 @@
+import {
+  isValidAnalysisEngine,
+  isValidPlayEngine,
+} from "./engine-registry.js";
+
 // v2: local Piper became the default engine (Edge is the online fallback).
 // v3: default speech rate lowered from 1.05 to 0.95.
 const TTS_SETTINGS_SCHEMA = 3;
@@ -22,6 +27,9 @@ export const STOCKFISH_SETTINGS_CHANGED_EVENT =
 export const STOCKFISH_HASH_OPTIONS = [16, 32, 64, 128, 256];
 
 export const DEFAULT_STOCKFISH_SETTINGS = Object.freeze({
+  analysisEngine: "stockfish-lite", // "stockfish-lite" | "stockfish-full" | "lozza"
+  playEngine: "stockfish-lite", // "stockfish-lite" | "stockfish-full" | "maia3" | "lozza" | "minimax"
+  maiaElo: 1500, // 600..2600 — target human-style rating for Maia 3
   analysisDepth: 15, // 10..24 — live analysis / best move
   gameReviewDepth: 10, // 8..18 — post-game full review (EVO)
   multiPV: 3, // 1..5 — candidate lines
@@ -78,6 +86,13 @@ export const normalizeStockfishSettings = (raw = {}) => {
     : DEFAULT_STOCKFISH_SETTINGS.hashMb;
 
   return {
+    analysisEngine: isValidAnalysisEngine(src.analysisEngine)
+      ? src.analysisEngine
+      : DEFAULT_STOCKFISH_SETTINGS.analysisEngine,
+    playEngine: isValidPlayEngine(src.playEngine)
+      ? src.playEngine
+      : DEFAULT_STOCKFISH_SETTINGS.playEngine,
+    maiaElo: clampInt(src.maiaElo, 600, 2600, DEFAULT_STOCKFISH_SETTINGS.maiaElo),
     analysisDepth: clampInt(
       src.analysisDepth,
       10,

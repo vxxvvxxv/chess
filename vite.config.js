@@ -27,6 +27,9 @@ export default defineConfig(({ command }) => ({
           ) {
             return 'vendor-piper-wasm'
           }
+          if (id.includes('maia3-js')) {
+            return 'vendor-maia3'
+          }
           if (
             /[\\/]node_modules[\\/](react-markdown|remark-|rehype-|micromark|mdast-|hast-|unist-|unified|vfile|property-information|space-separated-tokens|comma-separated-tokens|decode-named-character-reference|character-entities|html-url-attributes|devlop|bail|trough|zwitch|ccount|longest-streak|estree-util|style-to)/.test(
               id,
@@ -46,18 +49,22 @@ export default defineConfig(({ command }) => ({
     },
   },
   resolve: {
-    alias: {
-      '@': path.resolve(__dirname, 'src'),
-      '@hooks': path.resolve(__dirname, 'src/hooks'),
-      '@lib': path.resolve(__dirname, 'src/lib'),
-      '@context': path.resolve(__dirname, 'src/lib/context'),
-      '@pages': path.resolve(__dirname, 'src/pages'),
-      '@constants': path.resolve(__dirname, 'src/lib/constants'),
-      '@api': path.resolve(__dirname, 'src/services/api'),
-      '@query': path.resolve(__dirname, 'src/services/query'),
-      '@store': path.resolve(__dirname, 'src/services/store'),
-      '@public': path.resolve(__dirname, 'public/images'),
-      '@assets': path.resolve(__dirname, 'assets'),
-    },
+    alias: [
+      // Keep both Piper WASM and Maia 3 on the single-threaded WASM-only ORT
+      // bundle (`ort-wasm-simd-threaded.wasm`) so they share the cached binary
+      // and never mismatch against the heavier JSEP/WebGPU WASM binary.
+      { find: /^onnxruntime-web$/, replacement: 'onnxruntime-web/wasm' },
+      { find: '@', replacement: path.resolve(__dirname, 'src') },
+      { find: '@hooks', replacement: path.resolve(__dirname, 'src/hooks') },
+      { find: '@lib', replacement: path.resolve(__dirname, 'src/lib') },
+      { find: '@context', replacement: path.resolve(__dirname, 'src/lib/context') },
+      { find: '@pages', replacement: path.resolve(__dirname, 'src/pages') },
+      { find: '@constants', replacement: path.resolve(__dirname, 'src/lib/constants') },
+      { find: '@api', replacement: path.resolve(__dirname, 'src/services/api') },
+      { find: '@query', replacement: path.resolve(__dirname, 'src/services/query') },
+      { find: '@store', replacement: path.resolve(__dirname, 'src/services/store') },
+      { find: '@public', replacement: path.resolve(__dirname, 'public/images') },
+      { find: '@assets', replacement: path.resolve(__dirname, 'assets') },
+    ],
   },
 }))

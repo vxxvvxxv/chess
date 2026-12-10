@@ -10,17 +10,26 @@
  * Analysis (full strength, depth-based, multi-PV).
  */
 
+import { Chess } from "chess.js";
+
 import { withBaseUrl } from "./base-url.js";
-import { getStockfishSettings } from "./settings.js";
+import { getBestMove as getMinimaxBestMove } from "./engine.js";
+import { ensureEngineAssets } from "./engine-assets.js";
+import { getMaiaMove } from "./maia-engine.js";
+import { getElo, getStockfishSettings } from "./settings.js";
 
 const SKILL = { easy: 3, medium: 12, hard: 20 };
 const MOVETIME = { easy: 150, medium: 800, hard: 2000 };
+const LOZZA_MOVETIME = { easy: 120, medium: 450, hard: 1400 };
+const LOZZA_MAX_ANALYZE_DEPTH = 12;
 const INIT_TIMEOUT_MS = 90_000;
 const MOVE_TIMEOUT_EXTRA_MS = 15_000;
 const ANALYZE_TIMEOUT_MS = 180_000;
 
 export class StockfishEngine {
-  constructor() {
+  constructor(variant = "stockfish-lite") {
+    this._variant = variant;
+    this._activeVariant = variant;
     this._worker = null;
     this._ready = false;
     this._initPromise = null;
@@ -32,6 +41,10 @@ export class StockfishEngine {
     // `bestmove` line can never be attributed to the wrong request.
     this._chain = Promise.resolve();
     this._destroyed = false;
+  }
+
+  get variant() {
+    return this._variant;
   }
 
   _clearInitTimeout() {
@@ -69,61 +82,105 @@ export class StockfishEngine {
     return cmds;
   }
 
+  async _resolveWorkerUrl() {
+    if (this._variant === "lozza") {
+      this._activeVariant = "lozza";
+      return withBaseUrl("lozza.js");
+    }
+    if (this._variant === "stockfish-full") {
+      try {
+        const { workerUrl } = await ensureEngineAssets("stockfish-full");
+        this._activeVariant = "stockfish-full";
+        return workerUrl;
+      } catch {
+        // Fallback smoothly to built-in Lite engine if Full download fails/cancels
+        this._activeVariant = "stockfish-lite";
+        return withBaseUrl("stockfish-19-lite-single.js");
+      }
+    }
+    this._activeVariant = "stockfish-lite";
+    return withBaseUrl("stockfish-19-lite-single.js");
+  }
+
   // ── Lazy init ─────────────────────────────────────────────────────────────
   init() {
     if (this._initPromise) return this._initPromise;
 
     this._initPromise = new Promise((resolve, reject) => {
-      try {
-        const workerUrl = withBaseUrl("stockfish-19-lite-single.js");
-        this._worker = new Worker(workerUrl);
+      const startWorker = (workerUrl) => {
+        if (this._destroyed) {
+          reject(new Error("Engine destroyed"));
+          return;
+        }
+        try {
+          this._worker = new Worker(workerUrl);
 
-        this._worker.onmessage = (e) => {
-          const line = typeof e === "string" ? e : e.data;
-          if (!line || typeof line !== "string") return;
+          this._worker.onmessage = (e) => {
+            const raw = typeof e === "string" ? e : e.data;
+            if (!raw || typeof raw !== "string") return;
+            const line = raw.trim();
+            if (!line) return;
 
-          // Init handshake (handled before _ready is true)
-          if (!this._ready) {
-            if (line === "uciok") {
-              for (const cmd of this._buildEngineOptionCommands()) {
-                this._worker.postMessage(cmd);
+            // Init handshake (handled before _ready is true)
+            if (!this._ready) {
+              if (line === "uciok") {
+                for (const cmd of this._buildEngineOptionCommands()) {
+                  this._worker.postMessage(cmd);
+                }
+                this._worker.postMessage("isready");
+                return;
               }
-              this._worker.postMessage("isready");
-              return;
+              if (line === "readyok") {
+                this._ready = true;
+                this._clearInitTimeout();
+                resolve(this);
+                return;
+              }
             }
-            if (line === "readyok") {
-              this._ready = true;
-              this._clearInitTimeout();
-              resolve(this);
-              return;
-            }
-          }
 
-          this._dispatch(line);
-        };
+            this._dispatch(line);
+          };
 
-        this._worker.onerror = (error) => {
-          console.error("Stockfish worker error:", error);
-          this._resetInitState();
-          if (this._pending) {
-            const pending = this._pending;
-            this._pending = null;
-            pending.reject(error);
-          }
-          reject(error);
-        };
-
-        this._worker.postMessage("uci");
-
-        this._initTimeoutId = setTimeout(() => {
-          if (!this._ready) {
+          this._worker.onerror = (error) => {
+            console.error("Stockfish worker error:", error);
             this._resetInitState();
-            reject(new Error("Stockfish init timed out"));
-          }
-        }, INIT_TIMEOUT_MS);
-      } catch (error) {
-        this._resetInitState();
-        reject(error);
+            if (this._pending) {
+              const pending = this._pending;
+              this._pending = null;
+              pending.reject(error);
+            }
+            reject(error);
+          };
+
+          this._worker.postMessage("uci");
+
+          this._initTimeoutId = setTimeout(() => {
+            if (!this._ready) {
+              this._resetInitState();
+              reject(new Error("Stockfish init timed out"));
+            }
+          }, INIT_TIMEOUT_MS);
+        } catch (error) {
+          this._resetInitState();
+          reject(error);
+        }
+      };
+
+      if (this._variant === "stockfish-full") {
+        this._resolveWorkerUrl().then(startWorker).catch((error) => {
+          this._resetInitState();
+          reject(error);
+        });
+      } else {
+        this._activeVariant =
+          this._variant === "lozza" ? "lozza" : "stockfish-lite";
+        startWorker(
+          withBaseUrl(
+            this._variant === "lozza"
+              ? "lozza.js"
+              : "stockfish-19-lite-single.js",
+          ),
+        );
       }
     });
 
@@ -239,15 +296,18 @@ export class StockfishEngine {
    * @returns {Promise<string|null>} UCI move like "e2e4"
    */
   getMove(fen, difficulty = "medium") {
+    const isLozza = this._variant === "lozza";
     const skill = SKILL[difficulty] ?? 12;
-    const movetime = MOVETIME[difficulty] ?? 800;
+    const movetime = isLozza
+      ? (LOZZA_MOVETIME[difficulty] ?? 450)
+      : (MOVETIME[difficulty] ?? 800);
 
     return this._schedule(
       "move",
       [
         ...this._buildEngineOptionCommands(),
         "setoption name MultiPV value 1",
-        `setoption name Skill Level value ${skill}`,
+        ...(isLozza ? [] : [`setoption name Skill Level value ${skill}`]),
         `position fen ${fen}`,
         `go movetime ${movetime}`,
       ],
@@ -264,7 +324,11 @@ export class StockfishEngine {
    */
   analyze(fen, depth, multiPV, { clearHash = false } = {}) {
     const cfg = getStockfishSettings();
-    const resolvedDepth = depth ?? cfg.analysisDepth;
+    const isLozza = this._variant === "lozza";
+    const rawDepth = depth ?? cfg.analysisDepth;
+    const resolvedDepth = isLozza
+      ? Math.min(rawDepth, LOZZA_MAX_ANALYZE_DEPTH)
+      : rawDepth;
     const resolvedMultiPV = multiPV ?? cfg.multiPV;
     return this._schedule(
       "analyze",
@@ -272,7 +336,7 @@ export class StockfishEngine {
         ...this._buildEngineOptionCommands(),
         ...(clearHash ? ["ucinewgame"] : []),
         `setoption name MultiPV value ${resolvedMultiPV}`,
-        "setoption name Skill Level value 20", // full strength for analysis
+        ...(isLozza ? [] : ["setoption name Skill Level value 20"]),
         `position fen ${fen}`,
         `go depth ${resolvedDepth}`,
       ],
@@ -311,21 +375,88 @@ export class StockfishEngine {
 
 // ── Singleton helpers ─────────────────────────────────────────────────────────
 let _instance = null;
+let _playInstance = null;
 
 /**
- *
+ * Returns the active Analysis UCI engine singleton (`stockfish-lite`,
+ * `stockfish-full`, or `lozza`), recreating it automatically when the user
+ * switches `analysisEngine` in Settings.
  */
 export const getStockfishEngine = () => {
-  if (!_instance) _instance = new StockfishEngine();
+  const desired = getStockfishSettings().analysisEngine || "stockfish-lite";
+  if (_instance && _instance.variant !== desired) {
+    _instance.destroy();
+    _instance = null;
+  }
+  if (!_instance) _instance = new StockfishEngine(desired);
   return _instance;
 };
 
 /**
- *
+ * Returns a UCI worker for the active Play engine (reusing the analysis
+ * singleton when both roles use the same UCI engine to avoid duplicating RAM).
+ */
+const getPlayUciEngine = (desiredVariant) => {
+  const analysisEngine = getStockfishEngine();
+  if (analysisEngine.variant === desiredVariant) {
+    return analysisEngine;
+  }
+  if (_playInstance && _playInstance.variant !== desiredVariant) {
+    _playInstance.destroy();
+    _playInstance = null;
+  }
+  if (!_playInstance) _playInstance = new StockfishEngine(desiredVariant);
+  return _playInstance;
+};
+
+/**
+ * Compute the opponent's next UCI move ("e2e4", "e7e8q") using whichever Play
+ * Engine the user selected in Settings (`stockfish-lite`, `stockfish-full`,
+ * `maia3`, `lozza`, or `minimax`).
+ */
+export const getPlayEngineMove = async (fen, difficulty = "medium") => {
+  const cfg = getStockfishSettings();
+  const playEngine = cfg.playEngine || "stockfish-lite";
+
+  if (playEngine === "minimax") {
+    const san = getMinimaxBestMove(fen, difficulty);
+    if (!san) return null;
+    try {
+      const g = new Chess(fen);
+      const mv = g.move(san);
+      if (!mv) return null;
+      return `${mv.from}${mv.to}${mv.promotion || ""}`;
+    } catch {
+      return null;
+    }
+  }
+
+  if (playEngine === "maia3") {
+    try {
+      const move = await getMaiaMove(fen, {
+        selfElo: cfg.maiaElo || 1500,
+        oppoElo: getElo(),
+      });
+      if (move) return move;
+    } catch {
+      // Fallback smoothly to Stockfish Lite if Maia download fails/cancels
+    }
+    return getPlayUciEngine("stockfish-lite").getMove(fen, difficulty);
+  }
+
+  return getPlayUciEngine(playEngine).getMove(fen, difficulty);
+};
+
+/**
+ * Destroy both Analysis and Play UCI workers.
  */
 export const destroyStockfishEngine = () => {
   if (_instance) {
     _instance.destroy();
     _instance = null;
+  }
+  if (_playInstance) {
+    _playInstance.destroy();
+    _playInstance = null;
   }
 };
