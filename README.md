@@ -212,13 +212,13 @@ cd chess
 Install dependencies:
 
 ```bash
-npm install
+pnpm install
 ```
 
 Start the development server:
 
 ```bash
-npm run dev
+pnpm dev
 ```
 
 Open:
@@ -247,8 +247,8 @@ The project still works **fully offline for chess analysis and training** withou
 # 🏗 Build for Production
 
 ```bash
-npm run build
-npm run preview
+pnpm build
+pnpm preview
 ```
 
 The production build is configured for GitHub Pages at `/chess/`, so the generated `dist` folder is ready to publish from this repository without extra path fixes.

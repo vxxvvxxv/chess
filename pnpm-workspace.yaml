@@ -1,0 +1,8 @@
+allowBuilds:
+  '@google/genai': true
+  '@swc/core': true
+  esbuild: true
+  msedge-tts: true
+  msw: true
+  protobufjs: true
+  stockfish: true

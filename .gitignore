@@ -3,5 +3,5 @@ dist
 .env
 dist/index.html
 
-# Local TTS models and audio cache (npm run tts:model)
+# Local TTS models and audio cache (pnpm run tts:model)
 .cache/
