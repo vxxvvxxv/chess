@@ -4,48 +4,47 @@
 
 ### AI-Powered Chess Coach in Your Browser
 
-Train like a Grandmaster using **Stockfish 18 + AI coaching (Gemini & GPT-4o)**.  
-Analyze positions, solve puzzles, study openings, and get **human-like explanations** for every move.
+Train like a Grandmaster using **Stockfish 19 (WASM) + AI Coaching (Gemini, OpenAI & Claude)**.  
+Analyze positions, track W/L/D stats, drill your personal blunders with **SM-2 Spaced Repetition**, study openings with Lichess Explorer, and get **human-like explanations** for every move.
 
-No installation. No servers required. Runs entirely in your browser.
+No installation. No backend required. Runs locally in your browser.
 
 ⭐ **If you like this project, please consider starring the repository.**
 
 ---
 
 [![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white)](https://react.dev)
-[![Vite](https://img.shields.io/badge/Vite-6-646CFF?logo=vite&logoColor=white)](https://vite.dev)
-[![Stockfish](https://img.shields.io/badge/Stockfish-18-008000?logo=chess&logoColor=white)](https://stockfishchess.org)
+[![Vite](https://img.shields.io/badge/Vite-7-646CFF?logo=vite&logoColor=white)](https://vite.dev)
+[![Stockfish](https://img.shields.io/badge/Stockfish-19_WASM-008000?logo=chess&logoColor=white)](https://stockfishchess.org)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-38B2AC?logo=tailwind-css&logoColor=white)](https://tailwindcss.com)
+[![pnpm](https://img.shields.io/badge/pnpm-12-F69220?logo=pnpm&logoColor=white)](https://pnpm.io)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
 </div>
 
 ---
 
-# ♟️ Chess King
+# ♟️ About Chess King
 
-**Chess King** is an AI-powered chess training platform designed to help players understand chess deeply rather than just memorize moves.
+**Chess King** is a local-first, AI-powered chess training platform designed to help players understand chess deeply rather than just memorize moves.
 
-Most chess apps show the **best move**.
+Most chess apps show the **best move**.  
+**Chess King explains *why* it is the best move — and turns your own mistakes into a structured training plan.**
 
-**Chess King explains *why* it is the best move.**
-
-By combining **Stockfish engine analysis** with **large language models**, the system behaves like a **real chess coach**, helping players improve their thinking process.
-
-The application runs **entirely in the browser**, using WebAssembly for engine analysis and modern AI models for natural explanations.
+By combining **Stockfish 19 WebAssembly** with **modern LLMs**, **SM-2 Spaced Repetition**, and **IndexedDB persistence**, the application works like a real personal chess coach entirely in your browser.
 
 ---
 
 # 🚀 Key Highlights
 
-- ♟ **Stockfish 18 running entirely in-browser (WASM)**
-- 🤖 **AI chess coach powered by Gemini + GPT-4o**
-- 📊 **Real-time engine evaluation bar**
-- 🧠 **Human-like explanations for positions**
-- 🎯 **Puzzle, opening, and endgame training**
-- 📈 **Full game analysis with move classification**
-- ⚡ **No backend required — fully browser based**
+- ♟ **Stockfish 19 running locally in-browser (WASM)** — full-game review, Multi-PV lines, threat detection, and interactive variation playback.
+- 🧠 **Personal Chess Coach (`CoachDashboard`)** — game history, W/L/D statistics, ELO trend, weakness breakdown by tactical motif, and a **Personal Blunder Vault** powered by **SM-2 Spaced Repetition (SRS)**.
+- 🎯 **Interactive Blunder Drills & Sparring** — up to 3 attempts per mistake, Stockfish verification of strong alternatives (`≤ 35 cp`), 2-step hints, deterministic zero-token explanations, Punishment vs. Best line replay, and **"Play vs Stockfish" sparring** from the exact blunder position.
+- 💾 **Portable JSON Backup (Export / Import)** — transfer your entire coaching history, saved games, Blunder Vault, SRS intervals, and preferences between devices (Merge or Replace mode; **strictly zero API keys** in exports).
+- 📚 **Lichess Opening Explorer** — Masters & Lichess database statistics with WDL win-rate bars and Personal API Token support.
+- 🤖 **AI Chess Coach (Gemini, OpenAI, Claude)** — conversational analysis, clickable SAN moves that preview lines directly on the board, and optional voice narration (Web Speech API or local offline Piper / Edge TTS).
+- 🎨 **System / Light / Dark + 10 Visual Design Themes** — WCAG-audited light & dark parity with harmonized chessboard palettes (Default + 9 researched themes across Classic, Minimal, and Coaching styles on `feat/nine-design-themes`).
+- 🌍 **Full RU / EN Localization** — instant interface & coach language switching.
 
 ---
 
@@ -76,118 +75,60 @@ The application runs **entirely in the browser**, using WebAssembly for engine a
 
 # 🤖 AI Coaching Engine
 
-Chess King includes a conversational AI coach designed to guide players through positions like a human trainer.
+Chess King includes a conversational AI coach designed to guide players through positions like a human trainer:
 
-Features include:
+- **Real-time & on-demand AI explanations** with skill-level (ELO) adaptation
+- **Clickable SAN moves** inside AI responses to preview variations right on the board
+- **Deterministic zero-token explanations** for common tactical blunders before calling an LLM
+- **Voice coaching (TTS):** browser Web Speech API out of the box, plus optional local offline **Piper / Edge TTS** in dev mode
 
-- **Real-time AI explanations**
-- **Conversational chess analysis**
-- **Skill-level adaptive coaching**
-- **Move suggestions with reasoning**
-
-The coach explains:
-
-- Candidate moves
-- Tactical ideas
-- Strategic plans
-- Calculation trees
-
-Instead of simply telling the best move, it teaches **how strong players think**.
+See [docs/ai-token-usage.md](docs/ai-token-usage.md) for the complete map of AI calls and token usage.
 
 ---
 
-# ♟️ Stockfish 18 Integration
+# ♟️ Stockfish 19 Integration
 
-The project integrates **Stockfish 18 compiled to WebAssembly**, allowing deep engine analysis directly inside the browser.
+The project ships with **Stockfish 19 lite single-threaded WebAssembly** (`public/stockfish-19-lite-single.{js,wasm}`), running inside a dedicated Web Worker with serialized UCI queuing:
 
-Capabilities include:
+- **Multi-PV analysis** & best move arrows
+- **Real-time evaluation bar** with `±1..±4` pawn ticks
+- **Full-game review** with accuracy %, ACPL, estimated ELO, and move quality badges (`!!`, `★`, `!`, `✓`, `?!`, `?`, `??`)
+- **Threat detection** & live variation explorer
 
-- **Multi-PV analysis**
-- **Evaluation bar**
-- **Best move suggestions**
-- **Threat detection**
-- **Position evaluation**
-
-All analysis runs **locally in your browser** without server calls.
+All engine calculations run **100% locally in your browser** with zero server latency.
 
 ---
 
 # 🎓 Training Modules
 
-The platform includes multiple training systems designed to improve chess skills.
+### Personal Blunder Vault & Review Mode (SM-2 SRS)
+Automatically captures your mistakes and blunders after game analysis, classifies tactical motifs (hanging pieces, missed mates, back-rank issues, forks/pins, etc.), and schedules reviews using **SM-2 Spaced Repetition**:
+- Up to 3 attempts with Stockfish strong-alternative verification
+- 2-step progressive hints (highlight piece → reveal best move)
+- Interactive **Punishment line** vs. **Best line** playback
+- One-click **Play vs Stockfish** sparring from the critical position
 
 ### Tactical Puzzles
-Improve calculation and pattern recognition.
+- 44 curated tactical puzzles with motif detection and guided hints
 
-- 44 curated puzzles
-- Tactical motif detection
-- Guided hints
-
-### Opening Drill
-
-Practice opening theory.
-
-- 54 opening lines
-- Move-by-move explanations
-- ECO opening recognition
+### Opening Drill & Lichess Explorer
+- 54 curated opening lines with ECO recognition and interactive move-by-move walkthroughs
+- Integrated Lichess Masters & Lichess Games Explorer (supports personal Lichess API token)
 
 ### Endgame Training
-
-Learn fundamental endgame techniques.
-
-- 21 classic endgame scenarios
-- Position-based training
-- Engine verification
-
-### Blunder Review Mode
-
-Review mistakes from previous games.
-
-- Blunder detection
-- Tactical explanation
-- Improvement suggestions
+- 21 classic endgame scenarios with engine-verified practice
 
 ---
 
-# 📊 Game Analysis
+# 🛠 Board, Themes & Gameplay Features
 
-Chess King analyzes entire games and provides detailed insights.
-
-Analysis includes:
-
-- Move quality classification
-- Accuracy percentage
-- Tactical pattern detection
-- Opening recognition
-
-Each move is categorized as:
-
-- Excellent
-- Good
-- Inaccuracy
-- Mistake
-- Blunder
-
-This helps players understand **where and why mistakes happen**.
-
----
-
-# 🛠 Board & Gameplay Features
-
-The application includes a full interactive chess board system.
-
-Features include:
-
-- Drag-and-drop move input
-- Legal move highlighting
-- Arrow annotations
-- Move history with PGN
-- Position setup via FEN
-- Save/load games using IndexedDB
-- Board flipping
-- Dark mode support
-
-You can also play against a **custom minimax chess engine** with multiple difficulty levels.
+- Drag-and-drop & click-to-move input, legal move hints, premoves, and right-click arrows
+- Captured pieces aligned to the board with clean material advantage indicators
+- Move history sidebar with PGN export, annotations, and position setup via FEN
+- Game clock with configurable time controls
+- Rolling autosave, manual game saves, W/L/D history, and full JSON backup in IndexedDB
+- **Tri-state Theme Mode** (**System / Light / Dark**) + **10 visual design presets** with matching board palettes
+- Play against **Stockfish 19** (3 difficulty levels), a **custom Minimax AI**, or **2-player Manual** mode
 
 ---
 
@@ -195,19 +136,17 @@ You can also play against a **custom minimax chess engine** with multiple diffic
 
 ## Prerequisites
 
-- Node.js 18+
-- npm or yarn
-
----
+- **Node.js 22+**
+- **pnpm 12+** (`corepack enable` or `npm i -g pnpm`)
 
 ## Installation
 
 Clone the repository:
 
 ```bash
-git clone https://github.com/Iamsdt/chess.git
+git clone https://github.com/vxxvvxxv/chess.git
 cd chess
-````
+```
 
 Install dependencies:
 
@@ -229,106 +168,137 @@ http://localhost:5173
 
 ---
 
-# 🔑 Environment Variables
+# 🔑 Environment Variables & Local Setup
 
-To enable AI coaching features, create a `.env` file:
+You can configure API keys directly in the **Settings** dialog inside the app (saved only in your browser's `localStorage`), or optionally provide them in a local `.env` file during development:
 
 ```env
 VITE_GOOGLE_AI_API_KEY=your_google_gemini_api_key
 VITE_OPENAI_API_KEY=your_openai_api_key
+VITE_LICHESS_TOKEN=lip_your_lichess_personal_api_token
 ```
 
-Note:
+> **Note:** Chess King works **100% offline** for Stockfish 19 analysis, playing, puzzles, opening drills, Blunder Vault SRS, and JSON backups without any API keys.
 
-The project still works **fully offline for chess analysis and training** without API keys.
+### Optional: Local Offline Piper TTS Model
+
+```bash
+pnpm run tts:model
+```
 
 ---
 
-# 🏗 Build for Production
+# 🧪 Testing & Quality Scripts
+
+```bash
+pnpm exec vitest run          # Run full unit test suite (47 test files, 729 tests)
+pnpm test                     # Watch mode
+pnpm lint                     # ESLint check
+pnpm run docs:ai-diagram:check # Verify docs/ai-token-usage.md is in sync
+```
+
+---
+
+# 🏗 Build & GitHub Pages Deployment
 
 ```bash
 pnpm build
 pnpm preview
 ```
 
-The production build is configured for GitHub Pages at `/chess/`, so the generated `dist` folder is ready to publish from this repository without extra path fixes.
+The production build is configured with `base: '/chess/'` in [vite.config.js](vite.config.js) so `dist/` deploys cleanly to GitHub Pages.
 
-## GitHub Pages Deployment
+### Automated GitHub Pages Workflow
 
-This repository includes a GitHub Actions workflow at [.github/workflows/deploy.yml](.github/workflows/deploy.yml) that deploys every push to `main`.
+This repository includes [.github/workflows/deploy.yml](.github/workflows/deploy.yml) powered by **pnpm 12 + Node 22**, which deploys `dist/` on every push to `main` (and via manual `workflow_dispatch`).
 
-To enable it in GitHub:
+To enable it on GitHub:
 
-1. Open repository settings.
-2. Go to Pages.
-3. Set the source to GitHub Actions.
+1. Ensure the repository is **Public** (required for free GitHub Pages).
+2. Go to **Settings → Pages**.
+3. Under **Build and deployment → Source**, select **GitHub Actions**.
+4. Push to `main` or trigger **Actions → Deploy to GitHub Pages → Run workflow**.
 
-After the workflow finishes, the site will be published at your repository Pages URL.
+> **Static Hosting Note:** On GitHub Pages, everything runs directly in the browser (Stockfish 19 WASM, all themes, Coach Dashboard, Blunder Vault SRS, JSON backup, Gemini/OpenAI, Lichess Explorer with token, Web Speech TTS). Only dev-server middleware features (`vite-local-api-plugin.js`: local Piper/Edge TTS and the Claude CORS proxy) require running locally with `pnpm dev`.
 
 ---
 
 # 🧠 Tech Stack
 
-| Layer            | Technology                   |
-| ---------------- | ---------------------------- |
-| Frontend         | React 19 + Vite 6            |
-| Styling          | Tailwind CSS + Radix UI      |
-| Chess Logic      | chess.js                     |
-| Chess Board      | react-chessboard             |
-| Engine           | Stockfish 18 (WASM)          |
-| AI Models        | Gemini + GPT-4o              |
-| State Management | Zustand                      |
-| Storage          | IndexedDB (idb)              |
-| Custom Engine    | Minimax + Alpha-Beta pruning |
+| Layer            | Technology                                  |
+| ---------------- | ------------------------------------------- |
+| Frontend         | React 19 + Vite 7                           |
+| Package Manager  | pnpm 12                                     |
+| Styling          | Tailwind CSS 4 + Radix UI                   |
+| Chess Logic      | chess.js                                    |
+| Chess Board      | react-chessboard                            |
+| Engine           | Stockfish 19 (WASM) + custom Minimax engine |
+| AI Providers     | Google Gemini, OpenAI, Claude (local proxy) |
+| State Management | Zustand + React Hooks                       |
+| Storage          | IndexedDB (`games`, `gameStats`, `blunders`, `progress`) |
+| Testing          | Vitest 4 + Testing Library + happy-dom      |
 
 ---
 
 # 📂 Project Structure
 
 ```
-src/
-├── components/
-│   ├── board-panel.jsx
-│   ├── chat-panel.jsx
-│   ├── training-panel.jsx
-│   ├── puzzle-mode.jsx
-│   ├── opening-drill-mode.jsx
-│   ├── endgame-mode.jsx
-│   └── blunder-review-mode.jsx
-│
-├── hooks/
-│   ├── use-engine-coach.js
-│   ├── use-ai-chat.js
-│   └── use-chess-clock.js
-│
-├── lib/
-│   ├── engine.js
-│   ├── stockfish.js
-│   ├── intelligence.js
-│   ├── analyzer.js
-│   └── openings.js
-│
-├── store/
-│   └── use-game-store.js
-│
-└── data/
-    ├── puzzles.js
-    └── endgames.js
+chess/
+├── .github/workflows/
+│   └── deploy.yml                  # GitHub Pages CI/CD (pnpm + Node 22)
+├── docs/                           # Documentation, AI usage map & HTML design/architecture reports
+├── public/
+│   ├── stockfish-19-lite-single.js
+│   └── stockfish-19-lite-single.wasm
+└── src/
+    ├── components/
+    │   ├── board-panel.jsx
+    │   ├── chat-panel.jsx
+    │   ├── coach-dashboard.jsx
+    │   ├── control-bar.jsx
+    │   ├── game-report-dialog.jsx
+    │   ├── opening-explorer-panel.jsx
+    │   ├── training-panel.jsx
+    │   ├── puzzle-mode.jsx
+    │   ├── opening-drill-mode.jsx
+    │   ├── endgame-mode.jsx
+    │   └── blunder-review-mode.jsx
+    ├── hooks/
+    │   ├── use-dark-mode.js
+    │   ├── use-engine-coach.js
+    │   ├── use-ai-chat.js
+    │   ├── use-opening-explorer.js
+    │   └── use-chess-clock.js
+    ├── lib/
+    │   ├── stockfish.js
+    │   ├── analyzer.js
+    │   ├── blunder-classifier.js
+    │   ├── srs.js
+    │   ├── coach-analytics.js
+    │   ├── coach-backup.js
+    │   ├── design-themes.js
+    │   ├── i18n.js
+    │   ├── db.js
+    │   └── openings.js
+    ├── store/
+    └── data/
 ```
+
+For architecture analysis, feature catalogs, and interactive design reports, see **[docs/README.md](docs/README.md)**.
 
 ---
 
 # 🗺 Roadmap
 
-Planned improvements:
-
-* Online multiplayer
-* Chess database
-* Opening explorer
-* Game import from Lichess / Chess.com
-* ELO rating system
-* AI game commentary
-* Advanced training modules
+- [x] Stockfish 19 WASM engine upgrade
+- [x] Lichess Opening Explorer with WDL bars & personal token support
+- [x] Personal Chess Coach (W/L/D history, ELO estimation, Blunder Vault SM-2 SRS, JSON backup)
+- [x] System / Light / Dark modes & 10 visual design themes (`feat/nine-design-themes`)
+- [ ] Stockfish `UCI_ShowWDL` live Win/Draw/Loss bar
+- [ ] Focus / Zen Mode & Quick AI prompt chips
+- [ ] Game import by username from Lichess / Chess.com
+- [ ] 5-axis SVG Weakness Radar & Activity Heatmap in Coach Dashboard
+- [ ] Optional cloud sync for portable JSON backups
 
 ---
 
@@ -336,19 +306,10 @@ Planned improvements:
 
 Contributions are welcome!
 
-If you'd like to improve the project:
-
 1. Fork the repository
 2. Create a feature branch
-3. Commit your changes
+3. Run `pnpm exec vitest run` and `pnpm build`
 4. Submit a pull request
-
-Ideas for contributions:
-
-* Add more puzzles
-* Expand opening database
-* Improve UI/UX
-* Add new training modes
 
 ---
 

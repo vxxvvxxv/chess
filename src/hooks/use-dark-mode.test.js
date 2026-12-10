@@ -2,7 +2,10 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import useDarkMode, { THEME_STORAGE_KEY } from "./use-dark-mode";
+import useDarkMode, {
+  DESIGN_THEME_STORAGE_KEY,
+  THEME_STORAGE_KEY,
+} from "./use-dark-mode";
 
 const createFakeStorage = () => {
   const map = new Map();
@@ -93,5 +96,28 @@ describe("useDarkMode (system / light / dark)", () => {
     const { result } = renderHook(() => useDarkMode());
     expect(result.current.themeMode).toBe("light");
     expect(result.current.isDarkMode).toBe(false);
+  });
+
+  it("applies and persists visual design themes with board palette CSS vars", () => {
+    const { result } = renderHook(() => useDarkMode());
+    expect(result.current.designTheme).toBe("default");
+    expect(document.documentElement.getAttribute("data-design-theme")).toBeNull();
+
+    act(() => result.current.setDesignTheme("walnut-atelier"));
+    expect(result.current.designTheme).toBe("walnut-atelier");
+    expect(result.current.activeDesignTheme.id).toBe("walnut-atelier");
+    expect(document.documentElement.getAttribute("data-design-theme")).toBe(
+      "walnut-atelier",
+    );
+    expect(localStorage.getItem(DESIGN_THEME_STORAGE_KEY)).toBe("walnut-atelier");
+    expect(document.documentElement.style.getPropertyValue("--board-dark")).toBe(
+      "#9A6B46",
+    );
+
+    // Invalid id falls back to default
+    act(() => result.current.setDesignTheme("non-existent-theme"));
+    expect(result.current.designTheme).toBe("default");
+    expect(document.documentElement.getAttribute("data-design-theme")).toBeNull();
+    expect(localStorage.getItem(DESIGN_THEME_STORAGE_KEY)).toBeNull();
   });
 });

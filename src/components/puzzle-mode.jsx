@@ -335,8 +335,8 @@ export default function PuzzleMode({ onClose, initialDifficulty = null }) {
                 borderRadius: "6px",
                 boxShadow: "0 4px 24px #0008",
               }}
-              customDarkSquareStyle={{ backgroundColor: "#4a7c59" }}
-              customLightSquareStyle={{ backgroundColor: "#f0d9b5" }}
+              customDarkSquareStyle={{ backgroundColor: "var(--board-dark, #4a7c59)" }}
+              customLightSquareStyle={{ backgroundColor: "var(--board-light, #f0d9b5)" }}
               customSquareStyles={lastMoveStyle}
               options={{
                 showNotation: true,

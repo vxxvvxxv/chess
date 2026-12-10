@@ -12,12 +12,19 @@ import {
   Monitor,
   Languages,
   Trophy,
+  Palette,
+  Check,
 } from "lucide-react";
 import { useState, useRef, useEffect } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import useI18n from "@/hooks/use-i18n";
+import {
+  DESIGN_THEMES,
+  DESIGN_THEME_GROUPS,
+  getDesignTheme,
+} from "@/lib/design-themes";
 
 export const Dropdown = ({
   label,
@@ -112,12 +119,15 @@ const ControlBar = ({
   themeMode = "system",
   systemPrefersDark = true,
   onThemeModeChange,
+  designTheme = "default",
+  onDesignThemeChange,
   isDarkMode,
   onToggleDarkMode,
 }) => {
   const { lang, toggleLanguage, t } = useI18n();
   const [themeMenuOpen, setThemeMenuOpen] = useState(false);
   const themeMenuRef = useRef(null);
+  const activePreset = getDesignTheme(designTheme);
 
   useEffect(() => {
     const handleOutside = (e) => {
@@ -125,8 +135,15 @@ const ControlBar = ({
         setThemeMenuOpen(false);
       }
     };
+    const handleKeyDown = (e) => {
+      if (e.key === "Escape") setThemeMenuOpen(false);
+    };
     document.addEventListener("mousedown", handleOutside);
-    return () => document.removeEventListener("mousedown", handleOutside);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
   }, []);
 
   const opponentOptions = [
@@ -283,52 +300,174 @@ const ControlBar = ({
             ) : (
               <Sun className="h-4 w-4" />
             )}
+            <span
+              className="hidden sm:inline-block h-2.5 w-2.5 rounded-full border border-border shrink-0"
+              style={{ backgroundColor: activePreset.swatches[1] }}
+              aria-hidden="true"
+            />
             <ChevronDown className="h-3 w-3 text-muted-foreground hidden sm:inline" />
           </Button>
           {themeMenuOpen && typeof onThemeModeChange === "function" && (
-            <div className="absolute right-0 top-full mt-1 z-50 min-w-[185px] rounded-md border border-border bg-popover text-popover-foreground shadow-xl py-1 overflow-hidden">
-              {[
-                {
-                  value: "system",
-                  icon: Monitor,
-                  label: t("control.themeSystem"),
-                  hint: systemPrefersDark
-                    ? t("control.themeDarkShort")
-                    : t("control.themeLightShort"),
-                },
-                {
-                  value: "light",
-                  icon: Sun,
-                  label: t("control.themeLight"),
-                },
-                {
-                  value: "dark",
-                  icon: Moon,
-                  label: t("control.themeDark"),
-                },
-              ].map((opt) => (
-                <button
-                  key={opt.value}
-                  type="button"
-                  onClick={() => {
-                    onThemeModeChange(opt.value);
-                    setThemeMenuOpen(false);
-                  }}
-                  className={`w-full flex items-center gap-2 px-3 py-2 text-xs hover:bg-secondary transition-colors text-left ${
-                    themeMode === opt.value
-                      ? "text-primary font-semibold bg-primary/10"
-                      : "text-foreground"
-                  }`}
-                >
-                  <opt.icon className="h-3.5 w-3.5 shrink-0" />
-                  <span>{opt.label}</span>
-                  {opt.hint && (
-                    <span className="ml-auto text-[10px] text-muted-foreground">
-                      {opt.hint}
+            <div
+              role="dialog"
+              aria-label={t("control.theme")}
+              className="absolute right-0 top-full mt-1 z-50 w-80 max-w-[calc(100vw-1rem)] max-h-[80vh] overflow-y-auto rounded-lg border border-border bg-popover text-popover-foreground shadow-2xl p-2.5 space-y-2.5"
+            >
+              {/* Appearance mode segmented bar */}
+              <div>
+                <div className="flex items-center justify-between px-1 mb-1.5">
+                  <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    {t("theme.modeSection")}
+                  </span>
+                  {themeMode === "system" && (
+                    <span className="text-[10px] text-muted-foreground">
+                      {systemPrefersDark
+                        ? t("control.themeDarkShort")
+                        : t("control.themeLightShort")}
                     </span>
                   )}
-                </button>
-              ))}
+                </div>
+                <div className="grid grid-cols-3 gap-1 p-1 rounded-md bg-secondary/70 border border-border/60">
+                  {[
+                    {
+                      value: "system",
+                      icon: Monitor,
+                      label: t("control.themeSystem"),
+                    },
+                    {
+                      value: "light",
+                      icon: Sun,
+                      label: t("control.themeLight"),
+                    },
+                    {
+                      value: "dark",
+                      icon: Moon,
+                      label: t("control.themeDark"),
+                    },
+                  ].map((opt) => {
+                    const active = themeMode === opt.value;
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        onClick={() => onThemeModeChange(opt.value)}
+                        className={`flex items-center justify-center gap-1 px-2 py-1.5 rounded text-[11px] font-medium transition-colors cursor-pointer ${
+                          active
+                            ? "bg-primary text-primary-foreground shadow-sm"
+                            : "text-foreground hover:bg-background/70"
+                        }`}
+                      >
+                        <opt.icon className="h-3.5 w-3.5 shrink-0" />
+                        <span className="truncate">{opt.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* 10 Visual Design Themes (Default + 9 researched themes) */}
+              {typeof onDesignThemeChange === "function" && (
+                <div className="pt-2 border-t border-border space-y-2.5">
+                  <div className="flex items-center justify-between px-1">
+                    <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                      <Palette className="h-3 w-3 text-primary" />
+                      {t("theme.styleSection")} ({DESIGN_THEMES.length})
+                    </span>
+                    <span className="text-[10px] font-medium text-primary truncate max-w-[130px]">
+                      {t(activePreset.labelKey)}
+                    </span>
+                  </div>
+
+                  {DESIGN_THEME_GROUPS.map((group) => {
+                    const items = DESIGN_THEMES.filter(
+                      (item) => item.group === group.id,
+                    );
+                    return (
+                      <div key={group.id} className="space-y-1">
+                        <p className="px-1 text-[10px] font-semibold text-muted-foreground/90">
+                          {t(group.labelKey)}
+                        </p>
+                        <div className="space-y-1">
+                          {items.map((preset) => {
+                            const selected = activePreset.id === preset.id;
+                            return (
+                              <button
+                                key={preset.id}
+                                type="button"
+                                data-testid={`design-theme-${preset.id}`}
+                                onClick={() => onDesignThemeChange(preset.id)}
+                                className={`w-full flex items-center gap-2.5 px-2 py-1.5 rounded-md border text-left transition-colors cursor-pointer ${
+                                  selected
+                                    ? "bg-primary/10 border-primary/50 text-foreground"
+                                    : "border-transparent hover:bg-secondary/80 text-foreground"
+                                }`}
+                              >
+                                {/* 2x2 mini chessboard preview */}
+                                <span
+                                  className="grid grid-cols-2 grid-rows-2 w-6 h-6 rounded overflow-hidden border border-border/80 shrink-0 shadow-xs"
+                                  aria-hidden="true"
+                                >
+                                  <span
+                                    style={{
+                                      backgroundColor: preset.board.lightSquare,
+                                    }}
+                                  />
+                                  <span
+                                    style={{
+                                      backgroundColor: preset.board.darkSquare,
+                                    }}
+                                  />
+                                  <span
+                                    style={{
+                                      backgroundColor: preset.board.darkSquare,
+                                    }}
+                                  />
+                                  <span
+                                    style={{
+                                      backgroundColor: preset.board.lightSquare,
+                                    }}
+                                  />
+                                </span>
+
+                                <div className="min-w-0 flex-1">
+                                  <div className="flex items-center gap-1.5">
+                                    <span className="text-[10px] font-mono px-1 py-0 rounded bg-secondary text-muted-foreground border border-border/60 shrink-0">
+                                      {preset.code}
+                                    </span>
+                                    <span className="text-xs font-semibold truncate">
+                                      {t(preset.labelKey)}
+                                    </span>
+                                  </div>
+                                  <p className="text-[10px] text-muted-foreground truncate">
+                                    {t(preset.descKey)}
+                                  </p>
+                                </div>
+
+                                <div className="flex items-center gap-1 shrink-0">
+                                  <span className="flex items-center -space-x-1">
+                                    {preset.swatches
+                                      .slice(0, 3)
+                                      .map((color, idx) => (
+                                        <span
+                                          key={`${preset.id}-${idx}`}
+                                          className="h-3 w-3 rounded-full border border-background"
+                                          style={{ backgroundColor: color }}
+                                        />
+                                      ))}
+                                  </span>
+                                  {selected && (
+                                    <Check className="h-3.5 w-3.5 text-primary ml-0.5" />
+                                  )}
+                                </div>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           )}
         </div>

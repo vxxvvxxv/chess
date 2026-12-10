@@ -1,0 +1,3206 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="light dark">
+<title>AI Chess Trainer — Дизайн-концепции #3: Coaching Studio, Bento Analytics &amp; Tactical Lab</title>
+<style>
+  /* ==========================================================================
+     1. REPORT SHELL TOKENS (Adaptive Light / Dark)
+     ========================================================================== */
+  :root {
+    --r-bg: #F6F7F9;
+    --r-surface: #FFFFFF;
+    --r-surface-2: #EEF1F5;
+    --r-text: #111827;
+    --r-text-muted: #4B5563;
+    --r-border: #D9E0E8;
+    --r-accent: #1D4ED8;
+    --r-accent-soft: #EFF6FF;
+    --r-shadow: 0 1px 2px rgba(15, 23, 42, 0.05), 0 8px 24px rgba(15, 23, 42, 0.06);
+    --r-font-sans: "Inter", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --r-font-display: "Space Grotesk", "Plus Jakarta Sans", "Inter", -apple-system, sans-serif;
+    --r-font-rounded: "Nunito", "Manrope", "Inter", -apple-system, sans-serif;
+    --r-font-mono: "JetBrains Mono", "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --focus-ring: 0 0 0 3px rgba(37, 99, 235, 0.45);
+  }
+
+  [data-theme="dark"] {
+    --r-bg: #0A0D12;
+    --r-surface: #121720;
+    --r-surface-2: #1A212E;
+    --r-text: #F3F6FA;
+    --r-text-muted: #9BA6B8;
+    --r-border: #273142;
+    --r-accent: #60A5FA;
+    --r-accent-soft: rgba(96, 165, 250, 0.14);
+    --r-shadow: 0 2px 6px rgba(0, 0, 0, 0.35), 0 12px 32px rgba(0, 0, 0, 0.4);
+    --focus-ring: 0 0 0 3px rgba(96, 165, 250, 0.55);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+  }
+
+  body {
+    margin: 0;
+    background: var(--r-bg);
+    color: var(--r-text);
+    font-family: var(--r-font-sans);
+    font-size: 15px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    transition: background-color 0.22s ease, color 0.22s ease;
+  }
+
+  a { color: inherit; text-decoration: none; }
+  button { font-family: inherit; cursor: pointer; }
+  :focus-visible { outline: none; box-shadow: var(--focus-ring); }
+  .tabular { font-variant-numeric: tabular-nums; }
+  .mono { font-family: var(--r-font-mono); }
+
+  /* ==========================================================================
+     2. TOP STICKY BAR & LAYOUT CONTAINERS
+     ========================================================================== */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 60;
+    background: color-mix(in srgb, var(--r-surface) 88%, transparent);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--r-border);
+  }
+  .topbar-inner {
+    max-width: 1380px;
+    margin: 0 auto;
+    padding: 12px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 700;
+    font-size: 14px;
+    letter-spacing: -0.01em;
+  }
+  .brand-mark {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    display: grid;
+    place-items: center;
+    background: linear-gradient(135deg, #0B6684, #1449D6);
+    color: #fff;
+    font-size: 16px;
+    font-weight: 800;
+  }
+  .brand-sub {
+    color: var(--r-text-muted);
+    font-weight: 500;
+    font-size: 12px;
+    padding-left: 10px;
+    border-left: 1px solid var(--r-border);
+  }
+  .nav-links {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+  .nav-links a {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--r-text-muted);
+    padding: 6px 11px;
+    border-radius: 8px;
+    transition: background-color 0.15s, color 0.15s;
+  }
+  .nav-links a:hover { background: var(--r-surface-2); color: var(--r-text); }
+
+  .theme-switcher {
+    display: inline-flex;
+    align-items: center;
+    background: var(--r-surface-2);
+    border: 1px solid var(--r-border);
+    border-radius: 10px;
+    padding: 3px;
+    gap: 2px;
+  }
+  .theme-btn {
+    border: none;
+    background: transparent;
+    color: var(--r-text-muted);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 5px 10px;
+    border-radius: 7px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: background-color 0.15s, color 0.15s, box-shadow 0.15s;
+  }
+  .theme-btn[aria-pressed="true"] {
+    background: var(--r-surface);
+    color: var(--r-text);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+  }
+
+  .container {
+    max-width: 1380px;
+    margin: 0 auto;
+    padding: 0 24px;
+  }
+
+  /* ==========================================================================
+     3. HERO SECTION
+     ========================================================================== */
+  .hero {
+    padding: 44px 0 36px;
+  }
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--r-accent);
+    background: var(--r-accent-soft);
+    padding: 5px 12px;
+    border-radius: 999px;
+    margin-bottom: 14px;
+  }
+  .hero h1 {
+    margin: 0 0 12px;
+    font-family: var(--r-font-display);
+    font-size: clamp(28px, 3.6vw, 42px);
+    line-height: 1.15;
+    letter-spacing: -0.025em;
+    max-width: 960px;
+  }
+  .hero-lead {
+    margin: 0 0 28px;
+    color: var(--r-text-muted);
+    font-size: 16px;
+    max-width: 840px;
+  }
+
+  .hero-cards {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .hero-card {
+    background: var(--r-surface);
+    border: 1px solid var(--r-border);
+    border-radius: 16px;
+    padding: 18px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+  }
+  .hero-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--r-shadow);
+    border-color: var(--r-accent);
+  }
+  .hero-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .hero-card-id {
+    font-family: var(--r-font-mono);
+    font-size: 12px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 6px;
+    background: var(--r-surface-2);
+  }
+  .hero-dots { display: flex; gap: 5px; }
+  .hero-dot {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 1px solid rgba(128,128,128,0.28);
+  }
+  .hero-card h2 { margin: 0; font-size: 17px; letter-spacing: -0.01em; }
+  .hero-card p { margin: 0; font-size: 13.5px; color: var(--r-text-muted); line-height: 1.5; }
+  .hero-card-tag {
+    margin-top: auto;
+    padding-top: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--r-accent);
+  }
+
+  /* ==========================================================================
+     4. VARIANT SECTION COMMON STRUCTURE
+     ========================================================================== */
+  .variant-section {
+    margin: 36px 0 64px;
+    background: var(--r-surface);
+    border: 1px solid var(--r-border);
+    border-radius: 24px;
+    padding: 32px;
+    box-shadow: var(--r-shadow);
+  }
+  .variant-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 20px;
+    flex-wrap: wrap;
+    padding-bottom: 22px;
+    border-bottom: 1px solid var(--r-border);
+    margin-bottom: 26px;
+  }
+  .variant-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--r-font-mono);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .variant-title {
+    margin: 0 0 6px;
+    font-family: var(--r-font-display);
+    font-size: clamp(24px, 2.8vw, 32px);
+    line-height: 1.18;
+    letter-spacing: -0.02em;
+  }
+  .variant-subtitle {
+    margin: 0;
+    color: var(--r-text-muted);
+    font-size: 15px;
+    max-width: 780px;
+  }
+  .variant-badges {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .v-meta-pill {
+    font-size: 12px;
+    font-weight: 600;
+    padding: 5px 10px;
+    border-radius: 999px;
+    background: var(--r-surface-2);
+    border: 1px solid var(--r-border);
+    color: var(--r-text);
+  }
+
+  .subblock { margin-top: 34px; }
+  .subblock-title {
+    margin: 0 0 14px;
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .subblock-num {
+    font-family: var(--r-font-mono);
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--r-text-muted);
+    background: var(--r-surface-2);
+    padding: 2px 8px;
+    border-radius: 6px;
+    margin-right: 8px;
+  }
+
+  /* Overview + Pros/Cons */
+  .overview-grid {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr 1fr;
+    gap: 16px;
+  }
+  .info-box {
+    background: var(--r-bg);
+    border: 1px solid var(--r-border);
+    border-radius: 14px;
+    padding: 18px;
+  }
+  .info-box h4 {
+    margin: 0 0 10px;
+    font-size: 14px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .info-box p { margin: 0 0 10px; font-size: 13.5px; color: var(--r-text-muted); }
+  .info-box p:last-child { margin-bottom: 0; }
+  .bullet-list {
+    margin: 0;
+    padding-left: 18px;
+    font-size: 13.5px;
+    color: var(--r-text-muted);
+  }
+  .bullet-list li { margin-bottom: 6px; }
+  .bullet-list li:last-child { margin-bottom: 0; }
+  .bullet-list strong { color: var(--r-text); }
+
+  /* ==========================================================================
+     5. VARIANT-SCOPED THEME TOKENS (LIGHT + DARK PARITY)
+     ========================================================================== */
+
+  /* --- 3A: NORDIC BENTO COACH --- */
+  .theme-3a {
+    --v-bg: #F3F6FA;
+    --v-surface: #FFFFFF;
+    --v-muted: #E7EEF5;
+    --v-text: #0F1B2A;
+    --v-text-muted: #475A70;
+    --v-primary: #0B6684;
+    --v-primary-hover: #08526B;
+    --v-btn-fg: #FFFFFF;
+    --v-accent: #4B55B5;
+    --v-success: #0F7A5A;
+    --v-warning: #A15C07;
+    --v-danger: #C0293B;
+    --v-border: #C6D3E1;
+    --v-soft-primary: rgba(11, 102, 132, 0.10);
+    --v-soft-accent: rgba(75, 85, 181, 0.10);
+    --v-soft-success: rgba(15, 122, 90, 0.11);
+    --v-soft-warning: rgba(161, 92, 7, 0.12);
+    --v-soft-danger: rgba(192, 41, 59, 0.11);
+    --v-radius-lg: 20px;
+    --v-radius-md: 14px;
+    --v-radius-sm: 10px;
+    --v-card-shadow: 0 2px 8px rgba(15, 27, 42, 0.04), 0 1px 2px rgba(15, 27, 42, 0.05);
+    --v-sq-light: #E6EEF4;
+    --v-sq-dark: #8EA8BC;
+    --v-sq-from: rgba(11, 102, 132, 0.28);
+    --v-sq-to: rgba(11, 102, 132, 0.44);
+    --v-font: var(--r-font-sans);
+  }
+  [data-theme="dark"] .theme-3a {
+    --v-bg: #0B121C;
+    --v-surface: #131D2B;
+    --v-muted: #1B283A;
+    --v-text: #ECF3FA;
+    --v-text-muted: #95ABC2;
+    --v-primary: #38B6DF;
+    --v-primary-hover: #5CC8EB;
+    --v-btn-fg: #0B121C;
+    --v-accent: #8F9BFF;
+    --v-success: #34D399;
+    --v-warning: #FBBF24;
+    --v-danger: #FB7185;
+    --v-border: #2D4059;
+    --v-soft-primary: rgba(56, 182, 223, 0.15);
+    --v-soft-accent: rgba(143, 155, 255, 0.15);
+    --v-soft-success: rgba(52, 211, 153, 0.15);
+    --v-soft-warning: rgba(251, 191, 36, 0.15);
+    --v-soft-danger: rgba(251, 113, 133, 0.16);
+    --v-card-shadow: 0 4px 16px rgba(0, 0, 0, 0.28);
+    --v-sq-light: #4A6075;
+    --v-sq-dark: #253649;
+    --v-sq-from: rgba(56, 182, 223, 0.28);
+    --v-sq-to: rgba(56, 182, 223, 0.48);
+  }
+
+  /* --- 3B: TACTILE ACADEMY --- */
+  .theme-3b {
+    --v-bg: #F7F6F0;
+    --v-surface: #FFFFFF;
+    --v-muted: #ECEAE0;
+    --v-text: #1B2230;
+    --v-text-muted: #505A6B;
+    --v-primary: #1A7F3C;
+    --v-primary-hover: #156A31;
+    --v-primary-ledge: #0E4F24;
+    --v-btn-fg: #FFFFFF;
+    --v-accent: #2558D4;
+    --v-accent-ledge: #173B94;
+    --v-success: #0D7A5F;
+    --v-warning: #A65300;
+    --v-danger: #C62436;
+    --v-danger-ledge: #8C1523;
+    --v-border: #CFCBB8;
+    --v-soft-primary: rgba(26, 127, 60, 0.11);
+    --v-soft-accent: rgba(37, 88, 212, 0.11);
+    --v-soft-success: rgba(13, 122, 95, 0.11);
+    --v-soft-warning: rgba(166, 83, 0, 0.13);
+    --v-soft-danger: rgba(198, 36, 54, 0.11);
+    --v-radius-lg: 18px;
+    --v-radius-md: 14px;
+    --v-radius-sm: 12px;
+    --v-sq-light: #EFF2E2;
+    --v-sq-dark: #6E975D;
+    --v-sq-from: rgba(250, 204, 21, 0.42);
+    --v-sq-to: rgba(250, 204, 21, 0.65);
+    --v-font: var(--r-font-rounded);
+  }
+  [data-theme="dark"] .theme-3b {
+    --v-bg: #121622;
+    --v-surface: #1B2133;
+    --v-muted: #252D43;
+    --v-text: #F4F6FA;
+    --v-text-muted: #A3B0C8;
+    --v-primary: #3FD879;
+    --v-primary-hover: #5EE391;
+    --v-primary-ledge: #1B8746;
+    --v-btn-fg: #0B121C;
+    --v-accent: #6EA2FF;
+    --v-accent-ledge: #3567C4;
+    --v-success: #2DD4BF;
+    --v-warning: #FBBF24;
+    --v-danger: #FF6B7A;
+    --v-danger-ledge: #B83042;
+    --v-border: #364363;
+    --v-soft-primary: rgba(63, 216, 121, 0.15);
+    --v-soft-accent: rgba(110, 162, 255, 0.16);
+    --v-soft-success: rgba(45, 212, 191, 0.15);
+    --v-soft-warning: rgba(251, 191, 36, 0.16);
+    --v-soft-danger: rgba(255, 107, 122, 0.16);
+    --v-sq-light: #566B56;
+    --v-sq-dark: #334538;
+    --v-sq-from: rgba(251, 191, 36, 0.28);
+    --v-sq-to: rgba(251, 191, 36, 0.46);
+  }
+
+  /* --- 3C: NEO-BAUHAUS TACTICAL LAB --- */
+  .theme-3c {
+    --v-bg: #F4F2EC;
+    --v-surface: #FFFFFF;
+    --v-muted: #E5E2D8;
+    --v-text: #101216;
+    --v-text-muted: #484D57;
+    --v-primary: #1449D6;
+    --v-primary-hover: #0E37A8;
+    --v-btn-fg: #FFFFFF;
+    --v-accent: #946100;
+    --v-accent-bright: #EAB308;
+    --v-success: #0E744E;
+    --v-warning: #B34B00;
+    --v-danger: #C82319;
+    --v-border: #1E2229;
+    --v-soft-primary: rgba(20, 73, 214, 0.10);
+    --v-soft-accent: rgba(148, 97, 0, 0.13);
+    --v-soft-success: rgba(14, 116, 78, 0.11);
+    --v-soft-warning: rgba(179, 75, 0, 0.12);
+    --v-soft-danger: rgba(200, 35, 25, 0.11);
+    --v-radius-lg: 4px;
+    --v-radius-md: 3px;
+    --v-radius-sm: 2px;
+    --v-hard-shadow: 3px 3px 0px #1E2229;
+    --v-sq-light: #EAE7DF;
+    --v-sq-dark: #858B94;
+    --v-sq-from: rgba(20, 73, 214, 0.26);
+    --v-sq-to: rgba(200, 35, 25, 0.34);
+    --v-font: var(--r-font-display);
+  }
+  [data-theme="dark"] .theme-3c {
+    --v-bg: #0D0F13;
+    --v-surface: #15181F;
+    --v-muted: #20252F;
+    --v-text: #F5F6F8;
+    --v-text-muted: #A2AAB8;
+    --v-primary: #6B98FF;
+    --v-primary-hover: #8DB1FF;
+    --v-btn-fg: #0B121C;
+    --v-accent: #FACC15;
+    --v-accent-bright: #FACC15;
+    --v-success: #34D399;
+    --v-warning: #FB923C;
+    --v-danger: #FF6359;
+    --v-border: #68748A;
+    --v-soft-primary: rgba(107, 152, 255, 0.16);
+    --v-soft-accent: rgba(250, 204, 21, 0.16);
+    --v-soft-success: rgba(52, 211, 153, 0.15);
+    --v-soft-warning: rgba(251, 146, 60, 0.16);
+    --v-soft-danger: rgba(255, 99, 89, 0.18);
+    --v-hard-shadow: 3px 3px 0px #68748A;
+    --v-sq-light: #4A515E;
+    --v-sq-dark: #252A33;
+    --v-sq-from: rgba(107, 152, 255, 0.30);
+    --v-sq-to: rgba(255, 99, 89, 0.38);
+  }
+
+  /* ==========================================================================
+     6. LIVE APP MOCKUP SHELL & CONTROLS
+     ========================================================================== */
+  .mockup-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+  .view-tabs {
+    display: inline-flex;
+    background: var(--r-surface-2);
+    border: 1px solid var(--r-border);
+    border-radius: 10px;
+    padding: 3px;
+    gap: 3px;
+  }
+  .view-tab {
+    border: none;
+    background: transparent;
+    color: var(--r-text-muted);
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 5px 11px;
+    border-radius: 7px;
+  }
+  .view-tab[aria-pressed="true"] {
+    background: var(--r-surface);
+    color: var(--r-text);
+    box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+  }
+  .mockup-hint {
+    font-size: 12px;
+    color: var(--r-text-muted);
+  }
+
+  .app-frame {
+    background: var(--v-bg);
+    color: var(--v-text);
+    font-family: var(--v-font);
+    border-radius: var(--v-radius-lg);
+    border: 1px solid var(--v-border);
+    overflow: hidden;
+    transition: background-color 0.2s, border-color 0.2s, color 0.2s;
+  }
+  .theme-3b .app-frame { border-width: 2px; border-bottom-width: 5px; }
+  .theme-3c .app-frame { border-width: 2px; box-shadow: var(--v-hard-shadow); }
+
+  .app-chrome {
+    background: var(--v-surface);
+    border-bottom: 1px solid var(--v-border);
+    padding: 10px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .theme-3b .app-chrome { border-bottom-width: 2px; }
+  .theme-3c .app-chrome { border-bottom-width: 2px; }
+
+  .app-brand {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-weight: 800;
+    font-size: 14px;
+    letter-spacing: -0.01em;
+  }
+  .app-logo {
+    width: 26px;
+    height: 26px;
+    display: grid;
+    place-items: center;
+    border-radius: var(--v-radius-sm);
+    background: var(--v-primary);
+    color: var(--v-btn-fg);
+    font-size: 14px;
+    font-weight: 800;
+  }
+  .app-nav {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .app-nav-item {
+    font-size: 12px;
+    font-weight: 700;
+    padding: 5px 10px;
+    border-radius: var(--v-radius-sm);
+    color: var(--v-text-muted);
+  }
+  .app-nav-item.active {
+    background: var(--v-soft-primary);
+    color: var(--v-primary);
+  }
+  .theme-3c .app-nav-item.active {
+    border: 1.5px solid var(--v-border);
+    background: var(--v-primary);
+    color: var(--v-btn-fg);
+  }
+  .app-status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  .app-screens {
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .screen-block { display: block; }
+  .screen-block.is-hidden { display: none; }
+
+  .screen-label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+    font-size: 11.5px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--v-text-muted);
+  }
+  .theme-3c .screen-label {
+    font-family: var(--r-font-mono);
+    border-bottom: 1.5px solid var(--v-border);
+    padding-bottom: 6px;
+  }
+
+  /* Surface Card inside Mockup */
+  .m-card {
+    background: var(--v-surface);
+    border: 1px solid var(--v-border);
+    border-radius: var(--v-radius-md);
+    padding: 14px;
+    position: relative;
+  }
+  .theme-3a .m-card { box-shadow: var(--v-card-shadow); }
+  .theme-3b .m-card { border-width: 2px; border-bottom-width: 4px; }
+  .theme-3c .m-card { border-width: 2px; box-shadow: 2px 2px 0 var(--v-border); }
+
+  .m-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .m-card-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--v-text-muted);
+    letter-spacing: 0.01em;
+  }
+  .theme-3c .m-card-title {
+    font-family: var(--r-font-mono);
+    text-transform: uppercase;
+    font-size: 11px;
+    letter-spacing: 0.05em;
+  }
+  .m-big-num {
+    font-size: 24px;
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+  }
+
+  /* Coach Dashboard Bento Grid */
+  .bento-grid {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .b-span-3 { grid-column: span 3; }
+  .b-span-4 { grid-column: span 4; }
+  .b-span-5 { grid-column: span 5; }
+  .b-span-6 { grid-column: span 6; }
+
+  /* W/L/D segmented bar */
+  .wld-bar {
+    height: 10px;
+    border-radius: 999px;
+    overflow: hidden;
+    display: flex;
+    gap: 2px;
+    margin: 10px 0 8px;
+    background: var(--v-muted);
+  }
+  .theme-3c .wld-bar { border-radius: 0; border: 1.5px solid var(--v-border); height: 12px; gap: 0; }
+  .wld-w { background: var(--v-success); width: 54.5%; }
+  .wld-d { background: var(--v-warning); width: 15.9%; }
+  .wld-l { background: var(--v-danger); width: 29.6%; }
+  .wld-legend {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11.5px;
+    font-weight: 700;
+    gap: 6px;
+  }
+
+  /* Inline pills */
+  .v-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .theme-3c .v-pill { border-radius: 2px; border: 1.5px solid currentColor; font-family: var(--r-font-mono); }
+  .v-pill-primary { background: var(--v-soft-primary); color: var(--v-primary); }
+  .v-pill-accent { background: var(--v-soft-accent); color: var(--v-accent); }
+  .v-pill-success { background: var(--v-soft-success); color: var(--v-success); }
+  .v-pill-warning { background: var(--v-soft-warning); color: var(--v-warning); }
+  .v-pill-danger { background: var(--v-soft-danger); color: var(--v-danger); }
+  .v-pill-muted { background: var(--v-muted); color: var(--v-text); }
+
+  /* 3-Column Live Game + AI Coach Grid */
+  .live-grid {
+    display: grid;
+    grid-template-columns: 270px 1fr 1.15fr;
+    gap: 12px;
+    align-items: stretch;
+  }
+  .board-wrap {
+    display: grid;
+    grid-template-columns: 18px 1fr;
+    gap: 8px;
+    align-items: stretch;
+  }
+  .eval-bar {
+    background: #1E2430;
+    border-radius: 6px;
+    border: 1px solid var(--v-border);
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+  }
+  .theme-3c .eval-bar { border-radius: 0; border-width: 1.5px; }
+  .eval-fill {
+    background: #F4F7FA;
+    height: 68%;
+    width: 100%;
+    transition: height 0.3s ease;
+  }
+  .eval-score {
+    position: absolute;
+    bottom: 4px;
+    left: 0;
+    right: 0;
+    text-align: center;
+    font-family: var(--r-font-mono);
+    font-size: 8.5px;
+    font-weight: 800;
+    color: #0F172A;
+    line-height: 1;
+  }
+
+  .chessboard-box {
+    position: relative;
+    aspect-ratio: 1 / 1;
+    border-radius: var(--v-radius-sm);
+    overflow: hidden;
+    border: 1.5px solid var(--v-border);
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    grid-template-rows: repeat(8, 1fr);
+  }
+  .theme-3c .chessboard-box { border-radius: 0; border-width: 2px; }
+  .sq {
+    position: relative;
+    display: grid;
+    place-items: center;
+    user-select: none;
+  }
+  .sq.l { background: var(--v-sq-light); }
+  .sq.d { background: var(--v-sq-dark); }
+  .sq.hl-from::after, .sq.hl-to::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .sq.hl-from::after { background: var(--v-sq-from); }
+  .sq.hl-to::after { background: var(--v-sq-to); }
+  .sq svg.pc {
+    width: 86%;
+    height: 86%;
+    position: relative;
+    z-index: 2;
+    filter: drop-shadow(0 1px 1px rgba(0,0,0,0.22));
+  }
+  .coord-r, .coord-f {
+    position: absolute;
+    font-family: var(--r-font-mono);
+    font-size: 7.5px;
+    font-weight: 700;
+    opacity: 0.72;
+    z-index: 1;
+    pointer-events: none;
+  }
+  .coord-r { top: 1px; left: 2px; }
+  .coord-f { bottom: 0px; right: 2px; }
+  .sq.l .coord-r, .sq.l .coord-f { color: #243040; }
+  .sq.d .coord-r, .sq.d .coord-f { color: #F5F7FA; }
+  .board-arrow-overlay {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 3;
+    pointer-events: none;
+  }
+
+  .player-strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 5px 8px;
+    border-radius: var(--v-radius-sm);
+    background: var(--v-muted);
+  }
+  .clock-chip {
+    font-family: var(--r-font-mono);
+    font-size: 11.5px;
+    font-weight: 800;
+    padding: 2px 6px;
+    border-radius: 5px;
+    background: var(--v-surface);
+    border: 1px solid var(--v-border);
+  }
+
+  /* Move list + Engine card */
+  .moves-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: var(--r-font-mono);
+    font-size: 11.5px;
+  }
+  .moves-table tr { border-bottom: 1px solid color-mix(in srgb, var(--v-border) 55%, transparent); }
+  .moves-table td { padding: 5px 6px; }
+  .moves-table .m-no { color: var(--v-text-muted); width: 28px; }
+  .move-active {
+    background: var(--v-soft-primary);
+    color: var(--v-primary);
+    font-weight: 800;
+    border-radius: 4px;
+    padding: 1px 5px;
+  }
+  .nag-blunder { color: var(--v-danger); font-weight: 800; }
+  .nag-good { color: var(--v-success); font-weight: 800; }
+
+  .engine-strip {
+    margin-top: 10px;
+    padding: 9px 10px;
+    border-radius: var(--v-radius-sm);
+    background: var(--v-muted);
+    border: 1px solid var(--v-border);
+    font-size: 11.5px;
+  }
+  .theme-3c .engine-strip { border-left: 4px solid var(--v-primary); }
+
+  /* AI Coach Chat */
+  .chat-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    height: 100%;
+  }
+  .chat-bubble {
+    padding: 10px 12px;
+    border-radius: var(--v-radius-md);
+    font-size: 12.5px;
+    line-height: 1.48;
+    border: 1px solid var(--v-border);
+    background: var(--v-muted);
+  }
+  .chat-bubble.coach {
+    background: var(--v-surface);
+    border-color: var(--v-border);
+  }
+  .theme-3a .chat-bubble.coach { border-left: 3px solid var(--v-primary); }
+  .theme-3b .chat-bubble.coach { border-width: 2px; border-color: var(--v-primary); }
+  .theme-3c .chat-bubble.coach { border-width: 1.5px; border-left: 4px solid var(--v-danger); }
+
+  .chat-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    margin-bottom: 5px;
+    font-size: 11.5px;
+    font-weight: 800;
+  }
+  .chat-actions {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-top: auto;
+    padding-top: 6px;
+  }
+
+  /* Bauhaus Phase Bar */
+  .bauhaus-phase-strip {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0;
+    border: 2px solid var(--v-border);
+    margin-bottom: 12px;
+    font-family: var(--r-font-mono);
+    font-size: 11px;
+    font-weight: 800;
+  }
+  .bp-seg {
+    padding: 5px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .bp-seg + .bp-seg { border-left: 2px solid var(--v-border); }
+  .bp-open { background: var(--v-soft-primary); color: var(--v-primary); }
+  .bp-mid { background: var(--v-soft-accent); color: var(--v-accent); }
+  .bp-end { background: var(--v-soft-danger); color: var(--v-danger); }
+
+  /* ==========================================================================
+     7. INTERACTIVE BUTTONS & COMPONENT KIT PER VARIANT
+     ========================================================================== */
+  .kit-panel {
+    background: var(--v-bg);
+    color: var(--v-text);
+    font-family: var(--v-font);
+    border: 1px solid var(--v-border);
+    border-radius: var(--v-radius-lg);
+    padding: 20px;
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .theme-3b .kit-panel { border-width: 2px; border-bottom-width: 4px; }
+  .theme-3c .kit-panel { border-width: 2px; box-shadow: var(--v-hard-shadow); }
+
+  .kit-card {
+    background: var(--v-surface);
+    border: 1px solid var(--v-border);
+    border-radius: var(--v-radius-md);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .theme-3a .kit-card { box-shadow: var(--v-card-shadow); }
+  .theme-3b .kit-card { border-width: 2px; border-bottom-width: 4px; }
+  .theme-3c .kit-card { border-width: 2px; box-shadow: 2px 2px 0 var(--v-border); }
+
+  .kit-label {
+    font-size: 11.5px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--v-text-muted);
+  }
+  .theme-3c .kit-label { font-family: var(--r-font-mono); }
+
+  .btn-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+  }
+
+  /* Base button inside variants */
+  .v-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 9px 15px;
+    border-radius: var(--v-radius-sm);
+    border: 1.5px solid transparent;
+    transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.12s ease;
+    user-select: none;
+  }
+  .v-btn-sm { font-size: 11.5px; padding: 6px 10px; }
+
+  /* 3A Nordic button physics: silky elevation & soft fill */
+  .theme-3a .v-btn-primary {
+    background: var(--v-primary); color: var(--v-btn-fg);
+    box-shadow: 0 2px 6px color-mix(in srgb, var(--v-primary) 28%, transparent);
+  }
+  .theme-3a .v-btn-primary:hover { background: var(--v-primary-hover); transform: translateY(-1px); }
+  .theme-3a .v-btn-primary:active { transform: translateY(0); }
+
+  .theme-3a .v-btn-secondary { background: var(--v-muted); color: var(--v-text); border-color: var(--v-border); }
+  .theme-3a .v-btn-secondary:hover { background: var(--v-soft-primary); color: var(--v-primary); border-color: var(--v-primary); }
+
+  .theme-3a .v-btn-outline { background: transparent; color: var(--v-primary); border-color: var(--v-primary); }
+  .theme-3a .v-btn-outline:hover { background: var(--v-soft-primary); }
+
+  .theme-3a .v-btn-destructive { background: var(--v-danger); color: var(--v-btn-fg); }
+  .theme-3a .v-btn-destructive:hover { filter: brightness(1.08); transform: translateY(-1px); }
+
+  .theme-3a .v-btn-ghost { background: transparent; color: var(--v-text-muted); }
+  .theme-3a .v-btn-ghost:hover { background: var(--v-muted); color: var(--v-text); }
+
+  /* 3B Tactile Academy button physics: 3D press ledge */
+  .theme-3b .v-btn {
+    border-radius: 13px;
+    border-width: 2px;
+    border-bottom-width: 4px;
+    letter-spacing: 0.01em;
+  }
+  .theme-3b .v-btn:active {
+    transform: translateY(2px);
+    border-bottom-width: 2px;
+    margin-bottom: 2px;
+  }
+  .theme-3b .v-btn-primary {
+    background: var(--v-primary); color: var(--v-btn-fg);
+    border-color: var(--v-primary-ledge);
+  }
+  .theme-3b .v-btn-primary:hover { background: var(--v-primary-hover); }
+
+  .theme-3b .v-btn-secondary {
+    background: var(--v-accent); color: var(--v-btn-fg);
+    border-color: var(--v-accent-ledge);
+  }
+  .theme-3b .v-btn-secondary:hover { filter: brightness(1.06); }
+
+  .theme-3b .v-btn-outline {
+    background: var(--v-surface); color: var(--v-text);
+    border-color: var(--v-border);
+  }
+  .theme-3b .v-btn-outline:hover { background: var(--v-muted); border-color: var(--v-primary); color: var(--v-primary); }
+
+  .theme-3b .v-btn-destructive {
+    background: var(--v-danger); color: var(--v-btn-fg);
+    border-color: var(--v-danger-ledge);
+  }
+  .theme-3b .v-btn-destructive:hover { filter: brightness(1.06); }
+
+  .theme-3b .v-btn-ghost {
+    background: transparent; color: var(--v-text-muted);
+    border-color: transparent; border-bottom-width: 2px;
+  }
+  .theme-3b .v-btn-ghost:hover { background: var(--v-muted); color: var(--v-text); }
+
+  /* 3C Neo-Bauhaus button physics: crisp geometric offset shadow */
+  .theme-3c .v-btn {
+    border-radius: 2px;
+    border: 2px solid var(--v-border);
+    box-shadow: 3px 3px 0 var(--v-border);
+    font-family: var(--r-font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
+  .theme-3c .v-btn:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--v-border); }
+  .theme-3c .v-btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--v-border); }
+
+  .theme-3c .v-btn-primary { background: var(--v-primary); color: var(--v-btn-fg); }
+  .theme-3c .v-btn-secondary { background: var(--v-accent-bright); color: #101216; }
+  .theme-3c .v-btn-outline { background: var(--v-surface); color: var(--v-text); }
+  .theme-3c .v-btn-destructive { background: var(--v-danger); color: var(--v-btn-fg); }
+  .theme-3c .v-btn-ghost {
+    background: transparent; color: var(--v-text);
+    border-color: transparent; box-shadow: none;
+  }
+  .theme-3c .v-btn-ghost:hover {
+    border-color: var(--v-border); background: var(--v-muted);
+    transform: none; box-shadow: none;
+  }
+
+  .kit-feedback {
+    font-size: 12px;
+    color: var(--v-text-muted);
+    min-height: 18px;
+    font-family: var(--r-font-mono);
+  }
+
+  /* Weakness Radar Bars */
+  .radar-bars { display: flex; flex-direction: column; gap: 9px; }
+  .r-bar-row { display: flex; flex-direction: column; gap: 4px; }
+  .r-bar-meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .r-track {
+    height: 8px;
+    background: var(--v-muted);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .theme-3c .r-track { border-radius: 0; border: 1.5px solid var(--v-border); height: 10px; }
+  .r-fill { height: 100%; border-radius: inherit; }
+
+  /* SRS Pills */
+  .srs-pill-group { display: flex; flex-wrap: wrap; gap: 8px; }
+  .srs-progress-bar {
+    height: 10px;
+    background: var(--v-muted);
+    border-radius: 999px;
+    overflow: hidden;
+    display: flex;
+  }
+  .theme-3c .srs-progress-bar { border-radius: 0; border: 1.5px solid var(--v-border); }
+
+  /* ==========================================================================
+     8. COLOR PALETTE TABLE (DUAL LIGHT + DARK WITH WCAG BADGES)
+     ========================================================================== */
+  .palette-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--r-border);
+    border-radius: 14px;
+    background: var(--r-bg);
+  }
+  .palette-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    min-width: 780px;
+  }
+  .palette-table th {
+    text-align: left;
+    padding: 11px 14px;
+    font-size: 11.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--r-text-muted);
+    background: var(--r-surface-2);
+    border-bottom: 1px solid var(--r-border);
+  }
+  .palette-table td {
+    padding: 9px 14px;
+    border-bottom: 1px solid var(--r-border);
+    vertical-align: middle;
+  }
+  .palette-table tr:last-child td { border-bottom: none; }
+  .tok-name { font-weight: 700; font-size: 13px; }
+  .tok-role { display: block; font-size: 11.5px; color: var(--r-text-muted); font-weight: 400; }
+
+  .swatch-cell {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .swatch-chip {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    border: 1px solid rgba(128,128,128,0.35);
+    flex-shrink: 0;
+    cursor: pointer;
+    position: relative;
+  }
+  .swatch-codes {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.3;
+  }
+  .swatch-hex {
+    font-family: var(--r-font-mono);
+    font-size: 12.5px;
+    font-weight: 700;
+    background: none;
+    border: none;
+    padding: 0;
+    color: var(--r-text);
+    text-align: left;
+  }
+  .swatch-hex:hover { color: var(--r-accent); text-decoration: underline; }
+  .swatch-oklch {
+    font-family: var(--r-font-mono);
+    font-size: 11px;
+    color: var(--r-text-muted);
+  }
+  .wcag-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-family: var(--r-font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 7px;
+    border-radius: 6px;
+    white-space: nowrap;
+  }
+  .wcag-aaa { background: rgba(16, 185, 129, 0.14); color: #047857; }
+  [data-theme="dark"] .wcag-aaa { color: #34D399; }
+  .wcag-aa { background: rgba(37, 99, 235, 0.13); color: #1D4ED8; }
+  [data-theme="dark"] .wcag-aa { color: #60A5FA; }
+  .wcag-ui { background: rgba(148, 163, 184, 0.18); color: var(--r-text-muted); }
+
+  [data-theme="light"] .col-light { background: color-mix(in srgb, var(--r-accent) 4%, transparent); }
+  [data-theme="dark"] .col-dark { background: color-mix(in srgb, var(--r-accent) 7%, transparent); }
+
+  /* ==========================================================================
+     9. LAYOUT GRID & ACCESSIBILITY CARDS
+     ========================================================================== */
+  .spec-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  .spec-card {
+    background: var(--r-bg);
+    border: 1px solid var(--r-border);
+    border-radius: 14px;
+    padding: 18px;
+  }
+  .spec-card h4 { margin: 0 0 10px; font-size: 14.5px; }
+  .bp-diagram {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin: 12px 0;
+  }
+  .bp-box {
+    background: var(--r-surface);
+    border: 1px solid var(--r-border);
+    border-radius: 10px;
+    padding: 10px;
+    font-size: 12px;
+  }
+  .bp-box strong { display: block; font-family: var(--r-font-mono); font-size: 11.5px; margin-bottom: 4px; }
+  .bp-bars { display: flex; gap: 3px; height: 18px; margin-top: 6px; }
+  .bp-bars span { background: var(--r-accent-soft); border: 1px solid var(--r-accent); border-radius: 3px; flex: 1; }
+
+  /* ==========================================================================
+     10. COMPARISON MATRIX
+     ========================================================================== */
+  .matrix-section {
+    margin: 40px 0 72px;
+    background: var(--r-surface);
+    border: 1px solid var(--r-border);
+    border-radius: 24px;
+    padding: 32px;
+    box-shadow: var(--r-shadow);
+  }
+  .matrix-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--r-border);
+    border-radius: 14px;
+    margin-top: 18px;
+  }
+  .matrix-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+    min-width: 780px;
+  }
+  .matrix-table th, .matrix-table td {
+    padding: 13px 16px;
+    border-bottom: 1px solid var(--r-border);
+    text-align: left;
+    vertical-align: top;
+  }
+  .matrix-table th {
+    background: var(--r-surface-2);
+    font-size: 12.5px;
+    font-weight: 800;
+  }
+  .matrix-table tr:last-child td { border-bottom: none; }
+  .matrix-table td:first-child { font-weight: 700; width: 22%; background: color-mix(in srgb, var(--r-surface-2) 45%, transparent); }
+  .score-bar {
+    display: inline-flex;
+    gap: 3px;
+    margin-right: 6px;
+    vertical-align: middle;
+  }
+  .score-dot {
+    width: 8px; height: 8px; border-radius: 2px;
+    background: var(--r-border);
+  }
+  .score-dot.on { background: var(--r-accent); }
+
+  .rec-banner {
+    margin-top: 22px;
+    background: var(--r-accent-soft);
+    border: 1px solid color-mix(in srgb, var(--r-accent) 35%, transparent);
+    border-radius: 14px;
+    padding: 18px 20px;
+    font-size: 14px;
+  }
+  .rec-banner strong { color: var(--r-text); }
+
+  /* Toast for HEX copy */
+  .copy-toast {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    background: var(--r-text);
+    color: var(--r-surface);
+    padding: 9px 14px;
+    border-radius: 10px;
+    font-size: 12.5px;
+    font-weight: 700;
+    font-family: var(--r-font-mono);
+    opacity: 0;
+    transform: translateY(10px);
+    pointer-events: none;
+    transition: opacity 0.18s, transform 0.18s;
+    z-index: 100;
+  }
+  .copy-toast.show { opacity: 1; transform: translateY(0); }
+
+  /* ==========================================================================
+     11. RESPONSIVE BREAKPOINTS
+     ========================================================================== */
+  @media (max-width: 1120px) {
+    .live-grid { grid-template-columns: 260px 1fr; }
+    .live-grid > :nth-child(3) { grid-column: span 2; }
+    .b-span-3 { grid-column: span 6; }
+    .b-span-4 { grid-column: span 6; }
+    .b-span-5 { grid-column: span 12; }
+    .overview-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 860px) {
+    .hero-cards, .spec-grid { grid-template-columns: 1fr; }
+    .live-grid { grid-template-columns: 1fr; }
+    .live-grid > :nth-child(3) { grid-column: span 1; }
+    .kit-panel > * { grid-column: span 12 !important; }
+    .b-span-3, .b-span-4, .b-span-5, .b-span-6 { grid-column: span 12; }
+    .variant-section, .matrix-section { padding: 20px; border-radius: 18px; }
+    .brand-sub { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ========================================================================
+     SHARED INLINE SVG CHESS PIECE SPRITES (Crisp vector Staunton silhouettes)
+     ======================================================================== -->
+<svg style="display:none" aria-hidden="true">
+  <defs>
+    <!-- White Pieces -->
+    <symbol id="pc-wK" viewBox="0 0 45 45">
+      <g fill="#FFFFFF" stroke="#18202B" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M22.5 11.6V6M20 8h5"/>
+        <path d="M22.5 25s4.5-7.5 3-10.5c0 0-1-2.5-3-2.5s-3 2.5-3 2.5c-1.5 3 3 10.5 3 10.5"/>
+        <path d="M11.5 37c5.5 3.5 15.5 3.5 21 0v-7s9-4.5 6-10.5c-4-6.5-13.5-3.5-16 4V27v-3.5c-3.5-7.5-13-10.5-16-4-3 6 5 10 5 10V37z"/>
+        <path d="M11.5 30c5.5-3 15.5-3 21 0M11.5 33.5c5.5-3 15.5-3 21 0"/>
+      </g>
+    </symbol>
+    <symbol id="pc-wQ" viewBox="0 0 45 45">
+      <g fill="#FFFFFF" stroke="#18202B" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="6" cy="12" r="2.3"/><circle cx="14" cy="9" r="2.3"/><circle cx="22.5" cy="8" r="2.3"/><circle cx="31" cy="9" r="2.3"/><circle cx="39" cy="12" r="2.3"/>
+        <path d="M9 26c8.5-1.5 21-1.5 27 0l2.5-12.5L31 25l-.3-14.1-5.2 13.6-3-14.5-3 14.5-5.2-13.6L14 25 6.5 13.5 9 26z"/>
+        <path d="M9 26c0 2 1.5 2 2.5 4 1 1.5 1 1 .5 3.5-1.5 1-1.5 2.5-1.5 2.5-1.5 1.5.5 2.5.5 2.5 6.5 1 16.5 1 23 0 0 0 1.5-1 0-2.5 0 0 .5-1.5-1-2.5-.5-2.5-.5-2 .5-3.5 1-2 2.5-2 2.5-4-8.5-1.5-18.5-1.5-27 0z"/>
+      </g>
+    </symbol>
+    <symbol id="pc-wR" viewBox="0 0 45 45">
+      <g fill="#FFFFFF" stroke="#18202B" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M9 39h27v-3H9v3zM12 36v-4h21v4H12zM11 14V9h4v2h5V9h5v2h5V9h4v5"/>
+        <path d="M34 14l-3 3H14l-3-3M31 17v12.5H14V17M31 29.5l1.5 2.5h-20l1.5-2.5"/>
+      </g>
+    </symbol>
+    <symbol id="pc-wB" viewBox="0 0 45 45">
+      <g fill="#FFFFFF" stroke="#18202B" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M9 36c3.4-1 10.1.4 13.5-2 3.4 2.4 10.1 1 13.5 2 0 0 1.6.5 3 2-.7 1-1.6 1-3 .5-3.4-1-10.1.5-13.5-1-3.4 1.5-10.1 0-13.5 1-1.4.5-2.3.5-3-.5 1.4-1.5 3-2 3-2z"/>
+        <path d="M15 32c2.5 2.5 12.5 2.5 15 0 .5-1.5 0-2 0-2 0-2.5-2.5-4-2.5-4 5.5-1.5 6-11.5-5-15.5-11 4-10.5 14-5 15.5 0 0-2.5 1.5-2.5 4 0 0-.5.5 0 2z"/>
+        <circle cx="22.5" cy="8" r="2.5"/>
+        <path d="M17.5 26h10M19 19h7M22.5 15.5v7"/>
+      </g>
+    </symbol>
+    <symbol id="pc-wN" viewBox="0 0 45 45">
+      <g fill="#FFFFFF" stroke="#18202B" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M22 10c10.5 1 16.5 8 16 29H15c0-9 10-6.5 8-21"/>
+        <path d="M24 18c.4 2.9-5.5 7.4-8 9-3 2-2.8 4.3-5 4-1-.9 1.4-3 0-3-1 0 .2 1.2-1 2-1 0-4 1-4-4 0-2 6-12 6-12s1.9-1.9 2-3.5c-.7-1-.5-2-.5-3 1-1 3 2.5 3 2.5h2s.8-2 2.5-3c1 0 1 3 1 3"/>
+        <circle cx="15" cy="15.5" r="1.2" fill="#18202B"/>
+      </g>
+    </symbol>
+    <symbol id="pc-wP" viewBox="0 0 45 45">
+      <path d="M22.5 9c-2.2 0-4 1.8-4 4 0 .9.3 1.7.8 2.4-1.9 1.1-3.3 3.2-3.3 5.6 0 2 .9 3.8 2.4 5-3 1.1-7.4 5.5-7.4 13.5h23c0-8-4.4-12.4-7.4-13.5 1.5-1.2 2.4-3 2.4-5 0-2.4-1.4-4.5-3.3-5.6.5-.7.8-1.5.8-2.4 0-2.2-1.8-4-4-4z" fill="#FFFFFF" stroke="#18202B" stroke-width="1.8" stroke-linecap="round"/>
+    </symbol>
+
+    <!-- Black Pieces -->
+    <symbol id="pc-bK" viewBox="0 0 45 45">
+      <g fill="#161B24" stroke="#E5ECF5" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M22.5 11.6V6M20 8h5" stroke="#161B24" stroke-width="2.2"/>
+        <path d="M22.5 25s4.5-7.5 3-10.5c0 0-1-2.5-3-2.5s-3 2.5-3 2.5c-1.5 3 3 10.5 3 10.5"/>
+        <path d="M11.5 37c5.5 3.5 15.5 3.5 21 0v-7s9-4.5 6-10.5c-4-6.5-13.5-3.5-16 4V27v-3.5c-3.5-7.5-13-10.5-16-4-3 6 5 10 5 10V37z"/>
+        <path d="M12.5 30c5.5-2.6 14.5-2.6 19.5 0M12.5 33.5c5.5-2.6 14.5-2.6 19.5 0" fill="none"/>
+      </g>
+    </symbol>
+    <symbol id="pc-bQ" viewBox="0 0 45 45">
+      <g fill="#161B24" stroke="#E5ECF5" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="6" cy="12" r="2.3"/><circle cx="14" cy="9" r="2.3"/><circle cx="22.5" cy="8" r="2.3"/><circle cx="31" cy="9" r="2.3"/><circle cx="39" cy="12" r="2.3"/>
+        <path d="M9 26c8.5-1.5 21-1.5 27 0l2.5-12.5L31 25l-.3-14.1-5.2 13.6-3-14.5-3 14.5-5.2-13.6L14 25 6.5 13.5 9 26z"/>
+        <path d="M9 26c0 2 1.5 2 2.5 4 1 1.5 1 1 .5 3.5-1.5 1-1.5 2.5-1.5 2.5-1.5 1.5.5 2.5.5 2.5 6.5 1 16.5 1 23 0 0 0 1.5-1 0-2.5 0 0 .5-1.5-1-2.5-.5-2.5-.5-2 .5-3.5 1-2 2.5-2 2.5-4-8.5-1.5-18.5-1.5-27 0z"/>
+      </g>
+    </symbol>
+    <symbol id="pc-bR" viewBox="0 0 45 45">
+      <g fill="#161B24" stroke="#E5ECF5" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M9 39h27v-3H9v3zM12.5 32l1.5-2.5h17l1.5 2.5h-20zM12 36v-4h21v4H12z"/>
+        <path d="M14 29.5v-13h17v13H14zM14 16.5L11 14h23l-3 2.5H14zM11 14V9h4v2h5V9h5v2h5V9h4v5H11z"/>
+      </g>
+    </symbol>
+    <symbol id="pc-bB" viewBox="0 0 45 45">
+      <g fill="#161B24" stroke="#E5ECF5" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M9 36c3.4-1 10.1.4 13.5-2 3.4 2.4 10.1 1 13.5 2 0 0 1.6.5 3 2-.7 1-1.6 1-3 .5-3.4-1-10.1.5-13.5-1-3.4 1.5-10.1 0-13.5 1-1.4.5-2.3.5-3-.5 1.4-1.5 3-2 3-2z"/>
+        <path d="M15 32c2.5 2.5 12.5 2.5 15 0 .5-1.5 0-2 0-2 0-2.5-2.5-4-2.5-4 5.5-1.5 6-11.5-5-15.5-11 4-10.5 14-5 15.5 0 0-2.5 1.5-2.5 4 0 0-.5.5 0 2z"/>
+        <circle cx="22.5" cy="8" r="2.5"/>
+        <path d="M17.5 26h10M19.5 19h6M22.5 16v6" fill="none"/>
+      </g>
+    </symbol>
+    <symbol id="pc-bN" viewBox="0 0 45 45">
+      <g fill="#161B24" stroke="#E5ECF5" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M22 10c10.5 1 16.5 8 16 29H15c0-9 10-6.5 8-21"/>
+        <path d="M24 18c.4 2.9-5.5 7.4-8 9-3 2-2.8 4.3-5 4-1-.9 1.4-3 0-3-1 0 .2 1.2-1 2-1 0-4 1-4-4 0-2 6-12 6-12s1.9-1.9 2-3.5c-.7-1-.5-2-.5-3 1-1 3 2.5 3 2.5h2s.8-2 2.5-3c1 0 1 3 1 3"/>
+        <circle cx="15" cy="15.5" r="1.2" fill="#E5ECF5"/>
+      </g>
+    </symbol>
+    <symbol id="pc-bP" viewBox="0 0 45 45">
+      <path d="M22.5 9c-2.2 0-4 1.8-4 4 0 .9.3 1.7.8 2.4-1.9 1.1-3.3 3.2-3.3 5.6 0 2 .9 3.8 2.4 5-3 1.1-7.4 5.5-7.4 13.5h23c0-8-4.4-12.4-7.4-13.5 1.5-1.2 2.4-3 2.4-5 0-2.4-1.4-4.5-3.3-5.6.5-.7.8-1.5.8-2.4 0-2.2-1.8-4-4-4z" fill="#161B24" stroke="#E5ECF5" stroke-width="1.3" stroke-linecap="round"/>
+    </symbol>
+  </defs>
+</svg>
+
+<!-- ========================================================================
+     STICKY HEADER WITH LIVE THEME TOGGLE
+     ======================================================================== -->
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">♞</div>
+      <span>AI Chess Trainer</span>
+      <span class="brand-sub">Исследование #3 · Coaching Studio, Bento Analytics &amp; Tactical Lab</span>
+    </div>
+
+    <nav class="nav-links" aria-label="Разделы отчёта">
+      <a href="#v3a">3A Nordic Bento</a>
+      <a href="#v3b">3B Tactile Academy</a>
+      <a href="#v3c">3C Neo-Bauhaus Lab</a>
+      <a href="#matrix">Сравнение</a>
+    </nav>
+
+    <div class="theme-switcher" role="group" aria-label="Переключатель темы отчёта и всех макетов">
+      <button type="button" class="theme-btn" data-set-theme="light" aria-pressed="true">☀ Светлая</button>
+      <button type="button" class="theme-btn" data-set-theme="dark" aria-pressed="false">☾ Тёмная</button>
+      <button type="button" class="theme-btn" data-set-theme="system" aria-pressed="false">◐ Система</button>
+    </div>
+  </div>
+</header>
+
+<main class="container">
+  <!-- ======================================================================
+       HERO SUMMARY
+       ====================================================================== -->
+  <section class="hero">
+    <div class="eyebrow">Дизайн-направление #3 · Аналитика, Коучинг и Тактическая Лаборатория</div>
+    <h1>Три производственные фронтенд-концепции для локального AI-тренера по шахматам</h1>
+    <p class="hero-lead">
+      Каждая концепция объединяет <strong>Coach Dashboard</strong> (W/L/D статистика, тренд ELO, Weakness Radar, Blunder Vault SRS) и <strong>3-колоночный экран живой партии с AI-тренером</strong>. Переключайте тему вверху страницы — все макеты, палитры и интерактивные компоненты мгновенно адаптируются между Light и Dark с математически проверенным контрастом WCAG AA/AAA.
+    </p>
+
+    <div class="hero-cards">
+      <a href="#v3a" class="hero-card">
+        <div class="hero-card-top">
+          <span class="hero-card-id">ВАРИАНТ 3A</span>
+          <span class="hero-dots" aria-hidden="true">
+            <span class="hero-dot" style="background:#F3F6FA"></span>
+            <span class="hero-dot" style="background:#0B6684"></span>
+            <span class="hero-dot" style="background:#4B55B5"></span>
+            <span class="hero-dot" style="background:#0B121C"></span>
+          </span>
+        </div>
+        <h2>Nordic Bento Coach</h2>
+        <p>Спокойный модульный скандинавский Bento-интерфейс. Мягкие карточки, воздух, идеальная читаемость графиков W/L/D, ELO и длительных сессий разбора.</p>
+        <span class="hero-card-tag">Перейти к 3A →</span>
+      </a>
+
+      <a href="#v3b" class="hero-card">
+        <div class="hero-card-top">
+          <span class="hero-card-id">ВАРИАНТ 3B</span>
+          <span class="hero-dots" aria-hidden="true">
+            <span class="hero-dot" style="background:#F7F6F0"></span>
+            <span class="hero-dot" style="background:#1A7F3C"></span>
+            <span class="hero-dot" style="background:#2558D4"></span>
+            <span class="hero-dot" style="background:#121622"></span>
+          </span>
+        </div>
+        <h2>Tactile Academy</h2>
+        <p>Живая тактильная академия в духе Chessable и Duolingo Pro. Объёмные кнопки с физическим нажатием, стрики, SRS-пилюли и мотивирующая обратная связь.</p>
+        <span class="hero-card-tag">Перейти к 3B →</span>
+      </a>
+
+      <a href="#v3c" class="hero-card">
+        <div class="hero-card-top">
+          <span class="hero-card-id">ВАРИАНТ 3C</span>
+          <span class="hero-dots" aria-hidden="true">
+            <span class="hero-dot" style="background:#F4F2EC"></span>
+            <span class="hero-dot" style="background:#1449D6"></span>
+            <span class="hero-dot" style="background:#EAB308"></span>
+            <span class="hero-dot" style="background:#C82319"></span>
+          </span>
+        </div>
+        <h2>Neo-Bauhaus Tactical Lab</h2>
+        <p>Смелая аналитическая лаборатория с жёсткой геометрической сеткой, цветовым кодированием фаз партии и мгновенным сканированием зевков и оценки.</p>
+        <span class="hero-card-tag">Перейти к 3C →</span>
+      </a>
+    </div>
+  </section>
+
+  <!-- ======================================================================
+       VARIANT 3A: NORDIC BENTO COACH
+       ====================================================================== -->
+  <section id="v3a" class="variant-section theme-3a" aria-labelledby="title-3a">
+    <div class="variant-header">
+      <div>
+        <div class="variant-kicker" style="color:var(--v-primary)">Вариант 3A · Скандинавская аналитическая студия</div>
+        <h2 id="title-3a" class="variant-title">«Nordic Bento Coach» — Модульный скандинавский Bento-тренер</h2>
+        <p class="variant-subtitle">
+          Спокойная иерархия карточек-модулей (Bento UI), туманный ледяной светлый фон и глубокий северный фьорд в тёмной теме. Спроектирован для глубокой концентрации, регулярного разбора партий и кристально чистой аналитики прогресса.
+        </p>
+      </div>
+      <div class="variant-badges">
+        <span class="v-meta-pill">Радиусы 14–20px</span>
+        <span class="v-meta-pill">WCAG AAA текст</span>
+        <span class="v-meta-pill">Низкая зрительная усталость</span>
+      </div>
+    </div>
+
+    <!-- 1. Concept, Pros & Cons -->
+    <div class="overview-grid">
+      <div class="info-box">
+        <h4>Почему идеально для AI-тренера + SRS + Аналитики</h4>
+        <p>
+          Шахматное обучение сочетает высокую плотность цифр (ELO, точность, оценка движка, интервалы SRS) с длительным чтением объяснений AI-тренера. Скандинавский Bento-подход изолирует каждый аналитический виджет в самостоятельный мягкий контейнер с предсказуемой ритмикой отступов (`16px` gap).
+        </p>
+        <p>
+          Холодно-нейтральный фон «туманного льда» (Light) и «глубокого фьорда» (Dark) не спорит с цветом доски и тактическими стрелками, позволяя глазу мгновенно считывать тренды W/L/D, радар слабостей и уведомления Blunder Vault.
+        </p>
+      </div>
+      <div class="info-box">
+        <h4 style="color:var(--v-success)">✓ Сильные стороны (Плюсы)</h4>
+        <ul class="bullet-list">
+          <li><strong>Эталонная читаемость дашборда:</strong> графики ELO, W/L/D и Weakness Radar выглядят как премиальный SaaS-инструмент уровня Linear/Raycast.</li>
+          <li><strong>Комфорт при 2–3 часах занятий:</strong> отсутствие кричащих границ и кислотных пятен снижает когнитивную усталость.</li>
+          <li><strong>Гибкость модульной сетки:</strong> новые виджеты (дебютный репертуар, тайм-менеджмент) добавляются как очередная Bento-плитка без переделки макета.</li>
+          <li><strong>Универсальность аудитории:</strong> одинаково органичен и для любителя 1100 ELO, и для серьёзного КМС 2100+.</li>
+        </ul>
+      </div>
+      <div class="info-box">
+        <h4 style="color:var(--v-danger)">✕ Компромиссы (Минусы)</h4>
+        <ul class="bullet-list">
+          <li><strong>Сдержанная эмоциональность:</strong> слабее «зажигает» новичков, привыкших к геймификации, комбо и ярким наградам.</li>
+          <li><strong>Требует дисциплины в отступах:</strong> при перегрузке текста внутри малых Bento-плиток легко потерять ощущение «воздуха».</li>
+          <li><strong>Менее агрессивный акцент на ошибках:</strong> зевок (`??`) выделен аккуратно, но не «бьёт в глаза» так резко, как в Neo-Bauhaus.</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- 2. Live UI Mockup -->
+    <div class="subblock">
+      <div class="subblock-title">
+        <span><span class="subblock-num">02</span>Живой UI-мокап: Coach Dashboard + Live Game &amp; AI Coach</span>
+        <div class="view-tabs" data-mockup-tabs="m3a" role="group" aria-label="Режим просмотра макета 3A">
+          <button type="button" class="view-tab" data-view="both" aria-pressed="true">Оба экрана</button>
+          <button type="button" class="view-tab" data-view="dash" aria-pressed="false">Coach Dashboard</button>
+          <button type="button" class="view-tab" data-view="live" aria-pressed="false">Live Game + AI</button>
+        </div>
+      </div>
+
+      <div class="app-frame" id="m3a">
+        <div class="app-chrome">
+          <div class="app-brand">
+            <div class="app-logo">♞</div>
+            <span>FjordChess Coach</span>
+          </div>
+          <div class="app-nav">
+            <span class="app-nav-item active">Обзор тренера</span>
+            <span class="app-nav-item">Партия + AI</span>
+            <span class="app-nav-item">Blunder Vault <span class="v-pill v-pill-danger" style="margin-left:3px">7</span></span>
+            <span class="app-nav-item">Дебюты</span>
+          </div>
+          <div class="app-status">
+            <span class="v-pill v-pill-success">● Stockfish 17 Local</span>
+            <span class="v-pill v-pill-muted tabular">ELO 1642</span>
+          </div>
+        </div>
+
+        <div class="app-screens">
+          <!-- Screen 1: Coach Dashboard Bento -->
+          <div class="screen-block" data-screen="dash">
+            <div class="screen-label">
+              <span>Экран 1 · Coach Dashboard (Bento Analytics)</span>
+              <span class="tabular">За 30 дней · 88 партий · Точность 81.4%</span>
+            </div>
+            <div class="bento-grid">
+              <!-- W/L/D KPI -->
+              <div class="m-card b-span-4">
+                <div class="m-card-head">
+                  <span class="m-card-title">Статистика W / L / D</span>
+                  <span class="v-pill v-pill-success tabular">+4.2% к прошлому мес.</span>
+                </div>
+                <div class="m-big-num tabular">54.5% <span style="font-size:13px;font-weight:600;color:var(--v-text-muted)">побед</span></div>
+                <div class="wld-bar" role="img" aria-label="48 побед, 14 ничьих, 26 поражений">
+                  <div class="wld-w"></div><div class="wld-d"></div><div class="wld-l"></div>
+                </div>
+                <div class="wld-legend tabular">
+                  <span style="color:var(--v-success)">48 W</span>
+                  <span style="color:var(--v-warning)">14 D</span>
+                  <span style="color:var(--v-danger)">26 L</span>
+                </div>
+              </div>
+
+              <!-- ELO Sparkline -->
+              <div class="m-card b-span-4">
+                <div class="m-card-head">
+                  <span class="m-card-title">Тренд ELO (Рапид 10+5)</span>
+                  <span class="v-pill v-pill-primary tabular">+68 ELO</span>
+                </div>
+                <div class="m-big-num tabular">1642 <span style="font-size:12px;font-weight:600;color:var(--v-text-muted)">пик 1658</span></div>
+                <svg viewBox="0 0 240 54" style="width:100%;height:50px;margin-top:6px;overflow:visible" aria-label="График роста рейтинга ELO с 1574 до 1642">
+                  <defs>
+                    <linearGradient id="g3a" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stop-color="currentColor" stop-opacity="0.24"/>
+                      <stop offset="100%" stop-color="currentColor" stop-opacity="0"/>
+                    </linearGradient>
+                  </defs>
+                  <g style="color:var(--v-primary)">
+                    <path d="M4,46 L34,42 L64,44 L94,35 L124,30 L154,32 L184,18 L210,12 L236,15 L236,52 L4,52 Z" fill="url(#g3a)"/>
+                    <path d="M4,46 L34,42 L64,44 L94,35 L124,30 L154,32 L184,18 L210,12 L236,15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+                    <circle cx="210" cy="12" r="3.5" fill="currentColor"/>
+                    <circle cx="236" cy="15" r="4" fill="var(--v-surface)" stroke="currentColor" stroke-width="2.2"/>
+                  </g>
+                </svg>
+              </div>
+
+              <!-- Blunder Vault SRS -->
+              <div class="m-card b-span-4" style="display:flex;flex-direction:column;justify-content:space-between;gap:8px">
+                <div class="m-card-head" style="margin-bottom:0">
+                  <span class="m-card-title">Blunder Vault · SRS</span>
+                  <span class="v-pill v-pill-danger tabular">7 к повтору</span>
+                </div>
+                <div style="font-size:13px;font-weight:700">Сицилианская · <span class="mono">17...g6?</span> <span style="color:var(--v-danger)">-3.1</span></div>
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+                  <span class="v-pill v-pill-accent">Интервал 3д → 7д</span>
+                  <button type="button" class="v-btn v-btn-primary v-btn-sm" data-demo-action="3A: Запуск сессии Blunder Vault (7 позиций)">Повторить →</button>
+                </div>
+              </div>
+
+              <!-- Weakness Radar -->
+              <div class="m-card b-span-5" style="display:grid;grid-template-columns:124px 1fr;gap:12px;align-items:center">
+                <svg viewBox="0 0 140 132" style="width:124px;height:118px" aria-label="Радар слабостей: Дебют 84, Тактика 78, Структура 71, Эндшпиль 52, Цейтнот 48">
+                  <g transform="translate(70,68)" fill="none" stroke="var(--v-border)" stroke-width="1">
+                    <polygon points="0,-46 44,-14 27,37 -27,37 -44,-14"/>
+                    <polygon points="0,-31 29,-9 18,25 -18,25 -29,-9" stroke-dasharray="2 2"/>
+                    <polygon points="0,-16 15,-5 9,13 -9,13 -15,-5"/>
+                    <line x1="0" y1="0" x2="0" y2="-46"/><line x1="0" y1="0" x2="44" y2="-14"/>
+                    <line x1="0" y1="0" x2="27" y2="37"/><line x1="0" y1="0" x2="-27" y2="37"/>
+                    <line x1="0" y1="0" x2="-44" y2="-14"/>
+                    <polygon points="0,-39 34,-11 19,26 -14,19 -21,-7" fill="var(--v-soft-accent)" stroke="var(--v-accent)" stroke-width="2"/>
+                  </g>
+                  <g font-size="8.5" font-weight="700" fill="var(--v-text-muted)" text-anchor="middle">
+                    <text x="70" y="13">Дебют</text>
+                    <text x="122" y="54">Тактика</text>
+                    <text x="106" y="122">Структура</text>
+                    <text x="34" y="122">Эндшпиль</text>
+                    <text x="19" y="54">Цейтнот</text>
+                  </g>
+                </svg>
+                <div>
+                  <div class="m-card-title" style="margin-bottom:6px">Weakness Radar · Фокус недели</div>
+                  <div style="font-size:13px;font-weight:700;margin-bottom:6px">Слабое звено: Цейтнот (48%)</div>
+                  <p style="margin:0;font-size:12px;color:var(--v-text-muted)">62% ваших зевков происходят при остатке &lt; 90 сек на часах. Тренер добавил 4 ладейных эндшпиля в план.</p>
+                </div>
+              </div>
+
+              <!-- Study Plan / Recent Session Bento -->
+              <div class="m-card b-span-7" style="display:flex;flex-direction:column;justify-content:space-between;gap:10px">
+                <div class="m-card-head" style="margin-bottom:0">
+                  <span class="m-card-title">План тренера на сегодня</span>
+                  <span class="v-pill v-pill-muted tabular">2 / 3 выполнено</span>
+                </div>
+                <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">
+                  <div style="background:var(--v-muted);padding:9px 10px;border-radius:var(--v-radius-sm)">
+                    <div style="font-size:11px;color:var(--v-success);font-weight:800">✓ Выполнено</div>
+                    <div style="font-size:12px;font-weight:700;margin-top:2px">Разбор Сицилианской</div>
+                  </div>
+                  <div style="background:var(--v-muted);padding:9px 10px;border-radius:var(--v-radius-sm)">
+                    <div style="font-size:11px;color:var(--v-success);font-weight:800">✓ Выполнено</div>
+                    <div style="font-size:12px;font-weight:700;margin-top:2px">10 тактических задач</div>
+                  </div>
+                  <div style="background:var(--v-soft-primary);border:1px solid var(--v-primary);padding:9px 10px;border-radius:var(--v-radius-sm)">
+                    <div style="font-size:11px;color:var(--v-primary);font-weight:800">● Следующее</div>
+                    <div style="font-size:12px;font-weight:700;margin-top:2px">Blunder Vault (7)</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Screen 2: Live Game + AI Coach (3 columns) -->
+          <div class="screen-block" data-screen="live">
+            <div class="screen-label">
+              <span>Экран 2 · Live Game + AI Coach (3 колонки)</span>
+              <span>Сицилианская защита · Ход 18 · Белые атакуют</span>
+            </div>
+            <div class="live-grid">
+              <!-- Col 1: Board + Eval -->
+              <div class="m-card" style="display:flex;flex-direction:column;gap:7px">
+                <div class="player-strip">
+                  <span>🤖 AI Coach · 1700</span>
+                  <span class="clock-chip tabular">06:42</span>
+                </div>
+                <div class="board-wrap">
+                  <div class="eval-bar" aria-label="Оценка позиции +2.4 в пользу белых">
+                    <div class="eval-fill" style="height:71%"></div>
+                    <span class="eval-score">+2.4</span>
+                  </div>
+                  <div class="chessboard-box" data-chessboard="nordic"></div>
+                </div>
+                <div class="player-strip">
+                  <span>Вы (Белые) · 1642</span>
+                  <span class="clock-chip tabular" style="color:var(--v-primary);border-color:var(--v-primary)">07:15</span>
+                </div>
+              </div>
+
+              <!-- Col 2: Notation & Stockfish -->
+              <div class="m-card" style="display:flex;flex-direction:column">
+                <div class="m-card-head">
+                  <span class="m-card-title">Нотация и Stockfish 17</span>
+                  <span class="v-pill v-pill-primary mono">d24 · +2.45</span>
+                </div>
+                <table class="moves-table">
+                  <tr><td class="m-no">16.</td><td>Rfe1</td><td>Rad8</td></tr>
+                  <tr><td class="m-no">17.</td><td>Qh5</td><td><span class="nag-blunder">g6?</span></td></tr>
+                  <tr><td class="m-no">18.</td><td><span class="move-active">Nxg6!</span></td><td>hxg6</td></tr>
+                  <tr><td class="m-no">19.</td><td>Qxg6+</td><td>Kh8</td></tr>
+                </table>
+                <div class="engine-strip">
+                  <div style="display:flex;justify-content:space-between;font-weight:700;margin-bottom:3px">
+                    <span>Лучшая линия</span>
+                    <span class="mono" style="color:var(--v-success)">+2.45</span>
+                  </div>
+                  <div class="mono" style="color:var(--v-text-muted);font-size:11px">18. Nxg6! hxg6 19. Qxg6+ Kh8 20. Re3!</div>
+                </div>
+                <div style="display:flex;gap:6px;margin-top:auto;padding-top:10px">
+                  <button type="button" class="v-btn v-btn-secondary v-btn-sm" style="flex:1" data-demo-action="3A: Шаг назад">◀ Назад</button>
+                  <button type="button" class="v-btn v-btn-outline v-btn-sm" style="flex:1" data-demo-action="3A: Показать подсказку">Подсказка</button>
+                </div>
+              </div>
+
+              <!-- Col 3: AI Coach Chat -->
+              <div class="m-card">
+                <div class="chat-stack">
+                  <div class="m-card-head" style="margin-bottom:0">
+                    <span class="m-card-title">AI-Тренер · Живой разбор</span>
+                    <span class="v-pill v-pill-accent">Локальная LLM</span>
+                  </div>
+                  <div class="chat-bubble coach">
+                    <div class="chat-head">
+                      <span>Наставник</span>
+                      <span class="v-pill v-pill-success mono">18. Nxg6!</span>
+                    </div>
+                    Отличное чутьё! После ошибки соперника <strong>17...g6?</strong> чёрные поля вокруг короля ослабли. Жертва коня на <span class="mono">g6</span> вскрывает линию «h» и подключает ладью через <span class="mono">Re3–h3</span>.
+                  </div>
+                  <div class="chat-bubble">
+                    <strong>Вопрос игрока:</strong> А если чёрные не бьют коня и играют <span class="mono">18...fxg6</span>?
+                  </div>
+                  <div class="chat-actions">
+                    <button type="button" class="v-btn v-btn-primary v-btn-sm" data-demo-action="3A: Разобрать вариант 18...fxg6">Показать 18...fxg6</button>
+                    <button type="button" class="v-btn v-btn-ghost v-btn-sm" data-demo-action="3A: Позиция сохранена в Blunder Vault">+ В Vault</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. Full Color Palette -->
+    <div class="subblock">
+      <div class="subblock-title">
+        <span><span class="subblock-num">03</span>Полная цветовая палитра (Light &amp; Dark токены + WCAG аудит)</span>
+        <span class="mockup-hint">Нажмите на любой HEX-код, чтобы скопировать · Активная тема подсвечена</span>
+      </div>
+      <div class="palette-wrap">
+        <table class="palette-table">
+          <thead>
+            <tr>
+              <th>Токен / Назначение</th>
+              <th class="col-light">Light Mode (Туманный лёд)</th>
+              <th class="col-light">WCAG (Light)</th>
+              <th class="col-dark">Dark Mode (Глубокий фьорд)</th>
+              <th class="col-dark">WCAG (Dark)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="tok-name">Background</span><span class="tok-role">Фон приложения и Bento-сетки</span></td>
+              <td class="col-light"><div class="swatch-cell"><span class="swatch-chip" style="background:#F3F6FA" data-copy="#F3F6FA"></span><div class="swatch-codes"><button type="button" class="swatch-hex" data-copy="#F3F6FA">#F3F6FA</button><span class="swatch-oklch">oklch(97.2% 0.006 255)</span></div></div></td>
+              <td class="col-light"><span class="wcag-badge wcag-ui">Canvas Base</span></td>
+              <td class="col-dark"><div class="swatch-cell"><span class="swatch-chip" style="background:#0B121C" data-copy="#0B121C"></span><div class="swatch-codes"><button type="button" class="swatch-hex" data-copy="#0B121C">#0B121C</button><span class="swatch-oklch">oklch(18.0% 0.023 257)</span></div></div></td>
+              <td class="col-dark"><span class="wcag-badge wcag-ui">Canvas Base</span></td>
+            </tr>
+            <tr>
+              <td><span class="tok-name">Surface</span><span class="tok-role">Bento-карточки, панели чата</span></td>
+              <td class="col-light"><div class="swatch-cell"><span class="swatch-chip" style="background:#FFFFFF" data-copy="#FFFFFF"></span><div class="swatch-codes"><button type="button" class="swatch-hex" data-copy="#FFFFFF">#FFFFFF</button><span class="swatch-oklch">oklch(100.0% 0.000 0)</span></div></div></td>
+              <td class="col-light"><span class="wcag-badge wcag-ui">Elevation 1</span></td>
+              <td class="col-dark"><div class="swatch-cell"><span class="swatch-chip" style="background:#131D2B" data-copy="#131D2B"></span><div class="swatch-codes"><button type="button" class="swatch-hex" data-copy="#131D2B">#131D2B</button><span class="swatch-oklch">oklch(22.8% 0.031 257)</span></div></div></td>
+              <td class="col-dark"><span class="wcag-badge wcag-ui">Elevation 1</span></td>
+            </tr>
+            <tr>
+              <td><span class="tok-name">Muted</span><span class="tok-role">Вложенные плашки, полосы прогресса</span></td>
+              <td class="col-light"><div class="swatch-cell"><span class="swatch-chip" style="background:#E7EEF5" data-copy="#E7EEF5"></span><div class="swatch-codes"><button type="button" class="swatch-hex" data-copy="#E7EEF5">#E7EEF5</button><span class="swatch-oklch">oklch(94.6% 0.012 248)</span></div></div></td>
+              <td class="col-light"><span class="wcag-badge wcag-ui">Sub-Surface</span></td>
+              <td class="col-dark"><div class="swatch-cell"><span class="swatch-chip" style="background:#1B283A" data-copy="#1B283A"></span><div class="swatch-codes"><button type="button" class="swatch-hex" data-copy="#1B283A">#1B283A</button><span class="swatch-oklch">oklch(27.4% 0.038 257)</span></div></div></td>
+              <td class="col-dark"><span class="wcag-badge wcag-ui">Sub-Surface</span></td>
+            </tr>
+            <tr>
+              <td><span class="tok-name">Text Primary</span><span class="tok-role">Основной текст, KPI-цифры, ходы</span></td>
+              <td class="col-light"><div class="swatch-cell"><span class="swatch-chip" style="background:#0F1B2A" data-copy="#0F1B2A"></span><div class="swatch-codes"><button type="button" class="swatch-hex" data-copy="#0F1B2A">#0F1B2A</button><span class="swatch-oklch">oklch(21.9% 0.034 255)</span></div></div></td>
+              <td class="col-light"><span class="wcag-badge wcag-aaa">17.4:1 AAA</span></td>
+              <td class="col-dark"><div class="swatch-cell"><span class="swatch-chip" style="background:#ECF3FA" data-copy="#ECF3FA"></span><div class="swatch-codes"><button type="button" class="swatch-hex" data-copy="#ECF3FA">#ECF3FA</button><span class="swatch-oklch">oklch(96.1% 0.012 248)</span></div></div></td>
+              <td class="col-dark"><span class="wcag-badge wcag-aaa">15.2:1 AAA</span></td>
+            </tr>
+            <tr>
+              <td><span class="tok-name">Text Muted</span><span class="tok-role">Подписи графиков, метаданные</span></td>
+              <td class="col-light"><div class="swatch-cell"><span class="swatch-chip" style="background:#475A70" data-copy="#475A70"></span><div class="swatch-codes"><button type="button" class="swatch-hex" data-copy="#475A70">#475A70</button><span class="swatch-oklch">oklch(46.1% 0.043 252)</span></div></div></td>
+              <td class="col-light"><span class="wcag-badge wcag-aaa">7.1:1 AAA</span></td>
+              <td class="col-dark"><div class="swatch-cell"><span class="swatch-chip" style="background:#95ABC2" data-copy="#95ABC2"></span><div class="swatch-codes"><button type="button" class="swatch-hex" data-copy="#95ABC2">#95ABC2</button><span class="swatch-oklch">oklch(73.2% 0.041 250)</span></div></div></td>
+              <td class="col-dark"><span class="wcag-badge wcag-aaa">7.2:1 AAA</span></td>
+            </tr>
+            <tr>
+              <td><span class="tok-name">Primary</span><span class="tok-role">CTA-кнопки, линия ELO, активный ход</span></td>
+              <td class="col-light"><div class="swatch-cell"><span class="swatch-chip" style="background:#0B6684" data-copy="#0B6684"></span><div class="swatch-codes"><button type="button" class="swatch-hex" data-copy="#0B6684">#0B6684</button><span class="swatch-oklch">oklch(47.7% 0.090 228)</span></div></div></td>
+              <td class="col-light"><span class="wcag-badge wcag-aa">6.5:1 AA+</span></td>
+              <td class="col-dark"><div class="swatch-cell"><span class="swatch-chip" style="background:#38B6DF" data-copy="#38B6DF"></span><div class="swatch-codes"><button type="button" class="swatch-hex" data-copy="#38B6DF">#38B6DF</button><span class="swatch-oklch">oklch(72.6% 0.121 224)</span></div></div></td>
+              <td class="col-dark"><span class="wcag-badge wcag-aaa">7.2:1 AAA</span></td>
+            </tr>
+            <tr>
+              <td><span class="tok-name">Accent</span><span class="tok-role">AI-тренер, Weakness Radar, SRS-теги</span></td>
+              <td class="col-light"><div class="swatch-cell"><span class="swatch-chip" style="background:#4B55B5" data-copy="#4B55B5"></span><div class="swatch-codes"><button type="button" class="swatch-hex" data-copy="#4B55B5">#4B55B5</button><span class="swatch-oklch">oklch(49.4% 0.150 275)</span></div></div></td>
+              <td class="col-light"><span class="wcag-badge wcag-aa">6.4:1 AA+</span></td>
+              <td class="col-dark"><div class="swatch-cell"><span class="swatch-chip" style="background:#8F9BFF" data-copy="#8F9BFF"></span><div class="swatch-codes"><button type="button" class="swatch-hex" data-copy="#8F9BFF">#8F9BFF</button><span class="swatch-oklch">oklch(72.2% 0.145 277)</span></div></div></td>
+              <td class="col-dark"><span class="wcag-badge wcag-aa">6.7:1 AA+</span></td>
+            </tr>
+            <tr>
+              <td><span class="tok-name">Success</span><span class="tok-role">Победы (W), сильный ход (!), усвоено</span></td>
+              <td class="col-light"><div class="swatch-cell"><span class="swatch-chip" style="background:#0F7A5A" data-copy="#0F7A5A"></span><div class="swatch-codes"><button type="button" class="swatch-hex" data-copy="#0F7A5A">#0F7A5A</button><span class="swatch-oklch">oklch(51.6% 0.103 166)</span></div></div></td>
+              <td class="col-light"><span class="wcag-badge wcag-aa">5.3:1 AA</span></td>
+              <td class="col-dark"><div class="swatch-cell"><span class="swatch-chip" style="background:#34D399" data-copy="#34D399"></span><div class="swatch-codes"><button type="button" class="swatch-hex" data-copy="#34D399">#34D399</button><span class="swatch-oklch">oklch(77.3% 0.153 163)</span></div></div></td>
+              <td class="col-dark"><span class="wcag-badge wcag-aaa">8.8:1 AAA</span></td>
+            </tr>
+            <tr>
+              <td><span class="tok-name">Warning</span><span class="tok-role">Ничьи (D), неточность (?!), цейтнот</span></td>
+              <td class="col-light"><div class="swatch-cell"><span class="swatch-chip" style="background:#A15C07" data-copy="#A15C07"></span><div class="swatch-codes"><button type="button" class="swatch-hex" data-copy="#A15C07">#A15C07</button><span class="swatch-oklch">oklch(54.3% 0.123 62)</span></div></div></td>
+              <td class="col-light"><span class="wcag-badge wcag-aa">5.2:1 AA</span></td>
+              <td class="col-dark"><div class="swatch-cell"><span class="swatch-chip" style="background:#FBBF24" data-copy="#FBBF24"></span><div class="swatch-codes"><button type="button" class="swatch-hex" data-copy="#FBBF24">#FBBF24</button><span class="swatch-oklch">oklch(83.7% 0.164 84)</span></div></div></td>
+              <td class="col-dark"><span class="wcag-badge wcag-aaa">10.2:1 AAA</span></td>
+            </tr>
+            <tr>
+              <td><span class="tok-name">Danger</span><span class="tok-role">Поражения (L), зевок (??), долг SRS</span></td>
+              <td class="col-light"><div class="swatch-cell"><span class="swatch-chip" style="background:#C0293B" data-copy="#C0293B"></span><div class="swatch-codes"><button type="button" class="swatch-hex" data-copy="#C0293B">#C0293B</button><span class="swatch-oklch">oklch(53.1% 0.186 20)</span></div></div></td>
+              <td class="col-light"><span class="wcag-badge wcag-aa">5.8:1 AA</span></td>
+              <td class="col-dark"><div class="swatch-cell"><span class="swatch-chip" style="background:#FB7185" data-copy="#FB7185"></span><div class="swatch-codes"><button type="button" class="swatch-hex" data-copy="#FB7185">#FB7185</button><span class="swatch-oklch">oklch(71.9% 0.169 13)</span></div></div></td>
+              <td class="col-dark"><span class="wcag-badge wcag-aa">6.3:1 AA+</span></td>
+            </tr>
+            <tr>
+              <td><span class="tok-name">Border</span><span class="tok-role">Контуры Bento-карточек (интерактив ≥ 3.1:1)</span></td>
+              <td class="col-light"><div class="swatch-cell"><span class="swatch-chip" style="background:#C6D3E1" data-copy="#C6D3E1"></span><div class="swatch-codes"><button type="button" class="swatch-hex" data-copy="#C6D3E1">#C6D3E1</button><span class="swatch-oklch">oklch(86.1% 0.024 250)</span></div></div></td>
+              <td class="col-light"><span class="wcag-badge wcag-ui">1.5:1 Hairline</span></td>
+              <td class="col-dark"><div class="swatch-cell"><span class="swatch-chip" style="background:#2D4059" data-copy="#2D4059"></span><div class="swatch-codes"><button type="button" class="swatch-hex" data-copy="#2D4059">#2D4059</button><span class="swatch-oklch">oklch(36.7% 0.050 256)</span></div></div></td>
+              <td class="col-dark"><span class="wcag-badge wcag-ui">1.6:1 Hairline</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 4. Interactive UI Component Kit -->
+    <div class="subblock">
+      <div class="subblock-title">
+        <span><span class="subblock-num">04</span>Интерактивный UI Component Kit — Nordic Bento</span>
+        <span class="mockup-hint">Протестируйте :hover, клик и Tab (:focus-visible)</span>
+      </div>
+      <div class="kit-panel">
+        <!-- Buttons -->
+        <div class="kit-card" style="grid-column:span 6">
+          <div class="kit-label">Кнопки (Мягкий подъём, радиус 10px)</div>
+          <div class="btn-row">
+            <button type="button" class="v-btn v-btn-primary" data-kit-out="out-3a" data-demo-action="Primary CTA: Начать тренировку">Начать тренировку</button>
+            <button type="button" class="v-btn v-btn-secondary" data-kit-out="out-3a" data-demo-action="Secondary: Анализ партии">Анализ партии</button>
+            <button type="button" class="v-btn v-btn-outline" data-kit-out="out-3a" data-demo-action="Outline: Загрузить PGN">Загрузить PGN</button>
+            <button type="button" class="v-btn v-btn-destructive" data-kit-out="out-3a" data-demo-action="Destructive: Сдаться">Сдаться</button>
+            <button type="button" class="v-btn v-btn-ghost" data-kit-out="out-3a" data-demo-action="Ghost: Пропустить">Пропустить</button>
+          </div>
+          <div class="kit-feedback" id="out-3a">Нажмите любую кнопку для проверки отклика</div>
+        </div>
+
+        <!-- SRS Progress Pills -->
+        <div class="kit-card" style="grid-column:span 6">
+          <div class="kit-label">SRS-индикаторы Blunder Vault</div>
+          <div class="srs-pill-group">
+            <span class="v-pill v-pill-danger">● Срочно: 7</span>
+            <span class="v-pill v-pill-warning">◐ Интервал 3д → 7д</span>
+            <span class="v-pill v-pill-accent">★ Новые: 4</span>
+            <span class="v-pill v-pill-success">✓ Усвоено: 86%</span>
+          </div>
+          <div class="srs-progress-bar" aria-label="Прогресс усвоения SRS 86%">
+            <div style="width:62%;background:var(--v-success)"></div>
+            <div style="width:24%;background:var(--v-primary)"></div>
+            <div style="width:14%;background:var(--v-danger)"></div>
+          </div>
+          <div style="font-size:12px;color:var(--v-text-muted)" class="tabular">42 из 49 позиций перешли в долгосрочную память (&gt; 14 дней)</div>
+        </div>
+
+        <!-- Weakness Radar Bar -->
+        <div class="kit-card" style="grid-column:span 4">
+          <div class="kit-label">Weakness Radar · Шкалы навыков</div>
+          <div class="radar-bars">
+            <div class="r-bar-row">
+              <div class="r-bar-meta"><span>Дебютная подготовка</span><span class="tabular" style="color:var(--v-success)">84%</span></div>
+              <div class="r-track"><div class="r-fill" style="width:84%;background:var(--v-success)"></div></div>
+            </div>
+            <div class="r-bar-row">
+              <div class="r-bar-meta"><span>Тактическое зрение</span><span class="tabular" style="color:var(--v-primary)">78%</span></div>
+              <div class="r-track"><div class="r-fill" style="width:78%;background:var(--v-primary)"></div></div>
+            </div>
+            <div class="r-bar-row">
+              <div class="r-bar-meta"><span>Техника эндшпиля</span><span class="tabular" style="color:var(--v-warning)">52%</span></div>
+              <div class="r-track"><div class="r-fill" style="width:52%;background:var(--v-warning)"></div></div>
+            </div>
+            <div class="r-bar-row">
+              <div class="r-bar-meta"><span>Игра в цейтноте (&lt;90с)</span><span class="tabular" style="color:var(--v-danger)">48%</span></div>
+              <div class="r-track"><div class="r-fill" style="width:48%;background:var(--v-danger)"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Chat Bubble + Engine Card -->
+        <div class="kit-card" style="grid-column:span 4">
+          <div class="kit-label">Чат AI-тренера + Карточка движка</div>
+          <div class="chat-bubble coach">
+            <div class="chat-head"><span>AI-тренер</span><span class="v-pill v-pill-warning mono">22. Bb3?!</span></div>
+            Слон ушёл с диагонали <span class="mono">a2–g8</span>. Лучше было усилить давление ходом <span class="mono">22. Nd5!</span>
+          </div>
+          <div class="engine-strip" style="margin-top:0">
+            <div style="display:flex;justify-content:space-between;font-weight:700">
+              <span>Stockfish 17 · d26</span>
+              <span class="mono" style="color:var(--v-primary)">+1.82 (CPL 42)</span>
+            </div>
+            <div class="mono" style="font-size:11px;color:var(--v-text-muted);margin-top:3px">22. Nd5 Nxd5 23. exd5 Rfe8</div>
+          </div>
+        </div>
+
+        <!-- Coach KPI Widget -->
+        <div class="kit-card" style="grid-column:span 4">
+          <div class="kit-label">Coach KPI Widget</div>
+          <div style="display:flex;justify-content:space-between;align-items:baseline">
+            <div class="m-big-num tabular">81.4%</div>
+            <span class="v-pill v-pill-success tabular">↑ +3.1%</span>
+          </div>
+          <div style="font-size:12.5px;color:var(--v-text-muted)">Средняя точность за последние 10 партий · Зевков за партию: <strong style="color:var(--v-text)">0.7</strong></div>
+          <div style="display:flex;gap:6px;margin-top:auto">
+            <span class="v-pill v-pill-primary tabular">ELO 1642</span>
+            <span class="v-pill v-pill-danger tabular">7 SRS</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 5. Layout Grid & Accessibility -->
+    <div class="subblock">
+      <div class="subblock-title"><span><span class="subblock-num">05</span>Сетка (Layout Grid) и стандарты доступности</span></div>
+      <div class="spec-grid">
+        <div class="spec-card">
+          <h4>Архитектура Bento-сетки и 3-колоночной арены</h4>
+          <div class="bp-diagram">
+            <div class="bp-box"><strong>≥ 1280px Desktop</strong>12-col Bento (gap 16px)<br>Live: <code>minmax(460px,56vh) 260px 340px</code><div class="bp-bars"><span style="flex:2"></span><span></span><span style="flex:1.3"></span></div></div>
+            <div class="bp-box"><strong>768–1279px Tablet</strong>6-col Bento (gap 14px)<br>Live: Доска + Вкладки (Нотация / Чат)<div class="bp-bars"><span style="flex:1.6"></span><span></span></div></div>
+            <div class="bp-box"><strong>&lt; 768px Mobile</strong>1-col Stack (gap 12px)<br>Live: Sticky-доска + Drawer AI-чата<div class="bp-bars"><span></span></div></div>
+          </div>
+          <p style="margin:0;font-size:13px;color:var(--r-text-muted)">
+            Шаг сетки `4px/8px`. Внутренний padding карточек `16px–20px`, радиусы `20px` (окна), `14px` (плитки), `10px` (кнопки и поля). Цифры везде используют <code>font-variant-numeric: tabular-nums</code>, чтобы часы и оценка движка не «прыгали» при обновлении.
+          </p>
+        </div>
+        <div class="spec-card">
+          <h4>Доступность (WCAG 2.2 AA/AAA) и инклюзивность</h4>
+          <ul class="bullet-list">
+            <li><strong>Контраст текста AAA:</strong> 17.4:1 (Light) и 15.2:1 (Dark), вторичный текст &gt; 7.0:1 в обеих темах.</li>
+            <li><strong>Двойное кодирование тактики:</strong> оценки ходов никогда не передаются только цветом — всегда пара <code>символ + цвет</code> (<code>!</code>, <code>?!</code>, <code>??</code> + иконка).</li>
+            <li><strong>Клавиатурная доска:</strong> стрелки для обхода клеток, `←/→` для навигации по нотации, чёткий `3px` focus ring.</li>
+            <li><strong>Плавность с уважением к пользователю:</strong> <code>prefers-reduced-motion</code> отключает подъём карточек и анимацию спарклайнов.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================================================================
+       VARIANT 3B: TACTILE ACADEMY
+       ====================================================================== -->
+  <section id="v3b" class="variant-section theme-3b" aria-labelledby="title-3b">
+    <div class="variant-header">
+      <div>
+        <div class="variant-kicker" style="color:var(--v-primary)">Вариант 3B · Геймифицированная академия (Chessable + Duolingo Pro)</div>
+        <h2 id="title-3b" class="variant-title">«Tactile Academy» — Тактильная академия привычек и SRS</h2>
+        <p class="variant-subtitle">
+          Живой, дружелюбный и тактильный интерфейс с 3D-кнопками (`border-bottom: 4px`), тёплой пергаментной палитрой днём и уютным индиго-графитом ночью. Превращает работу над зевками в ежедневную привычку с ощутимым прогрессом.
+        </p>
+      </div>
+      <div class="variant-badges">
+        <span class="v-meta-pill">Тактильные 3D-кнопки</span>
+        <span class="v-meta-pill">Фокус на SRS и стрики</span>
+        <span class="v-meta-pill">Турнирная зелёная доска</span>
+      </div>
+    </div>
+
+    <!-- 1. Concept, Pros & Cons -->
+    <div class="overview-grid">
+      <div class="info-box">
+        <h4>Почему идеально для AI-тренера + SRS + Аналитики</h4>
+        <p>
+          Главная причина, по которой игроки бросают работу над ошибками, — скука от сухих таблиц движка. <strong>Tactile Academy</strong> заимствует лучшие паттерны Chessable и Duolingo Pro: физически «нажимаемые» кнопки, ежедневный стрик Blunder Vault, понятные уровни мастерства по темам и позитивную подачу советов AI-тренера.
+        </p>
+        <p>
+          При этом дизайн остаётся серьёзным инструментом («Pro»-уровня): без детского шума, с тёплым нейтральным холстом (`#F7F6F0`), строгим контрастом AA/AAA и привычной турнирной шалфейно-кремовой доской.
+        </p>
+      </div>
+      <div class="info-box">
+        <h4 style="color:var(--v-success)">✓ Сильные стороны (Плюсы)</h4>
+        <ul class="bullet-list">
+          <li><strong>Максимальное удержание (Retention):</strong> SRS-карточки Blunder Vault, полосы прогресса и стрик мотивируют возвращаться каждый день.</li>
+          <li><strong>Мгновенная понятность (Affordance):</strong> объёмные кнопки с нижней гранью безошибочно считываются как кликабельные действия.</li>
+          <li><strong>Снижение страха перед ошибками:</strong> разбор зевков подаётся как «зарядка XP и закрытие пробела», а не как сухой упрёк движка.</li>
+          <li><strong>Узнаваемая шахматная теплота:</strong> зелёно-кремовая доска вызывает мгновенное доверие аудитории Chess.com / Chessable.</li>
+        </ul>
+      </div>
+      <div class="info-box">
+        <h4 style="color:var(--v-danger)">✕ Компромиссы (Минусы)</h4>
+        <ul class="bullet-list">
+          <li><strong>Выше визуальная «масса» элементов:</strong> толстые 2px/4px рамки занимают больше визуального веса на перегруженных экранах.</li>
+          <li><strong>Риск «игрушечности» для профи:</strong> игроки 2200+ ELO могут предпочесть более строгий аналитический интерфейс (3A или 3C).</li>
+          <li><strong>Нужен контроль дозировки бейджей:</strong> важно не перегрузить экран живой партии XP-уведомлениями во время расчёта вариантов.</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- 2. Live UI Mockup -->
+    <div class="subblock">
+      <div class="subblock-title">
+        <span><span class="subblock-num">02</span>Живой UI-мокап: Coach Dashboard + Live Game &amp; AI Coach</span>
+        <div class="view-tabs" data-mockup-tabs="m3b" role="group" aria-label="Режим просмотра макета 3B">
+          <button type="button" class="view-tab" data-view="both" aria-pressed="true">Оба экрана</button>
+          <button type="button" class="view-tab" data-view="dash" aria-pressed="false">Coach Dashboard</button>
+          <button type="button" class="view-tab" data-view="live" aria-pressed="false">Live Game + AI</button>
+        </div>
+      </div>
+
+      <div class="app-frame" id="m3b">
+        <div class="app-chrome">
+          <div class="app-brand">
+            <div class="app-logo">♞</div>
+            <span>KnightCraft Academy</span>
+          </div>
+          <div class="app-nav">
+            <span class="app-nav-item active">Академия</span>
+            <span class="app-nav-item">Игра с тренером</span>
+            <span class="app-nav-item">Blunder Vault</span>
+          </div>
+          <div class="app-status">
+            <span class="v-pill v-pill-warning">🔥 12 дней подряд</span>
+            <span class="v-pill v-pill-primary tabular">⚡ 340 / 400 XP</span>
+          </div>
+        </div>
+
+        <div class="app-screens">
+          <!-- Screen 1: Coach Dashboard Bento -->
+          <div class="screen-block" data-screen="dash">
+            <div class="screen-label">
+              <span>Экран 1 · Coach Dashboard (SRS-прогресс + Bento KPI)</span>
+              <span>Цель дня: 85% выполнена</span>
+            </div>
+            <div class="bento-grid">
+              <!-- Blunder Vault Hero Card -->
+              <div class="m-card b-span-5" style="border-color:var(--v-primary);display:flex;flex-direction:column;justify-content:space-between;gap:10px">
+                <div class="m-card-head" style="margin-bottom:0">
+                  <span class="v-pill v-pill-primary">🎯 BLUNDER VAULT · SRS</span>
+                  <span class="v-pill v-pill-warning tabular">+70 XP за сессию</span>
+                </div>
+                <div>
+                  <div style="font-size:17px;font-weight:800;line-height:1.25">7 позиций готовы к закреплению</div>
+                  <div style="font-size:12.5px;color:var(--v-text-muted);margin-top:3px">Закройте 2 критических зевка в эндшпиле, чтобы продлить серию до 13 дней.</div>
+                </div>
+                <div class="srs-progress-bar" aria-label="Мастерство Blunder Vault 74%">
+                  <div style="width:74%;background:var(--v-primary)"></div>
+                </div>
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+                  <span style="font-size:11.5px;font-weight:700;color:var(--v-text-muted)">Уровень памяти: 74%</span>
+                  <button type="button" class="v-btn v-btn-primary v-btn-sm" data-demo-action="3B: Старт тренировки Blunder Vault (+70 XP)">Тренировать (7)</button>
+                </div>
+              </div>
+
+              <!-- W/L/D Card -->
+              <div class="m-card b-span-3">
+                <div class="m-card-head">
+                  <span class="m-card-title">Баланс W / L / D</span>
+                  <span class="v-pill v-pill-success">🏆 54.5%</span>
+                </div>
+                <div class="m-big-num tabular">48–14–26</div>
+                <div class="wld-bar"><div class="wld-w"></div><div class="wld-d"></div><div class="wld-l"></div></div>
+                <div style="font-size:11.5px;color:var(--v-text-muted);font-weight:600">Лучшая серия: <strong style="color:var(--v-text)">5 побед подряд</strong></div>
+              </div>
+
+              <!-- ELO Sparkline Card -->
+              <div class="m-card b-span-4">
+                <div class="m-card-head">
+                  <span class="m-card-title">Рост рейтинга ELO</span>
+                  <span class="v-pill v-pill-accent tabular">▲ +68 за 30д</span>
+                </div>
+                <div class="m-big-num tabular">1642 <span style="font-size:12px;font-weight:700;color:var(--v-success)">До 1700: 58 ELO</span></div>
+                <svg viewBox="0 0 240 50" style="width:100%;height:46px;margin-top:6px" aria-label="Спарклайн ELO 1642">
+                  <path d="M4,42 L38,38 L72,40 L106,30 L140,26 L174,22 L208,12 L236,14" fill="none" stroke="var(--v-accent)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+                  <circle cx="236" cy="14" r="5" fill="var(--v-primary)" stroke="var(--v-surface)" stroke-width="2"/>
+                </svg>
+              </div>
+
+              <!-- Weakness Radar Skills -->
+              <div class="m-card b-span-12" style="grid-column:span 12">
+                <div class="m-card-head">
+                  <span class="m-card-title">Карта навыков (Weakness Radar) — Нажмите тему для практики</span>
+                  <span class="v-pill v-pill-danger">Приоритет: Цейтнот</span>
+                </div>
+                <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px">
+                  <div style="background:var(--v-muted);padding:10px;border-radius:12px">
+                    <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:800"><span>📘 Дебют</span><span style="color:var(--v-success)">84%</span></div>
+                    <div class="r-track" style="margin-top:6px"><div class="r-fill" style="width:84%;background:var(--v-success)"></div></div>
+                  </div>
+                  <div style="background:var(--v-muted);padding:10px;border-radius:12px">
+                    <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:800"><span>⚔ Тактика</span><span style="color:var(--v-primary)">78%</span></div>
+                    <div class="r-track" style="margin-top:6px"><div class="r-fill" style="width:78%;background:var(--v-primary)"></div></div>
+                  </div>
+                  <div style="background:var(--v-muted);padding:10px;border-radius:12px">
+                    <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:800"><span>♜ Эндшпиль</span><span style="color:var(--v-warning)">52%</span></div>
+                    <div class="r-track" style="margin-top:6px"><div class="r-fill" style="width:52%;background:var(--v-warning)"></div></div>
+                  </div>
+                  <div style="background:var(--v-soft-danger);border:1.5px solid var(--v-danger);padding:10px;border-radius:12px">
+                    <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:800"><span>⏱ Цейтнот</span><span style="color:var(--v-danger)">48%</span></div>
+                    <div class="r-track" style="margin-top:6px"><div class="r-fill" style="width:48%;background:var(--v-danger)"></div></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Screen 2: Live Game + AI Coach -->
+          <div class="screen-block" data-screen="live">
+            <div class="screen-label">
+              <span>Экран 2 · Live Game + AI Coach (Тактильная тренировочная партия)</span>
+              <span>Режим: Подсказки при зевке включены</span>
+            </div>
+            <div class="live-grid">
+              <!-- Col 1: Board -->
+              <div class="m-card" style="display:flex;flex-direction:column;gap:7px">
+                <div class="player-strip">
+                  <span>🎓 Тренер Макс · 1700</span>
+                  <span class="clock-chip tabular">06:42</span>
+                </div>
+                <div class="board-wrap">
+                  <div class="eval-bar" aria-label="Оценка позиции +2.4">
+                    <div class="eval-fill" style="height:71%"></div>
+                    <span class="eval-score">+2.4</span>
+                  </div>
+                  <div class="chessboard-box" data-chessboard="tactile"></div>
+                </div>
+                <div class="player-strip">
+                  <span>Вы · Серия точных: 4 🔥</span>
+                  <span class="clock-chip tabular" style="color:var(--v-primary);border-color:var(--v-primary)">07:15</span>
+                </div>
+              </div>
+
+              <!-- Col 2: Moves & Engine -->
+              <div class="m-card" style="display:flex;flex-direction:column">
+                <div class="m-card-head">
+                  <span class="m-card-title">Ходы партии</span>
+                  <span class="v-pill v-pill-success">Точность 88%</span>
+                </div>
+                <table class="moves-table">
+                  <tr><td class="m-no">16.</td><td>Rfe1</td><td>Rad8</td></tr>
+                  <tr><td class="m-no">17.</td><td>Qh5</td><td><span class="nag-blunder">g6?</span></td></tr>
+                  <tr><td class="m-no">18.</td><td><span class="move-active">Nxg6!</span></td><td>hxg6</td></tr>
+                  <tr><td class="m-no">19.</td><td>Qxg6+</td><td>Kh8</td></tr>
+                </table>
+                <div class="engine-strip">
+                  <div style="display:flex;justify-content:space-between;font-weight:800">
+                    <span>💡 Идея движка</span>
+                    <span class="mono" style="color:var(--v-primary)">+2.45</span>
+                  </div>
+                  <div class="mono" style="font-size:11px;color:var(--v-text-muted);margin-top:2px">20. Re3! подключает ладью к атаке</div>
+                </div>
+                <div style="display:flex;gap:8px;margin-top:auto;padding-top:10px">
+                  <button type="button" class="v-btn v-btn-outline v-btn-sm" style="flex:1" data-demo-action="3B: Отмена хода для переигровки">↺ Переиграть</button>
+                  <button type="button" class="v-btn v-btn-secondary v-btn-sm" style="flex:1" data-demo-action="3B: Запрошена мягкая подсказка">💡 Подсказка</button>
+                </div>
+              </div>
+
+              <!-- Col 3: Coach Chat -->
+              <div class="m-card">
+                <div class="chat-stack">
+                  <div class="m-card-head" style="margin-bottom:0">
+                    <span class="m-card-title">Чат с тренером</span>
+                    <span class="v-pill v-pill-primary">★ Блестящий ход!</span>
+                  </div>
+                  <div class="chat-bubble coach">
+                    <div class="chat-head">
+                      <span>🎓 Тренер Макс</span>
+                      <span class="v-pill v-pill-warning">+15 XP</span>
+                    </div>
+                    Блестящая жертва <strong>18. Nxg6!</strong> Ты сразу увидел, что пешка <span class="mono">f7</span> связана? Теперь найди, какая белая фигура ещё спит и может добить короля за 2 хода.
+                  </div>
+                  <div class="chat-actions">
+                    <button type="button" class="v-btn v-btn-primary v-btn-sm" data-demo-action="3B: Проверить идею Re3!">Это ладья e1 → e3!</button>
+                    <button type="button" class="v-btn v-btn-outline v-btn-sm" data-demo-action="3B: Добавить позицию в SRS">★ В Blunder Vault</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. Full Color Palette -->
+    <div class="subblock">
+      <div class="subblock-title">
+        <span><span class="subblock-num">03</span>Полная цветовая палитра (Light &amp; Dark токены + WCAG аудит)</span>
+        <span class="mockup-hint">Нажмите на HEX для копирования · Тёплый пергамент днём + мягкий индиго ночью</span>
+      </div>
+      <div class="palette-wrap">
+        <table class="palette-table">
+          <thead>
+            <tr>
+              <th>Токен / Назначение</th>
+              <th class="col-light">Light Mode (Тёплая академия)</th>
+              <th class="col-light">WCAG (Light)</th>
+              <th class="col-dark">Dark Mode (Вечерняя студия)</th>
+              <th class="col-dark">WCAG (Dark)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="tok-name">Background</span><span class="tok-role">Тёплый холст без бликов</span></td>
+              <td class="col-light"><div class="swatch-cell"><span class="swatch-chip" style="background:#F7F6F0" data-copy="#F7F6F0"></span><div class="swatch-codes"><button type="button" class="swatch-hex" data-copy="#F7F6F0">#F7F6F0</button><span class="swatch-oklch">oklch(97.2% 0.008 99)</span></div></div></td>
+              <td class="col-light"><span class="wcag-badge wcag-ui">Canvas Base</span></td>
+              <td class="col-dark"><div class="swatch-cell"><span class="swatch-chip" style="background:#121622" data-copy="#121622"></span><div class="swatch-codes"><button type="button" class="swatch-hex" data-copy="#121622">#121622</button><span class="swatch-oklch">oklch(20.2% 0.025 270)</span></div></div></td>
+              <td class="col-dark"><span class="wcag-badge wcag-ui">Canvas Base</span></td>
+            </tr>
+            <tr>
+              <td><span class="tok-name">Surface</span><span class="tok-role">Объёмные карточки и панели</span></td>
+              <td class="col-light"><div class="swatch-cell"><span class="swatch-chip" style="background:#FFFFFF" data-copy="#FFFFFF"></span><div class="swatch-codes"><button type="button" class="swatch-hex" data-copy="#FFFFFF">#FFFFFF</button><span class="swatch-oklch">oklch(100.0% 0.000 0)</span></div></div></td>
+              <td class="col-light"><span class="wcag-badge wcag-ui">Elevation 1</span></td>
+              <td class="col-dark"><div class="swatch-cell"><span class="swatch-chip" style="background:#1B2133" data-copy="#1B2133"></span><div class="swatch-codes"><button type="button" class="swatch-hex" data-copy="#1B2133">#1B2133</button><span class="swatch-oklch">oklch(25.1% 0.035 270)</span></div></div></td>
+              <td class="col-dark"><span class="wcag-badge wcag-ui">Elevation 1</span></td>
+            </tr>
+            <tr>
+              <td><span class="tok-name">Muted</span><span class="tok-role">Подложки навыков, треки прогресса</span></td>
+              <td class="col-light"><div class="swatch-cell"><span class="swatch-chip" style="background:#ECEAE0" data-copy="#ECEAE0"></span><div class="swatch-codes"><button type="button" class="swatch-hex" data-copy="#ECEAE0">#ECEAE0</button><span class="swatch-oklch">oklch(93.6% 0.013 97)</span></div></div></td>
+              <td class="col-light"><span class="wcag-badge wcag-ui">Sub-Surface</span></td>
+              <td class="col-dark"><div class="swatch-cell"><span class="swatch-chip" style="background:#252D43" data-copy="#252D43"></span><div class="swatch-codes"><button type="button" class="swatch-hex" data-copy="#252D43">#252D43</button><span class="swatch-oklch">oklch(30.0% 0.042 269)</span></div></div></td>
+              <td class="col-dark"><span class="wcag-badge wcag-ui">Sub-Surface</span></td>
+            </tr>
+            <tr>
+              <td><span class="tok-name">Text Primary</span><span class="tok-role">Заголовки, диалоги тренера</span></td>
+              <td class="col-light"><div class="swatch-cell"><span class="swatch-chip" style="background:#1B2230" data-copy="#1B2230"></span><div class="swatch-codes"><button type="button" class="swatch-hex" data-copy="#1B2230">#1B2230</button><span class="swatch-oklch">oklch(25.2% 0.029 264)</span></div></div></td>
+              <td class="col-light"><span class="wcag-badge wcag-aaa">15.9:1 AAA</span></td>
+              <td class="col-dark"><div class="swatch-cell"><span class="swatch-chip" style="background:#F4F6FA" data-copy="#F4F6FA"></span><div class="swatch-codes"><button type="button" class="swatch-hex" data-copy="#F4F6FA">#F4F6FA</button><span class="swatch-oklch">oklch(97.3% 0.006 265)</span></div></div></td>
+              <td class="col-dark"><span class="wcag-badge wcag-aaa">14.8:1 AAA</span></td>
+            </tr>
+            <tr>
+              <td><span class="tok-name">Text Muted</span><span class="tok-role">Вторичные подписи и подсказки</span></td>
+              <td class="col-light"><div class="swatch-cell"><span class="swatch-chip" style="background:#505A6B" data-copy="#505A6B"></span><div class="swatch-codes"><button type="button" class="swatch-hex" data-copy="#505A6B">#505A6B</button><span class="swatch-oklch">oklch(46.5% 0.030 261)</span></div></div></td>
+              <td class="col-light"><span class="wcag-badge wcag-aa">7.0:1 AA+</span></td>
+              <td class="col-dark"><div class="swatch-cell"><span class="swatch-chip" style="background:#A3B0C8" data-copy="#A3B0C8"></span><div class="swatch-codes"><button type="button" class="swatch-hex" data-copy="#A3B0C8">#A3B0C8</button><span class="swatch-oklch">oklch(75.5% 0.037 263)</span></div></div></td>
+              <td class="col-dark"><span class="wcag-badge wcag-aaa">7.3:1 AAA</span></td>
+            </tr>
+            <tr>
+              <td><span class="tok-name">Primary</span><span class="tok-role">Тактильные главные кнопки, прогресс</span></td>
+              <td class="col-light"><div class="swatch-cell"><span class="swatch-chip" style="background:#1A7F3C" data-copy="#1A7F3C"></span><div class="swatch-codes"><button type="button" class="swatch-hex" data-copy="#1A7F3C">#1A7F3C</button><span class="swatch-oklch">oklch(52.5% 0.135 149)</span></div></div></td>
+              <td class="col-light"><span class="wcag-badge wcag-aa">5.1:1 AA</span></td>
+              <td class="col-dark"><div class="swatch-cell"><span class="swatch-chip" style="background:#3FD879" data-copy="#3FD879"></span><div class="swatch-codes"><button type="button" class="swatch-hex" data-copy="#3FD879">#3FD879</button><span class="swatch-oklch">oklch(78.1% 0.184 152)</span></div></div></td>
+              <td class="col-dark"><span class="wcag-badge wcag-aaa">8.6:1 AAA</span></td>
+            </tr>
+            <tr>
+              <td><span class="tok-name">Accent</span><span class="tok-role">Подсказки тренера, ELO-тренд</span></td>
+              <td class="col-light"><div class="swatch-cell"><span class="swatch-chip" style="background:#2558D4" data-copy="#2558D4"></span><div class="swatch-codes"><button type="button" class="swatch-hex" data-copy="#2558D4">#2558D4</button><span class="swatch-oklch">oklch(50.6% 0.199 264)</span></div></div></td>
+              <td class="col-light"><span class="wcag-badge wcag-aa">6.1:1 AA+</span></td>
+              <td class="col-dark"><div class="swatch-cell"><span class="swatch-chip" style="background:#6EA2FF" data-copy="#6EA2FF"></span><div class="swatch-codes"><button type="button" class="swatch-hex" data-copy="#6EA2FF">#6EA2FF</button><span class="swatch-oklch">oklch(71.7% 0.147 261)</span></div></div></td>
+              <td class="col-dark"><span class="wcag-badge wcag-aa">6.3:1 AA+</span></td>
+            </tr>
+            <tr>
+              <td><span class="tok-name">Success</span><span class="tok-role">Усвоенные карточки SRS, победы</span></td>
+              <td class="col-light"><div class="swatch-cell"><span class="swatch-chip" style="background:#0D7A5F" data-copy="#0D7A5F"></span><div class="swatch-codes"><button type="button" class="swatch-hex" data-copy="#0D7A5F">#0D7A5F</button><span class="swatch-oklch">oklch(51.7% 0.099 170)</span></div></div></td>
+              <td class="col-light"><span class="wcag-badge wcag-aa">5.3:1 AA</span></td>
+              <td class="col-dark"><div class="swatch-cell"><span class="swatch-chip" style="background:#2DD4BF" data-copy="#2DD4BF"></span><div class="swatch-codes"><button type="button" class="swatch-hex" data-copy="#2DD4BF">#2DD4BF</button><span class="swatch-oklch">oklch(78.5% 0.133 182)</span></div></div></td>
+              <td class="col-dark"><span class="wcag-badge wcag-aaa">8.6:1 AAA</span></td>
+            </tr>
+            <tr>
+              <td><span class="tok-name">Warning</span><span class="tok-role">Стрик (🔥), XP, неточности</span></td>
+              <td class="col-light"><div class="swatch-cell"><span class="swatch-chip" style="background:#A65300" data-copy="#A65300"></span><div class="swatch-codes"><button type="button" class="swatch-hex" data-copy="#A65300">#A65300</button><span class="swatch-oklch">oklch(53.4% 0.133 54)</span></div></div></td>
+              <td class="col-light"><span class="wcag-badge wcag-aa">5.4:1 AA</span></td>
+              <td class="col-dark"><div class="swatch-cell"><span class="swatch-chip" style="background:#FBBF24" data-copy="#FBBF24"></span><div class="swatch-codes"><button type="button" class="swatch-hex" data-copy="#FBBF24">#FBBF24</button><span class="swatch-oklch">oklch(83.7% 0.164 84)</span></div></div></td>
+              <td class="col-dark"><span class="wcag-badge wcag-aaa">9.6:1 AAA</span></td>
+            </tr>
+            <tr>
+              <td><span class="tok-name">Danger</span><span class="tok-role">Зевки (??), поражения, срочный SRS</span></td>
+              <td class="col-light"><div class="swatch-cell"><span class="swatch-chip" style="background:#C62436" data-copy="#C62436"></span><div class="swatch-codes"><button type="button" class="swatch-hex" data-copy="#C62436">#C62436</button><span class="swatch-oklch">oklch(53.8% 0.195 22)</span></div></div></td>
+              <td class="col-light"><span class="wcag-badge wcag-aa">5.7:1 AA</span></td>
+              <td class="col-dark"><div class="swatch-cell"><span class="swatch-chip" style="background:#FF6B7A" data-copy="#FF6B7A"></span><div class="swatch-codes"><button type="button" class="swatch-hex" data-copy="#FF6B7A">#FF6B7A</button><span class="swatch-oklch">oklch(71.5% 0.180 17)</span></div></div></td>
+              <td class="col-dark"><span class="wcag-badge wcag-aa">5.8:1 AA</span></td>
+            </tr>
+            <tr>
+              <td><span class="tok-name">Border</span><span class="tok-role">Объёмные 2px/4px кромки карточек</span></td>
+              <td class="col-light"><div class="swatch-cell"><span class="swatch-chip" style="background:#CFCBB8" data-copy="#CFCBB8"></span><div class="swatch-codes"><button type="button" class="swatch-hex" data-copy="#CFCBB8">#CFCBB8</button><span class="swatch-oklch">oklch(84.0% 0.026 97)</span></div></div></td>
+              <td class="col-light"><span class="wcag-badge wcag-ui">1.6:1 Ledge</span></td>
+              <td class="col-dark"><div class="swatch-cell"><span class="swatch-chip" style="background:#364363" data-copy="#364363"></span><div class="swatch-codes"><button type="button" class="swatch-hex" data-copy="#364363">#364363</button><span class="swatch-oklch">oklch(38.6% 0.057 267)</span></div></div></td>
+              <td class="col-dark"><span class="wcag-badge wcag-ui">1.6:1 Ledge</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 4. Interactive UI Component Kit -->
+    <div class="subblock">
+      <div class="subblock-title">
+        <span><span class="subblock-num">04</span>Интерактивный UI Component Kit — Tactile Academy</span>
+        <span class="mockup-hint">Нажмите и удерживайте кнопки — ощутите физику 3D-нажатия!</span>
+      </div>
+      <div class="kit-panel">
+        <div class="kit-card" style="grid-column:span 6">
+          <div class="kit-label">Тактильные 3D-кнопки (border-bottom: 4px + press down)</div>
+          <div class="btn-row">
+            <button type="button" class="v-btn v-btn-primary" data-kit-out="out-3b" data-demo-action="Primary 3D: Повторить Blunder Vault (+70 XP)">Повторить (7)</button>
+            <button type="button" class="v-btn v-btn-secondary" data-kit-out="out-3b" data-demo-action="Secondary 3D: Получить подсказку">Подсказка 💡</button>
+            <button type="button" class="v-btn v-btn-outline" data-kit-out="out-3b" data-demo-action="Outline 3D: Показать линию">Показать линию</button>
+            <button type="button" class="v-btn v-btn-destructive" data-kit-out="out-3b" data-demo-action="Destructive 3D: Сбросить позицию">Сбросить</button>
+            <button type="button" class="v-btn v-btn-ghost" data-kit-out="out-3b" data-demo-action="Ghost: Пропустить задачу">Позже</button>
+          </div>
+          <div class="kit-feedback" id="out-3b">Нажмите кнопку, чтобы протестировать тактильный ход</div>
+        </div>
+
+        <div class="kit-card" style="grid-column:span 6">
+          <div class="kit-label">SRS-индикаторы и геймификация</div>
+          <div class="srs-pill-group">
+            <span class="v-pill v-pill-warning">🔥 Стрик 12 дн</span>
+            <span class="v-pill v-pill-danger">⏰ К повтору: 7</span>
+            <span class="v-pill v-pill-accent">📈 Интервал 7д → 14д</span>
+            <span class="v-pill v-pill-success">🏆 Освоено: 42</span>
+          </div>
+          <div class="srs-progress-bar">
+            <div style="width:74%;background:var(--v-primary)"></div>
+            <div style="width:14%;background:var(--v-warning)"></div>
+          </div>
+          <div style="font-size:12px;color:var(--v-text-muted)">Ещё <strong>3 правильных ответа</strong> до следующего уровня «Тактический щит III»</div>
+        </div>
+
+        <div class="kit-card" style="grid-column:span 4">
+          <div class="kit-label">Weakness Radar · Уровни мастерства</div>
+          <div class="radar-bars">
+            <div class="r-bar-row">
+              <div class="r-bar-meta"><span>📘 Дебют</span><span class="tabular" style="color:var(--v-success)">Ур. 4 · 84%</span></div>
+              <div class="r-track"><div class="r-fill" style="width:84%;background:var(--v-success)"></div></div>
+            </div>
+            <div class="r-bar-row">
+              <div class="r-bar-meta"><span>⚔ Тактика</span><span class="tabular" style="color:var(--v-primary)">Ур. 3 · 78%</span></div>
+              <div class="r-track"><div class="r-fill" style="width:78%;background:var(--v-primary)"></div></div>
+            </div>
+            <div class="r-bar-row">
+              <div class="r-bar-meta"><span>♜ Эндшпиль</span><span class="tabular" style="color:var(--v-warning)">Ур. 2 · 52%</span></div>
+              <div class="r-track"><div class="r-fill" style="width:52%;background:var(--v-warning)"></div></div>
+            </div>
+            <div class="r-bar-row">
+              <div class="r-bar-meta"><span>⏱ Цейтнот</span><span class="tabular" style="color:var(--v-danger)">Ур. 1 · 48%</span></div>
+              <div class="r-track"><div class="r-fill" style="width:48%;background:var(--v-danger)"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="kit-card" style="grid-column:span 4">
+          <div class="kit-label">Чат AI-тренера + Карточка движка</div>
+          <div class="chat-bubble coach">
+            <div class="chat-head"><span>🎓 Тренер Макс</span><span class="v-pill v-pill-success">Точно! +15 XP</span></div>
+            Верно! Ход <strong>20. Re3!</strong> подключает последнюю резервную фигуру к атаке на <span class="mono">h3</span>.
+          </div>
+          <div class="engine-strip" style="margin-top:0">
+            <div style="display:flex;justify-content:space-between;font-weight:800">
+              <span>Stockfish 17 · d24</span>
+              <span class="mono" style="color:var(--v-primary)">+2.45</span>
+            </div>
+            <div class="mono" style="font-size:11px;color:var(--v-text-muted);margin-top:2px">20. Re3 Qd7 21. Rh3+ Kg8</div>
+          </div>
+        </div>
+
+        <div class="kit-card" style="grid-column:span 4">
+          <div class="kit-label">Coach KPI Widget</div>
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div class="m-big-num tabular">1642</div>
+            <span class="v-pill v-pill-primary tabular">▲ +68 ELO</span>
+          </div>
+          <div style="font-size:12.5px;color:var(--v-text-muted)">До цели <strong>1700 ELO</strong> осталось 58 пунктов. Текущий винрейт: <strong>54.5%</strong>.</div>
+          <div style="display:flex;gap:6px;margin-top:auto">
+            <span class="v-pill v-pill-warning">🔥 12 дней</span>
+            <span class="v-pill v-pill-success">74% SRS</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 5. Layout Grid & Accessibility -->
+    <div class="subblock">
+      <div class="subblock-title"><span><span class="subblock-num">05</span>Сетка (Layout Grid) и стандарты доступности</span></div>
+      <div class="spec-grid">
+        <div class="spec-card">
+          <h4>Сетка и тактильная иерархия</h4>
+          <div class="bp-diagram">
+            <div class="bp-box"><strong>≥ 1280px Desktop</strong>Hero-карточка SRS (5 col) + W/L/D (3 col) + ELO (4 col)<div class="bp-bars"><span style="flex:1.7"></span><span></span><span style="flex:1.3"></span></div></div>
+            <div class="bp-box"><strong>768–1279px Tablet</strong>SRS-баннер на всю ширину + 2-col KPI + Board<div class="bp-bars"><span></span><span></span></div></div>
+            <div class="bp-box"><strong>&lt; 768px Mobile</strong>Thumb-friendly нижняя панель 3D-кнопок (48px)<div class="bp-bars"><span></span></div></div>
+          </div>
+          <p style="margin:0;font-size:13px;color:var(--r-text-muted)">
+            Все тактильные кнопки имеют минимальную высоту `44px` (`>=48px` на тач-устройствах), `border-radius: 13px`, нижнюю грань `4px` и фиксированный сдвиг `translateY(2px)` без смещения соседних элементов (компенсируется margin/box-shadow).
+          </p>
+        </div>
+        <div class="spec-card">
+          <h4>Доступность (WCAG 2.2 AA/AAA)</h4>
+          <ul class="bullet-list">
+            <li><strong>Высокий контраст на тёплом фоне:</strong> 15.9:1 (Light) и 14.8:1 (Dark), кнопки Primary &gt; 5.0:1 Light и 8.6:1 Dark.</li>
+            <li><strong>Режим спокойствия («Focus Mode»):</strong> одной клавишей скрывает XP и стрики во время самой партии, оставляя их на дашборде.</li>
+            <li><strong>Дальтонизм-безопасность:</strong> зелёный Primary и красный Danger всегда усилены иконками (✓ / ✕ / 🔥 / ⏰) и текстовыми метками.</li>
+            <li><strong>Motion safety:</strong> при <code>prefers-reduced-motion: reduce</code> 3D-сдвиг кнопки заменяется мгновенным изменением контрастности.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================================================================
+       VARIANT 3C: NEO-BAUHAUS TACTICAL LAB
+       ====================================================================== -->
+  <section id="v3c" class="variant-section theme-3c" aria-labelledby="title-3c">
+    <div class="variant-header">
+      <div>
+        <div class="variant-kicker" style="color:var(--v-primary)">Вариант 3C · Архитектурная лаборатория данных</div>
+        <h2 id="title-3c" class="variant-title">«Neo-Bauhaus Tactical Lab» — Нео-Баухаус аналитическая лаборатория</h2>
+        <p class="variant-subtitle">
+          Чёткая геометрическая сетка, контрастные 2px-рамки, моноширинная телеметрия движка и строгое цветовое кодирование стадий партии (Кобальт = Дебют, Охра = Миттельшпиль, Вермилион = Эндшпиль). Спроектирована для сверхбыстрого визуального сканирования зевков и оценки.
+        </p>
+      </div>
+      <div class="variant-badges">
+        <span class="v-meta-pill">Геометрия 2–4px</span>
+        <span class="v-meta-pill">Кодировка фаз партии</span>
+        <span class="v-meta-pill">Максимальный контраст (18.8:1)</span>
+      </div>
+    </div>
+
+    <!-- 1. Concept, Pros & Cons -->
+    <div class="overview-grid">
+      <div class="info-box">
+        <h4>Почему идеально для AI-тренера + SRS + Аналитики</h4>
+        <p>
+          Шахматы — это геометрия, координаты и точный расчёт. <strong>Neo-Bauhaus Tactical Lab</strong> переносит эстетику швейцарских чертежей и классического Баухауса в современный интерфейс анализа: три первичных сигнальных цвета жёстко закреплены за фазами партии — <strong>Дебют (синий)</strong>, <strong>Миттельшпиль (жёлтый/охра)</strong>, <strong>Эндшпиль (красный)</strong>.
+        </p>
+        <p>
+          Игрок за долю секунды сканирует профиль ошибок, шкалу оценки Stockfish, потери сантипешек (`CPL`) и приоритетные позиции Blunder Vault — без декоративного тумана и размытых теней.
+        </p>
+      </div>
+      <div class="info-box">
+        <h4 style="color:var(--v-success)">✓ Сильные стороны (Плюсы)</h4>
+        <ul class="bullet-list">
+          <li><strong>Молниеносное сканирование данных:</strong> жёсткие рамки, моноширинные цифры и триада фаз превращают дашборд в «приборную панель пилота».</li>
+          <li><strong>Незабываемый визуальный характер:</strong> мгновенно выделяет продукт среди десятков одинаковых шахматных приложений.</li>
+          <li><strong>Рекордный контраст (18.8:1 / 16.4:1):</strong> идеально читается даже на слабых мониторах и в условиях яркого дневного света.</li>
+          <li><strong>Естественное слияние с доской:</strong> ортогональная сетка интерфейса продолжает геометрию шахматной доски 8×8.</li>
+        </ul>
+      </div>
+      <div class="info-box">
+        <h4 style="color:var(--v-danger)">✕ Компромиссы (Минусы)</h4>
+        <ul class="bullet-list">
+          <li><strong>Смелая поляризующая эстетика:</strong> жёсткие углы и офсетные тени нравятся аналитикам и дизайнерам, но могут показаться «суровыми» казуальным игрокам.</li>
+          <li><strong>Высокая требовательность к выравниванию:</strong> любой сбой сетки на 1–2 пикселя сразу заметен на контрастных рамках.</li>
+          <li><strong>Нужна строгая дисциплина цвета:</strong> нельзя использовать сигнальные красный/синий/жёлтый случайно — только по смысловой матрице фаз и ошибок.</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- 2. Live UI Mockup -->
+    <div class="subblock">
+      <div class="subblock-title">
+        <span><span class="subblock-num">02</span>Живой UI-мокап: Coach Dashboard + Live Game &amp; AI Coach</span>
+        <div class="view-tabs" data-mockup-tabs="m3c" role="group" aria-label="Режим просмотра макета 3C">
+          <button type="button" class="view-tab" data-view="both" aria-pressed="true">Оба экрана</button>
+          <button type="button" class="view-tab" data-view="dash" aria-pressed="false">Coach Dashboard</button>
+          <button type="button" class="view-tab" data-view="live" aria-pressed="false">Live Game + AI</button>
+        </div>
+      </div>
+
+      <div class="app-frame" id="m3c">
+        <div class="app-chrome">
+          <div class="app-brand">
+            <div class="app-logo">■</div>
+            <span class="mono" style="letter-spacing:0.04em">BAUHAUS.CHESS // LAB</span>
+          </div>
+          <div class="app-nav">
+            <span class="app-nav-item active">01_DASHBOARD</span>
+            <span class="app-nav-item">02_LIVE_ARENA</span>
+            <span class="app-nav-item">03_VAULT [07]</span>
+          </div>
+          <div class="app-status mono">
+            <span class="v-pill v-pill-primary">SF17:READY</span>
+            <span class="v-pill v-pill-muted tabular">ELO:1642</span>
+          </div>
+        </div>
+
+        <div class="app-screens">
+          <!-- Bauhaus Phase Legend Strip -->
+          <div class="bauhaus-phase-strip" aria-label="Цветовая кодировка фаз партии">
+            <div class="bp-seg bp-open"><span>■ ДЕБЮТ (1–12)</span><span class="tabular">ACPL 18 · 84%</span></div>
+            <div class="bp-seg bp-mid"><span>▲ МИТТЕЛЬШПИЛЬ (13–34)</span><span class="tabular">ACPL 39 · 76%</span></div>
+            <div class="bp-seg bp-end"><span>● ЭНДШПИЛЬ (35+)</span><span class="tabular">ACPL 64 · 52%</span></div>
+          </div>
+
+          <!-- Screen 1: Coach Dashboard Bento -->
+          <div class="screen-block" data-screen="dash">
+            <div class="screen-label">
+              <span>[01] COACH DASHBOARD // TELEMETRY BENTO</span>
+              <span class="tabular">WINDOW: 30D · N=88 GAMES · AVG CPL: 34.2</span>
+            </div>
+            <div class="bento-grid">
+              <!-- W/L/D -->
+              <div class="m-card b-span-4">
+                <div class="m-card-head">
+                  <span class="m-card-title">W / D / L DISTRIBUTION</span>
+                  <span class="v-pill v-pill-success">54.5% WIN</span>
+                </div>
+                <div class="m-big-num mono tabular">48W·14D·26L</div>
+                <div class="wld-bar"><div class="wld-w"></div><div class="wld-d"></div><div class="wld-l"></div></div>
+                <div class="wld-legend mono tabular">
+                  <span style="color:var(--v-success)">W:54.5%</span>
+                  <span style="color:var(--v-warning)">D:15.9%</span>
+                  <span style="color:var(--v-danger)">L:29.6%</span>
+                </div>
+              </div>
+
+              <!-- ELO Sparkline -->
+              <div class="m-card b-span-4">
+                <div class="m-card-head">
+                  <span class="m-card-title">ELO VECTOR [30D]</span>
+                  <span class="v-pill v-pill-primary">+68 PTS</span>
+                </div>
+                <div class="m-big-num mono tabular">1642 <span style="font-size:12px;color:var(--v-text-muted)">MAX:1658</span></div>
+                <svg viewBox="0 0 240 50" style="width:100%;height:46px;margin-top:6px" aria-label="Ступенчатый график ELO">
+                  <g stroke="var(--v-border)" stroke-opacity="0.25" stroke-width="1">
+                    <line x1="0" y1="12" x2="240" y2="12"/><line x1="0" y1="28" x2="240" y2="28"/><line x1="0" y1="44" x2="240" y2="44"/>
+                  </g>
+                  <polyline points="4,43 36,43 36,38 72,38 72,41 108,41 108,30 148,30 148,22 192,22 192,11 236,11" fill="none" stroke="var(--v-primary)" stroke-width="2.5"/>
+                  <rect x="231" y="6" width="9" height="9" fill="var(--v-danger)" stroke="var(--v-border)" stroke-width="1.5"/>
+                </svg>
+              </div>
+
+              <!-- Blunder Vault SRS -->
+              <div class="m-card b-span-4" style="border-left:5px solid var(--v-danger);display:flex;flex-direction:column;justify-content:space-between;gap:8px">
+                <div class="m-card-head" style="margin-bottom:0">
+                  <span class="m-card-title">BLUNDER VAULT // SRS</span>
+                  <span class="v-pill v-pill-danger">DUE: 07</span>
+                </div>
+                <div class="mono" style="font-size:12px;font-weight:800">CASE #412 · 17...g6?? <span style="color:var(--v-danger)">Δ -3.10</span></div>
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+                  <span class="v-pill v-pill-accent">INT: 3D → 7D</span>
+                  <button type="button" class="v-btn v-btn-primary v-btn-sm" data-demo-action="3C: Запуск протокола повторения SRS [07]">DRILL [07]</button>
+                </div>
+              </div>
+
+              <!-- Tactical Error Breakdown -->
+              <div class="m-card b-span-12" style="grid-column:span 12">
+                <div class="m-card-head">
+                  <span class="m-card-title">WEAKNESS MATRIX // DIAGNOSTIC PROFILE</span>
+                  <span class="v-pill v-pill-danger">ALERT: TIME TROUBLE + ENDGAME</span>
+                </div>
+                <div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px">
+                  <div>
+                    <div class="mono" style="font-size:11px;font-weight:800;display:flex;justify-content:space-between"><span>■ ДЕБЮТ</span><span style="color:var(--v-primary)">84%</span></div>
+                    <div class="r-track" style="margin-top:5px"><div class="r-fill" style="width:84%;background:var(--v-primary)"></div></div>
+                  </div>
+                  <div>
+                    <div class="mono" style="font-size:11px;font-weight:800;display:flex;justify-content:space-between"><span>▲ ТАКТИКА</span><span style="color:var(--v-accent)">78%</span></div>
+                    <div class="r-track" style="margin-top:5px"><div class="r-fill" style="width:78%;background:var(--v-accent)"></div></div>
+                  </div>
+                  <div>
+                    <div class="mono" style="font-size:11px;font-weight:800;display:flex;justify-content:space-between"><span>◆ СТРУКТ.</span><span style="color:var(--v-success)">71%</span></div>
+                    <div class="r-track" style="margin-top:5px"><div class="r-fill" style="width:71%;background:var(--v-success)"></div></div>
+                  </div>
+                  <div>
+                    <div class="mono" style="font-size:11px;font-weight:800;display:flex;justify-content:space-between"><span>● ЭНДШП.</span><span style="color:var(--v-warning)">52%</span></div>
+                    <div class="r-track" style="margin-top:5px"><div class="r-fill" style="width:52%;background:var(--v-warning)"></div></div>
+                  </div>
+                  <div>
+                    <div class="mono" style="font-size:11px;font-weight:800;display:flex;justify-content:space-between"><span>✕ ЦЕЙТНОТ</span><span style="color:var(--v-danger)">48%</span></div>
+                    <div class="r-track" style="margin-top:5px"><div class="r-fill" style="width:48%;background:var(--v-danger)"></div></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Screen 2: Live Game + AI Coach -->
+          <div class="screen-block" data-screen="live">
+            <div class="screen-label">
+              <span>[02] LIVE TACTICAL LAB // 3-COLUMN ARENA</span>
+              <span class="mono">PHASE: MIDDLEGAME [▲] · EVAL: +2.45 · DEPTH: 24</span>
+            </div>
+            <div class="live-grid">
+              <!-- Col 1: Board -->
+              <div class="m-card" style="display:flex;flex-direction:column;gap:7px">
+                <div class="player-strip mono">
+                  <span>BOT_COACH [1700]</span>
+                  <span class="clock-chip tabular">06:42</span>
+                </div>
+                <div class="board-wrap">
+                  <div class="eval-bar" aria-label="Шкала оценки +2.45">
+                    <div class="eval-fill" style="height:71%"></div>
+                    <span class="eval-score">+2.4</span>
+                  </div>
+                  <div class="chessboard-box" data-chessboard="bauhaus"></div>
+                </div>
+                <div class="player-strip mono">
+                  <span>PLAYER_W [1642]</span>
+                  <span class="clock-chip tabular" style="background:var(--v-primary);color:var(--v-btn-fg)">07:15</span>
+                </div>
+              </div>
+
+              <!-- Col 2: Precision Notation & Engine -->
+              <div class="m-card" style="display:flex;flex-direction:column">
+                <div class="m-card-head">
+                  <span class="m-card-title">PV MATRIX &amp; MOVES</span>
+                  <span class="v-pill v-pill-danger">CPL Δ +310</span>
+                </div>
+                <table class="moves-table">
+                  <tr><td class="m-no">16.</td><td>Rfe1</td><td>Rad8</td></tr>
+                  <tr><td class="m-no">17.</td><td>Qh5</td><td><span class="nag-blunder">g6??</span></td></tr>
+                  <tr><td class="m-no">18.</td><td><span class="move-active">Nxg6!</span></td><td>hxg6</td></tr>
+                  <tr><td class="m-no">19.</td><td>Qxg6+</td><td>Kh8</td></tr>
+                </table>
+                <div class="engine-strip">
+                  <div class="mono" style="display:flex;justify-content:space-between;font-weight:800">
+                    <span>PV1 [D24]</span>
+                    <span style="color:var(--v-primary)">+2.45</span>
+                  </div>
+                  <div class="mono" style="font-size:11px;color:var(--v-text-muted);margin-top:2px">18.Nxg6! hxg6 19.Qxg6+ Kh8 20.Re3!</div>
+                </div>
+                <div style="display:flex;gap:8px;margin-top:auto;padding-top:10px">
+                  <button type="button" class="v-btn v-btn-outline v-btn-sm" style="flex:1" data-demo-action="3C: Переход к предыдущему полуходу">◀ STEP</button>
+                  <button type="button" class="v-btn v-btn-secondary v-btn-sm" style="flex:1" data-demo-action="3C: Показать векторную угрозу">VECTOR</button>
+                </div>
+              </div>
+
+              <!-- Col 3: Tactical Lab Coach -->
+              <div class="m-card">
+                <div class="chat-stack">
+                  <div class="m-card-head" style="margin-bottom:0">
+                    <span class="m-card-title">AI DIAGNOSTIC LOG</span>
+                    <span class="v-pill v-pill-accent">▲ MIDDLEGAME</span>
+                  </div>
+                  <div class="chat-bubble coach">
+                    <div class="chat-head">
+                      <span class="mono">COACH // VERDICT</span>
+                      <span class="v-pill v-pill-danger">17...g6??</span>
+                    </div>
+                    <strong>Дефект позиции:</strong> ослабление комплекса чёрных полей <span class="mono">f6/g7/h6</span>.<br>
+                    <strong>Опровержение:</strong> <span class="mono">18. Nxg6!</span> вскрывает вертикаль «h» с решающим переводом <span class="mono">Re1–e3–h3</span>.
+                  </div>
+                  <div class="chat-actions">
+                    <button type="button" class="v-btn v-btn-primary v-btn-sm" data-demo-action="3C: Запуск ветки 18...fxg6">LINE 18...fxg6</button>
+                    <button type="button" class="v-btn v-btn-destructive v-btn-sm" data-demo-action="3C: Позиция записана в Blunder Vault">+ VAULT</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. Full Color Palette -->
+    <div class="subblock">
+      <div class="subblock-title">
+        <span><span class="subblock-num">03</span>Полная цветовая палитра (Light &amp; Dark токены + WCAG аудит)</span>
+        <span class="mockup-hint">Нажмите на HEX для копирования · Триада фаз + рекордный контраст</span>
+      </div>
+      <div class="palette-wrap">
+        <table class="palette-table">
+          <thead>
+            <tr>
+              <th>Токен / Назначение</th>
+              <th class="col-light">Light Mode (Чертёжная бумага)</th>
+              <th class="col-light">WCAG (Light)</th>
+              <th class="col-dark">Dark Mode (Графитовый чертёж)</th>
+              <th class="col-dark">WCAG (Dark)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="tok-name">Background</span><span class="tok-role">Архитектурный фон сетки</span></td>
+              <td class="col-light"><div class="swatch-cell"><span class="swatch-chip" style="background:#F4F2EC" data-copy="#F4F2EC"></span><div class="swatch-codes"><button type="button" class="swatch-hex" data-copy="#F4F2EC">#F4F2EC</button><span class="swatch-oklch">oklch(96.1% 0.008 91)</span></div></div></td>
+              <td class="col-light"><span class="wcag-badge wcag-ui">Canvas Base</span></td>
+              <td class="col-dark"><div class="swatch-cell"><span class="swatch-chip" style="background:#0D0F13" data-copy="#0D0F13"></span><div class="swatch-codes"><button type="button" class="swatch-hex" data-copy="#0D0F13">#0D0F13</button><span class="swatch-oklch">oklch(16.8% 0.009 264)</span></div></div></td>
+              <td class="col-dark"><span class="wcag-badge wcag-ui">Canvas Base</span></td>
+            </tr>
+            <tr>
+              <td><span class="tok-name">Surface</span><span class="tok-role">Контейнеры модулей с 2px рамкой</span></td>
+              <td class="col-light"><div class="swatch-cell"><span class="swatch-chip" style="background:#FFFFFF" data-copy="#FFFFFF"></span><div class="swatch-codes"><button type="button" class="swatch-hex" data-copy="#FFFFFF">#FFFFFF</button><span class="swatch-oklch">oklch(100.0% 0.000 0)</span></div></div></td>
+              <td class="col-light"><span class="wcag-badge wcag-ui">Elevation 1</span></td>
+              <td class="col-dark"><div class="swatch-cell"><span class="swatch-chip" style="background:#15181F" data-copy="#15181F"></span><div class="swatch-codes"><button type="button" class="swatch-hex" data-copy="#15181F">#15181F</button><span class="swatch-oklch">oklch(20.9% 0.015 267)</span></div></div></td>
+              <td class="col-dark"><span class="wcag-badge wcag-ui">Elevation 1</span></td>
+            </tr>
+            <tr>
+              <td><span class="tok-name">Muted</span><span class="tok-role">Плашки телеметрии и треки</span></td>
+              <td class="col-light"><div class="swatch-cell"><span class="swatch-chip" style="background:#E5E2D8" data-copy="#E5E2D8"></span><div class="swatch-codes"><button type="button" class="swatch-hex" data-copy="#E5E2D8">#E5E2D8</button><span class="swatch-oklch">oklch(91.2% 0.014 93)</span></div></div></td>
+              <td class="col-light"><span class="wcag-badge wcag-ui">Sub-Surface</span></td>
+              <td class="col-dark"><div class="swatch-cell"><span class="swatch-chip" style="background:#20252F" data-copy="#20252F"></span><div class="swatch-codes"><button type="button" class="swatch-hex" data-copy="#20252F">#20252F</button><span class="swatch-oklch">oklch(26.4% 0.020 264)</span></div></div></td>
+              <td class="col-dark"><span class="wcag-badge wcag-ui">Sub-Surface</span></td>
+            </tr>
+            <tr>
+              <td><span class="tok-name">Text Primary</span><span class="tok-role">Тушь, нотация, KPI-значения</span></td>
+              <td class="col-light"><div class="swatch-cell"><span class="swatch-chip" style="background:#101216" data-copy="#101216"></span><div class="swatch-codes"><button type="button" class="swatch-hex" data-copy="#101216">#101216</button><span class="swatch-oklch">oklch(18.2% 0.009 264)</span></div></div></td>
+              <td class="col-light"><span class="wcag-badge wcag-aaa">18.8:1 AAA</span></td>
+              <td class="col-dark"><div class="swatch-cell"><span class="swatch-chip" style="background:#F5F6F8" data-copy="#F5F6F8"></span><div class="swatch-codes"><button type="button" class="swatch-hex" data-copy="#F5F6F8">#F5F6F8</button><span class="swatch-oklch">oklch(97.3% 0.003 265)</span></div></div></td>
+              <td class="col-dark"><span class="wcag-badge wcag-aaa">16.4:1 AAA</span></td>
+            </tr>
+            <tr>
+              <td><span class="tok-name">Text Muted</span><span class="tok-role">Служебные заголовки и глубины</span></td>
+              <td class="col-light"><div class="swatch-cell"><span class="swatch-chip" style="background:#484D57" data-copy="#484D57"></span><div class="swatch-codes"><button type="button" class="swatch-hex" data-copy="#484D57">#484D57</button><span class="swatch-oklch">oklch(41.9% 0.018 264)</span></div></div></td>
+              <td class="col-light"><span class="wcag-badge wcag-aaa">8.5:1 AAA</span></td>
+              <td class="col-dark"><div class="swatch-cell"><span class="swatch-chip" style="background:#A2AAB8" data-copy="#A2AAB8"></span><div class="swatch-codes"><button type="button" class="swatch-hex" data-copy="#A2AAB8">#A2AAB8</button><span class="swatch-oklch">oklch(73.6% 0.022 262)</span></div></div></td>
+              <td class="col-dark"><span class="wcag-badge wcag-aaa">7.6:1 AAA</span></td>
+            </tr>
+            <tr>
+              <td><span class="tok-name">Primary</span><span class="tok-role">Фаза «Дебют», главные CTA, PV1</span></td>
+              <td class="col-light"><div class="swatch-cell"><span class="swatch-chip" style="background:#1449D6" data-copy="#1449D6"></span><div class="swatch-codes"><button type="button" class="swatch-hex" data-copy="#1449D6">#1449D6</button><span class="swatch-oklch">oklch(47.5% 0.222 264)</span></div></div></td>
+              <td class="col-light"><span class="wcag-badge wcag-aaa">7.1:1 AAA</span></td>
+              <td class="col-dark"><div class="swatch-cell"><span class="swatch-chip" style="background:#6B98FF" data-copy="#6B98FF"></span><div class="swatch-codes"><button type="button" class="swatch-hex" data-copy="#6B98FF">#6B98FF</button><span class="swatch-oklch">oklch(69.5% 0.159 265)</span></div></div></td>
+              <td class="col-dark"><span class="wcag-badge wcag-aa">6.4:1 AA+</span></td>
+            </tr>
+            <tr>
+              <td><span class="tok-name">Accent</span><span class="tok-role">Фаза «Миттельшпиль» (Охра/Жёлтый)</span></td>
+              <td class="col-light"><div class="swatch-cell"><span class="swatch-chip" style="background:#946100" data-copy="#946100"></span><div class="swatch-codes"><button type="button" class="swatch-hex" data-copy="#946100">#946100</button><span class="swatch-oklch">oklch(53.5% 0.114 73)</span></div></div></td>
+              <td class="col-light"><span class="wcag-badge wcag-aa">5.3:1 AA</span></td>
+              <td class="col-dark"><div class="swatch-cell"><span class="swatch-chip" style="background:#FACC15" data-copy="#FACC15"></span><div class="swatch-codes"><button type="button" class="swatch-hex" data-copy="#FACC15">#FACC15</button><span class="swatch-oklch">oklch(86.1% 0.173 92)</span></div></div></td>
+              <td class="col-dark"><span class="wcag-badge wcag-aaa">11.6:1 AAA</span></td>
+            </tr>
+            <tr>
+              <td><span class="tok-name">Success</span><span class="tok-role">Победы (W), точный расчёт</span></td>
+              <td class="col-light"><div class="swatch-cell"><span class="swatch-chip" style="background:#0E744E" data-copy="#0E744E"></span><div class="swatch-codes"><button type="button" class="swatch-hex" data-copy="#0E744E">#0E744E</button><span class="swatch-oklch">oklch(49.6% 0.106 161)</span></div></div></td>
+              <td class="col-light"><span class="wcag-badge wcag-aa">5.8:1 AA</span></td>
+              <td class="col-dark"><div class="swatch-cell"><span class="swatch-chip" style="background:#34D399" data-copy="#34D399"></span><div class="swatch-codes"><button type="button" class="swatch-hex" data-copy="#34D399">#34D399</button><span class="swatch-oklch">oklch(77.3% 0.153 163)</span></div></div></td>
+              <td class="col-dark"><span class="wcag-badge wcag-aaa">9.2:1 AAA</span></td>
+            </tr>
+            <tr>
+              <td><span class="tok-name">Warning</span><span class="tok-role">Неточность (?!), риск цейтнота</span></td>
+              <td class="col-light"><div class="swatch-cell"><span class="swatch-chip" style="background:#B34B00" data-copy="#B34B00"></span><div class="swatch-codes"><button type="button" class="swatch-hex" data-copy="#B34B00">#B34B00</button><span class="swatch-oklch">oklch(54.2% 0.152 46)</span></div></div></td>
+              <td class="col-light"><span class="wcag-badge wcag-aa">5.4:1 AA</span></td>
+              <td class="col-dark"><div class="swatch-cell"><span class="swatch-chip" style="background:#FB923C" data-copy="#FB923C"></span><div class="swatch-codes"><button type="button" class="swatch-hex" data-copy="#FB923C">#FB923C</button><span class="swatch-oklch">oklch(75.8% 0.159 56)</span></div></div></td>
+              <td class="col-dark"><span class="wcag-badge wcag-aaa">7.9:1 AAA</span></td>
+            </tr>
+            <tr>
+              <td><span class="tok-name">Danger</span><span class="tok-role">Фаза «Эндшпиль» / критический зевок (??)</span></td>
+              <td class="col-light"><div class="swatch-cell"><span class="swatch-chip" style="background:#C82319" data-copy="#C82319"></span><div class="swatch-codes"><button type="button" class="swatch-hex" data-copy="#C82319">#C82319</button><span class="swatch-oklch">oklch(53.8% 0.200 29)</span></div></div></td>
+              <td class="col-light"><span class="wcag-badge wcag-aa">5.7:1 AA</span></td>
+              <td class="col-dark"><div class="swatch-cell"><span class="swatch-chip" style="background:#FF6359" data-copy="#FF6359"></span><div class="swatch-codes"><button type="button" class="swatch-hex" data-copy="#FF6359">#FF6359</button><span class="swatch-oklch">oklch(69.9% 0.192 27)</span></div></div></td>
+              <td class="col-dark"><span class="wcag-badge wcag-aa">6.1:1 AA+</span></td>
+            </tr>
+            <tr>
+              <td><span class="tok-name">Border</span><span class="tok-role">Конструктивные 2px рамки и жёсткие тени</span></td>
+              <td class="col-light"><div class="swatch-cell"><span class="swatch-chip" style="background:#1E2229" data-copy="#1E2229"></span><div class="swatch-codes"><button type="button" class="swatch-hex" data-copy="#1E2229">#1E2229</button><span class="swatch-oklch">oklch(25.1% 0.015 262)</span></div></div></td>
+              <td class="col-light"><span class="wcag-badge wcag-aaa">16.0:1 AAA</span></td>
+              <td class="col-dark"><div class="swatch-cell"><span class="swatch-chip" style="background:#68748A" data-copy="#68748A"></span><div class="swatch-codes"><button type="button" class="swatch-hex" data-copy="#68748A">#68748A</button><span class="swatch-oklch">oklch(55.7% 0.037 263)</span></div></div></td>
+              <td class="col-dark"><span class="wcag-badge wcag-aa">3.8:1 AA UI</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 4. Interactive UI Component Kit -->
+    <div class="subblock">
+      <div class="subblock-title">
+        <span><span class="subblock-num">04</span>Интерактивный UI Component Kit — Neo-Bauhaus Lab</span>
+        <span class="mockup-hint">Жёсткие офсетные тени (3px 3px 0) и мгновенный механический клик</span>
+      </div>
+      <div class="kit-panel">
+        <div class="kit-card" style="grid-column:span 6">
+          <div class="kit-label">Кнопки (2px border + hard shadow + mono uppercase)</div>
+          <div class="btn-row">
+            <button type="button" class="v-btn v-btn-primary" data-kit-out="out-3c" data-demo-action="PRIMARY: RUN_ANALYSIS // SF17 DEPTH 24">RUN ANALYSIS</button>
+            <button type="button" class="v-btn v-btn-secondary" data-kit-out="out-3c" data-demo-action="SECONDARY: MIDDLEGAME_DRILL [▲]">DRILL [▲]</button>
+            <button type="button" class="v-btn v-btn-outline" data-kit-out="out-3c" data-demo-action="OUTLINE: EXPORT_PGN">EXPORT PGN</button>
+            <button type="button" class="v-btn v-btn-destructive" data-kit-out="out-3c" data-demo-action="DESTRUCTIVE: FLAG_BLUNDER [??]">FLAG [??]</button>
+            <button type="button" class="v-btn v-btn-ghost" data-kit-out="out-3c" data-demo-action="GHOST: CLEAR_OVERLAY">CLEAR</button>
+          </div>
+          <div class="kit-feedback" id="out-3c">READY // CLICK ANY CONTROL TO INSPECT RESPONSE</div>
+        </div>
+
+        <div class="kit-card" style="grid-column:span 6">
+          <div class="kit-label">SRS-индикаторы + Фазовые маркеры</div>
+          <div class="srs-pill-group">
+            <span class="v-pill v-pill-primary">■ ДЕБЮТ · 02</span>
+            <span class="v-pill v-pill-accent">▲ МИТТЕЛЬ · 03</span>
+            <span class="v-pill v-pill-danger">● ЭНДШП · 02</span>
+            <span class="v-pill v-pill-success">PASS: 86%</span>
+          </div>
+          <div class="srs-progress-bar">
+            <div style="width:45%;background:var(--v-primary)"></div>
+            <div style="width:30%;background:var(--v-accent)"></div>
+            <div style="width:25%;background:var(--v-danger)"></div>
+          </div>
+          <div class="mono" style="font-size:11.5px;color:var(--v-text-muted)">NEXT REVIEW QUEUE: 07 POSITIONS · AVG RECALL 2.8s</div>
+        </div>
+
+        <div class="kit-card" style="grid-column:span 4">
+          <div class="kit-label">Weakness Radar · Фазовая диагностика</div>
+          <div class="radar-bars">
+            <div class="r-bar-row">
+              <div class="r-bar-meta mono"><span>■ ДЕБЮТ</span><span style="color:var(--v-primary)">84% · 18 CPL</span></div>
+              <div class="r-track"><div class="r-fill" style="width:84%;background:var(--v-primary)"></div></div>
+            </div>
+            <div class="r-bar-row">
+              <div class="r-bar-meta mono"><span>▲ ТАКТИКА</span><span style="color:var(--v-accent)">78% · 31 CPL</span></div>
+              <div class="r-track"><div class="r-fill" style="width:78%;background:var(--v-accent)"></div></div>
+            </div>
+            <div class="r-bar-row">
+              <div class="r-bar-meta mono"><span>● ЭНДШПИЛЬ</span><span style="color:var(--v-warning)">52% · 64 CPL</span></div>
+              <div class="r-track"><div class="r-fill" style="width:52%;background:var(--v-warning)"></div></div>
+            </div>
+            <div class="r-bar-row">
+              <div class="r-bar-meta mono"><span>✕ ЦЕЙТНОТ</span><span style="color:var(--v-danger)">48% · 91 CPL</span></div>
+              <div class="r-track"><div class="r-fill" style="width:48%;background:var(--v-danger)"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="kit-card" style="grid-column:span 4">
+          <div class="kit-label">AI Diagnostic Bubble + Engine Card</div>
+          <div class="chat-bubble coach">
+            <div class="chat-head mono"><span>LOG // MOVE 17</span><span class="v-pill v-pill-danger">?? -3.10</span></div>
+            Ослабление комплекса <span class="mono">f6–g7–h6</span>. Форсированное вскрытие через <span class="mono">18. Nxg6!</span>
+          </div>
+          <div class="engine-strip" style="margin-top:0">
+            <div class="mono" style="display:flex;justify-content:space-between;font-weight:800">
+              <span>SF17 // D26</span>
+              <span style="color:var(--v-primary)">+2.45</span>
+            </div>
+            <div class="mono" style="font-size:11px;color:var(--v-text-muted);margin-top:2px">18.Nxg6! hxg6 19.Qxg6+ Kh8</div>
+          </div>
+        </div>
+
+        <div class="kit-card" style="grid-column:span 4">
+          <div class="kit-label">Coach KPI Widget</div>
+          <div style="display:flex;justify-content:space-between;align-items:baseline">
+            <div class="m-big-num mono tabular">34.2</div>
+            <span class="v-pill v-pill-success">ACPL ↓ -8.4</span>
+          </div>
+          <div style="font-size:12.5px;color:var(--v-text-muted)">Средняя потеря сантипешек за 30 дней. Критических зевков (&gt;200 CP): <strong class="mono" style="color:var(--v-danger)">0.7 / партию</strong>.</div>
+          <div style="display:flex;gap:6px;margin-top:auto">
+            <span class="v-pill v-pill-primary">■ 84%</span>
+            <span class="v-pill v-pill-accent">▲ 76%</span>
+            <span class="v-pill v-pill-danger">● 52%</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 5. Layout Grid & Accessibility -->
+    <div class="subblock">
+      <div class="subblock-title"><span><span class="subblock-num">05</span>Сетка (Layout Grid) и стандарты доступности</span></div>
+      <div class="spec-grid">
+        <div class="spec-card">
+          <h4>Архитектурная сетка и ритм Баухауса</h4>
+          <div class="bp-diagram">
+            <div class="bp-box"><strong>≥ 1280px Desktop</strong>Фазовая лента + 12-col Grid (gap 12px, 2px borders)<div class="bp-bars"><span></span><span></span><span></span></div></div>
+            <div class="bp-box"><strong>768–1279px Tablet</strong>6-col Telemetry Bento + Split Board/Log<div class="bp-bars"><span style="flex:1.5"></span><span></span></div></div>
+            <div class="bp-box"><strong>&lt; 768px Mobile</strong>Плотный 1-col стек с закреплённой шкалой оценки<div class="bp-bars"><span></span></div></div>
+          </div>
+          <p style="margin:0;font-size:13px;color:var(--r-text-muted)">
+            Минимальные скругления (`2px–4px`), унифицированная толщина линий `2px`, жёсткая тень `3px 3px 0` только для интерактивных элементов и контейнеров верхнего уровня. Шрифтовая пара: геометрический гротеск + моноширинная телеметрия.
+          </p>
+        </div>
+        <div class="spec-card">
+          <h4>Доступность (WCAG 2.2 AAA + форма + цвет)</h4>
+          <ul class="bullet-list">
+            <li><strong>Геометрическое дублирование фаз:</strong> каждый цвет закреплён за фигурой Баухауса — <strong>■ квадрат (Дебют)</strong>, <strong>▲ треугольник (Миттельшпиль)</strong>, <strong>● круг (Эндшпиль)</strong>. Полная читаемость при любом типе дальтонизма!</li>
+            <li><strong>Рекордный контраст:</strong> текст 18.8:1 (Light) / 16.4:1 (Dark); конструктивные границы 16.0:1 (Light) и 3.8:1 (Dark, проходит WCAG 1.4.11 Non-Text Contrast 3:1+).</li>
+            <li><strong>Высокая плотность без потерь:</strong> чёткие границы между ячейками позволяют безошибочно ориентироваться пользователям со слабым зрением и экранными лупами.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================================================================
+       COMPARISON MATRIX
+       ====================================================================== -->
+  <section id="matrix" class="matrix-section" aria-labelledby="matrix-title">
+    <div class="eyebrow">Итоговый синтез · Выбор архитектуры интерфейса</div>
+    <h2 id="matrix-title" class="variant-title" style="margin-bottom:8px">Сравнительная матрица вариантов 3A, 3B и 3C</h2>
+    <p class="variant-subtitle">
+      Сопоставление трёх концепций по ключевым продуктовым метрикам локального AI-шахматного тренера (Coach Dashboard + Blunder Vault SRS + Live Game).
+    </p>
+
+    <div class="matrix-wrap">
+      <table class="matrix-table">
+        <thead>
+          <tr>
+            <th>Критерий оценки</th>
+            <th>3A · Nordic Bento Coach</th>
+            <th>3B · Tactile Academy</th>
+            <th>3C · Neo-Bauhaus Tactical Lab</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Визуальный тон и характер</td>
+            <td>Спокойный, премиальный, скандинавский аналитический SaaS</td>
+            <td>Энергичный, дружелюбный, тактильный и мотивирующий</td>
+            <td>Смелый, архитектурный, предельно точный и контрастный</td>
+          </tr>
+          <tr>
+            <td>Читаемость Bento-аналитики (W/L/D, ELO, Radar)</td>
+            <td><span class="score-bar" aria-label="5 из 5"><i class="score-dot on"></i><i class="score-dot on"></i><i class="score-dot on"></i><i class="score-dot on"></i><i class="score-dot on"></i></span><strong>5 / 5</strong> — эталонный баланс воздуха и графиков</td>
+            <td><span class="score-bar" aria-label="4 из 5"><i class="score-dot on"></i><i class="score-dot on"></i><i class="score-dot on"></i><i class="score-dot on"></i><i class="score-dot"></i></span><strong>4 / 5</strong> — наглядно, но рамки добавляют визуальный вес</td>
+            <td><span class="score-bar" aria-label="5 из 5"><i class="score-dot on"></i><i class="score-dot on"></i><i class="score-dot on"></i><i class="score-dot on"></i><i class="score-dot on"></i></span><strong>5 / 5</strong> — мгновенное таблично-инженерное считывание</td>
+          </tr>
+          <tr>
+            <td>Мотивация SRS (Blunder Vault) и привычек</td>
+            <td><span class="score-bar" aria-label="3 из 5"><i class="score-dot on"></i><i class="score-dot on"></i><i class="score-dot on"></i><i class="score-dot"></i><i class="score-dot"></i></span><strong>3.5 / 5</strong> — спокойный чеклист и счётчики</td>
+            <td><span class="score-bar" aria-label="5 из 5"><i class="score-dot on"></i><i class="score-dot on"></i><i class="score-dot on"></i><i class="score-dot on"></i><i class="score-dot on"></i></span><strong>5 / 5</strong> — стрики, XP, тактильное удовольствие от повтора</td>
+            <td><span class="score-bar" aria-label="4 из 5"><i class="score-dot on"></i><i class="score-dot on"></i><i class="score-dot on"></i><i class="score-dot on"></i><i class="score-dot"></i></span><strong>4 / 5</strong> — дисциплинирующий трекер «дефектов» по фазам</td>
+          </tr>
+          <tr>
+            <td>Скорость сканирования зевков и Eval-шкалы</td>
+            <td><span class="score-bar" aria-label="4 из 5"><i class="score-dot on"></i><i class="score-dot on"></i><i class="score-dot on"></i><i class="score-dot on"></i><i class="score-dot"></i></span><strong>4 / 5</strong> — чисто, аккуратно, без визуального шума</td>
+            <td><span class="score-bar" aria-label="4 из 5"><i class="score-dot on"></i><i class="score-dot on"></i><i class="score-dot on"></i><i class="score-dot on"></i><i class="score-dot"></i></span><strong>4 / 5</strong> — яркая цветовая обратная связь при ходах</td>
+            <td><span class="score-bar" aria-label="5 из 5"><i class="score-dot on"></i><i class="score-dot on"></i><i class="score-dot on"></i><i class="score-dot on"></i><i class="score-dot on"></i></span><strong>5 / 5</strong> — лидер по скорости распознавания `??` и `CPL`</td>
+          </tr>
+          <tr>
+            <td>Комфорт в долгих сессиях (2+ часа)</td>
+            <td><strong>Очень высокий</strong> — минимум утомления глаз в Light и Dark</td>
+            <td><strong>Высокий</strong> — мягкий пергамент и уютный тёмный индиго</td>
+            <td><strong>Средне-высокий</strong> — высокая контрастность рамок требует дозированного экрана</td>
+          </tr>
+          <tr>
+            <td>WCAG 2.2 (Light &amp; Dark паритет)</td>
+            <td>Текст AAA (17.4 / 15.2), все акценты AA+ / AAA</td>
+            <td>Текст AAA (15.9 / 14.8), все акценты AA / AAA</td>
+            <td>Текст AAA (18.8 / 16.4), границы 16.0 / 3.8 (AA UI+), формы ■▲●</td>
+          </tr>
+          <tr>
+            <td>Сложность реализации (CSS / Tailwind)</td>
+            <td><strong>Низкая</strong> — стандартные CSS Grid + переменные + мягкие тени</td>
+            <td><strong>Средняя</strong> — нужна полировка 3D-состояний кнопок и микроанимаций</td>
+            <td><strong>Низкая–средняя</strong> — чистые бордеры и офсетные тени, строгий контроль сетки</td>
+          </tr>
+          <tr>
+            <td>Идеальный профиль игрока</td>
+            <td>Вдумчивые любители и разрядники (1200–2100 ELO), ценящие спокойный анализ</td>
+            <td>Растущие игроки (800–1800 ELO), которым важна регулярность и SRS-привычка</td>
+            <td>Турнирные игроки, технари и любители глубокого тактического разбора (1500–2300+ ELO)</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="rec-banner">
+      <strong>Рекомендация исследователя (и опция гибрида):</strong><br>
+      • Если нужен <strong>максимально универсальный флагманский продукт «из коробки»</strong> — выбирайте <strong>3A «Nordic Bento Coach»</strong> как базовую оболочку.<br>
+      • Если ключевая продуктовая ставка — <strong>ежедневный возврат в Blunder Vault SRS</strong> — выбирайте <strong>3B «Tactile Academy»</strong> (с кнопкой Focus Mode во время партии).<br>
+      • Если цель — <strong>выделиться радикальной ясностью и скоростью анализа</strong> — выбирайте <strong>3C «Neo-Bauhaus Tactical Lab»</strong>.<br>
+      • <em>Сильный гибрид:</em> спокойная Bento-оболочка <strong>3A</strong> + тактильные CTA-кнопки в Blunder Vault из <strong>3B</strong> + геометрическое кодирование фаз (<code>■ Дебют / ▲ Миттельшпиль / ● Эндшпиль</code>) из <strong>3C</strong>.
+    </div>
+  </section>
+</main>
+
+<div class="copy-toast" id="copyToast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  /* ========================================================================
+     1. GLOBAL THEME SWITCHER (LIGHT / DARK / SYSTEM)
+     ======================================================================== */
+  const root = document.documentElement;
+  const themeBtns = document.querySelectorAll('[data-set-theme]');
+  const mediaDark = window.matchMedia('(prefers-color-scheme: dark)');
+  let currentMode = 'light';
+
+  function applyTheme(mode) {
+    currentMode = mode;
+    const effective = mode === 'system' ? (mediaDark.matches ? 'dark' : 'light') : mode;
+    root.setAttribute('data-theme', effective);
+    themeBtns.forEach(btn => {
+      btn.setAttribute('aria-pressed', String(btn.dataset.setTheme === mode));
+    });
+  }
+
+  themeBtns.forEach(btn => {
+    btn.addEventListener('click', () => applyTheme(btn.dataset.setTheme));
+  });
+  mediaDark.addEventListener('change', () => {
+    if (currentMode === 'system') applyTheme('system');
+  });
+
+  /* ========================================================================
+     2. MOCKUP VIEW TABS (BOTH / DASHBOARD / LIVE GAME)
+     ======================================================================== */
+  document.querySelectorAll('[data-mockup-tabs]').forEach(group => {
+    const targetId = group.dataset.mockupTabs;
+    const frame = document.getElementById(targetId);
+    if (!frame) return;
+    const tabs = group.querySelectorAll('[data-view]');
+    tabs.forEach(tab => {
+      tab.addEventListener('click', () => {
+        const view = tab.dataset.view;
+        tabs.forEach(t => t.setAttribute('aria-pressed', String(t === tab)));
+        frame.querySelectorAll('[data-screen]').forEach(scr => {
+          const match = view === 'both' || scr.dataset.screen === view;
+          scr.classList.toggle('is-hidden', !match);
+        });
+      });
+    });
+  });
+
+  /* ========================================================================
+     3. PROCEDURAL VECTOR CHESSBOARDS (Realistic Sicilian Attack Position)
+        Position after 18. Nxg6! (White attacks weakened g6/h7)
+     ======================================================================== */
+  const position = {
+    'a8':'bR','c8':'bB','d8':'bR','g8':'bK',
+    'a7':'bP','b7':'bP','c7':'bQ','e7':'bB','f7':'bP','h7':'bP',
+    'c6':'bN','d6':'bP','g6':'wN',
+    'e5':'bP','h5':'wQ',
+    'e4':'wP',
+    'c3':'wN','d3':'wB',
+    'a2':'wP','b2':'wP','c2':'wP','f2':'wP','g2':'wP','h2':'wP',
+    'a1':'wR','e1':'wR','g1':'wK'
+  };
+  const files = ['a','b','c','d','e','f','g','h'];
+
+  document.querySelectorAll('[data-chessboard]').forEach(board => {
+    const styleType = board.dataset.chessboard;
+    const frag = document.createDocumentFragment();
+    for (let r = 8; r >= 1; r--) {
+      for (let f = 0; f < 8; f++) {
+        const sqName = files[f] + r;
+        const isLight = (r + f) % 2 === 0;
+        const cell = document.createElement('div');
+        cell.className = 'sq ' + (isLight ? 'l' : 'd');
+        if (sqName === 'f4') cell.classList.add('hl-from');
+        if (sqName === 'g6') cell.classList.add('hl-to');
+
+        if (f === 0) {
+          const cr = document.createElement('span');
+          cr.className = 'coord-r';
+          cr.textContent = r;
+          cell.appendChild(cr);
+        }
+        if (r === 1) {
+          const cf = document.createElement('span');
+          cf.className = 'coord-f';
+          cf.textContent = files[f];
+          cell.appendChild(cf);
+        }
+
+        const pc = position[sqName];
+        if (pc) {
+          const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+          svg.setAttribute('class', 'pc');
+          svg.setAttribute('viewBox', '0 0 45 45');
+          svg.setAttribute('aria-hidden', 'true');
+          const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+          use.setAttribute('href', '#pc-' + pc);
+          svg.appendChild(use);
+          cell.appendChild(svg);
+        }
+        frag.appendChild(cell);
+      }
+    }
+    board.appendChild(frag);
+
+    // Tactical arrow overlay: e1 -> e3 -> h3 idea (or f4 -> g6 sacrifice)
+    const arrowColor = styleType === 'bauhaus' ? '#1449D6' : (styleType === 'tactile' ? '#1A7F3C' : '#0B6684');
+    const overlay = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    overlay.setAttribute('class', 'board-arrow-overlay');
+    overlay.setAttribute('viewBox', '0 0 80 80');
+    overlay.innerHTML = `
+      <defs>
+        <marker id="arr-${styleType}" markerWidth="5" markerHeight="5" refX="3.2" refY="2.5" orient="auto">
+          <path d="M0,0.4 L4.6,2.5 L0,4.6 Z" fill="${arrowColor}" opacity="0.88"/>
+        </marker>
+      </defs>
+      <line x1="55" y1="45" x2="64" y2="27" stroke="${arrowColor}" stroke-width="2.4" stroke-linecap="round" opacity="0.82" marker-end="url(#arr-${styleType})"/>
+    `;
+    board.appendChild(overlay);
+  });
+
+  /* ========================================================================
+     4. INTERACTIVE COMPONENT KIT FEEDBACK & HEX COPY TOAST
+     ======================================================================== */
+  const toast = document.getElementById('copyToast');
+  let toastTimer = null;
+
+  function showToast(msg) {
+    toast.textContent = msg;
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove('show'), 1800);
+  }
+
+  document.querySelectorAll('[data-demo-action]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const msg = btn.dataset.demoAction;
+      const outId = btn.dataset.kitOut;
+      if (outId) {
+        const el = document.getElementById(outId);
+        if (el) el.textContent = '✓ ' + msg;
+      }
+      showToast(msg);
+    });
+  });
+
+  document.querySelectorAll('[data-copy]').forEach(el => {
+    el.addEventListener('click', () => {
+      const val = el.dataset.copy;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(val).catch(() => {});
+      }
+      showToast('Скопировано: ' + val);
+    });
+  });
+})();
+</script>
+</body>
+</html>

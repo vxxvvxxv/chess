@@ -1,0 +1,2735 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Дизайн-альтернативы #2 — Modern Minimal, Precision SaaS &amp; Calm Focus | ИИ-Тренажёр по шахматам</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet">
+<style>
+/* ==========================================================================
+   REPORT CHROME TOKENS (LIGHT / DARK)
+   ========================================================================== */
+:root {
+  color-scheme: light dark;
+  --r-bg: #F6F7F9;
+  --r-surface: #FFFFFF;
+  --r-surface-2: #EEF0F4;
+  --r-text: #111318;
+  --r-muted: #585F6E;
+  --r-border: #E2E5EC;
+  --r-border-strong: #CBD1DC;
+  --r-accent: #4F46E5;
+  --r-accent-soft: rgba(79, 70, 229, 0.10);
+  --r-glass: rgba(255, 255, 255, 0.84);
+  --r-shadow: 0 1px 2px rgba(15, 23, 42, 0.05), 0 8px 24px rgba(15, 23, 42, 0.05);
+  --r-ok: #0F766E;
+  --r-ok-bg: rgba(15, 118, 110, 0.12);
+  --r-warn: #B45309;
+  --r-warn-bg: rgba(180, 83, 9, 0.12);
+  --r-bad: #DC2626;
+  --r-bad-bg: rgba(220, 38, 38, 0.10);
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-editorial: 'Newsreader', Georgia, 'Times New Roman', serif;
+}
+
+html[data-theme="dark"] {
+  --r-bg: #0B0D11;
+  --r-surface: #13161D;
+  --r-surface-2: #1B1F29;
+  --r-text: #F2F4F8;
+  --r-muted: #949CAE;
+  --r-border: #242936;
+  --r-border-strong: #343B4D;
+  --r-accent: #818CF8;
+  --r-accent-soft: rgba(129, 140, 248, 0.14);
+  --r-glass: rgba(15, 18, 25, 0.84);
+  --r-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 12px 32px rgba(0, 0, 0, 0.35);
+  --r-ok: #2DD4BF;
+  --r-ok-bg: rgba(45, 212, 191, 0.14);
+  --r-warn: #FBBF24;
+  --r-warn-bg: rgba(251, 191, 36, 0.14);
+  --r-bad: #F87171;
+  --r-bad-bg: rgba(248, 113, 113, 0.14);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  background: var(--r-bg);
+  color: var(--r-text);
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  transition: background-color 0.22s ease, color 0.22s ease;
+}
+
+/* ==========================================================================
+   STICKY REPORT HEADER
+   ========================================================================== */
+.report-nav {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  backdrop-filter: blur(16px) saturate(160%);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  background: var(--r-glass);
+  border-bottom: 1px solid var(--r-border);
+}
+.report-nav-inner {
+  max-width: 1380px;
+  margin: 0 auto;
+  padding: 12px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.brand-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.brand-dot {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #4F46E5, #0F766E);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  font-size: 15px;
+  font-weight: 700;
+  box-shadow: 0 2px 8px rgba(79, 70, 229, 0.25);
+}
+.brand-title {
+  font-size: 13px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+.brand-sub {
+  font-size: 11px;
+  color: var(--r-muted);
+  display: block;
+}
+.nav-links {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.nav-links a {
+  text-decoration: none;
+  color: var(--r-muted);
+  font-size: 12.5px;
+  font-weight: 500;
+  padding: 6px 11px;
+  border-radius: 7px;
+  transition: color 0.15s ease, background 0.15s ease;
+}
+.nav-links a:hover {
+  color: var(--r-text);
+  background: var(--r-surface-2);
+}
+
+/* Global Theme Toggle */
+.theme-switcher {
+  display: inline-flex;
+  align-items: center;
+  background: var(--r-surface-2);
+  border: 1px solid var(--r-border);
+  border-radius: 9px;
+  padding: 3px;
+  gap: 2px;
+}
+.theme-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--r-muted);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 550;
+  padding: 5px 11px;
+  border-radius: 6px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+}
+.theme-btn:hover { color: var(--r-text); }
+.theme-btn.active {
+  background: var(--r-surface);
+  color: var(--r-text);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+.theme-btn:focus-visible {
+  outline: 2px solid var(--r-accent);
+  outline-offset: 2px;
+}
+
+/* ==========================================================================
+   MAIN LAYOUT & HERO
+   ========================================================================== */
+.container {
+  max-width: 1380px;
+  margin: 0 auto;
+  padding: 36px 24px 80px;
+}
+.hero {
+  background: var(--r-surface);
+  border: 1px solid var(--r-border);
+  border-radius: 20px;
+  padding: 36px 40px;
+  box-shadow: var(--r-shadow);
+  margin-bottom: 36px;
+}
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--r-accent);
+  background: var(--r-accent-soft);
+  padding: 5px 11px;
+  border-radius: 999px;
+  margin-bottom: 16px;
+}
+.hero h1 {
+  margin: 0 0 12px;
+  font-size: clamp(26px, 3.2vw, 38px);
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  font-weight: 700;
+}
+.hero p.lead {
+  margin: 0 0 26px;
+  font-size: 15.5px;
+  color: var(--r-muted);
+  max-width: 920px;
+}
+.hero-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.hero-card {
+  display: block;
+  text-decoration: none;
+  color: inherit;
+  background: var(--r-bg);
+  border: 1px solid var(--r-border);
+  border-radius: 14px;
+  padding: 18px 20px;
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+.hero-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--r-border-strong);
+  box-shadow: var(--r-shadow);
+}
+.hero-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.hero-code {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: var(--r-surface);
+  border: 1px solid var(--r-border);
+}
+.mini-swatches {
+  display: flex;
+  gap: 4px;
+}
+.mini-swatches span {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1px solid rgba(128,128,128,0.28);
+}
+.hero-card h3 {
+  margin: 0 0 6px;
+  font-size: 16px;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+.hero-card p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--r-muted);
+  line-height: 1.45;
+}
+
+/* ==========================================================================
+   VARIANT SECTION SHELL
+   ========================================================================== */
+.variant-section {
+  background: var(--r-surface);
+  border: 1px solid var(--r-border);
+  border-radius: 22px;
+  padding: 34px 36px;
+  margin-bottom: 42px;
+  box-shadow: var(--r-shadow);
+  scroll-margin-top: 84px;
+}
+.variant-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+  padding-bottom: 22px;
+  border-bottom: 1px solid var(--r-border);
+  margin-bottom: 26px;
+}
+.variant-tag {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--r-accent);
+  margin-bottom: 6px;
+  display: inline-block;
+}
+.variant-header h2 {
+  margin: 0 0 6px;
+  font-size: clamp(22px, 2.4vw, 30px);
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+.variant-subtitle {
+  margin: 0;
+  color: var(--r-muted);
+  font-size: 14.5px;
+}
+.local-mode-control {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+.local-mode-label {
+  font-size: 11px;
+  color: var(--r-muted);
+  font-weight: 500;
+}
+
+.subsection-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15.5px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  margin: 30px 0 14px;
+}
+.subsection-num {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  background: var(--r-surface-2);
+  border: 1px solid var(--r-border);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  display: grid;
+  place-items: center;
+  color: var(--r-muted);
+  flex-shrink: 0;
+}
+
+/* Overview & Pros/Cons Grid */
+.overview-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 16px;
+}
+.info-card {
+  background: var(--r-bg);
+  border: 1px solid var(--r-border);
+  border-radius: 13px;
+  padding: 16px 18px;
+}
+.info-card h4 {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--r-muted);
+}
+.info-card p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+.pros-cons {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.pc-box {
+  border-radius: 13px;
+  padding: 16px 18px;
+  border: 1px solid var(--r-border);
+  background: var(--r-bg);
+}
+.pc-box h4 {
+  margin: 0 0 10px;
+  font-size: 13px;
+  font-weight: 650;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.pc-box.pros h4 { color: var(--r-ok); }
+.pc-box.cons h4 { color: var(--r-warn); }
+.pc-box ul {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--r-text);
+}
+.pc-box li + li { margin-top: 5px; }
+
+/* ==========================================================================
+   SCOPED VARIANT THEME TOKENS (2A, 2B, 2C — LIGHT & DARK)
+   ========================================================================== */
+
+/* --- VARIANT 2A: LINEAR PRECISION --- */
+.variant-canvas[data-variant="2a"][data-vtheme="light"] {
+  --v-bg: #FAFAFB;
+  --v-surface: #FFFFFF;
+  --v-surface-glass: rgba(255, 255, 255, 0.92);
+  --v-secondary: #F2F3F5;
+  --v-text: #111215;
+  --v-muted: #5C606B;
+  --v-primary: #4F46E5;
+  --v-primary-hover: #4338CA;
+  --v-primary-fg: #FFFFFF;
+  --v-primary-soft: rgba(79, 70, 229, 0.10);
+  --v-info: #0369A1;
+  --v-info-soft: rgba(3, 105, 161, 0.11);
+  --v-warning: #B45309;
+  --v-warning-soft: rgba(180, 83, 9, 0.11);
+  --v-danger: #DC2626;
+  --v-danger-hover: #B91C1C;
+  --v-danger-fg: #FFFFFF;
+  --v-danger-soft: rgba(220, 38, 38, 0.10);
+  --v-ok: #047857;
+  --v-ok-soft: rgba(4, 120, 87, 0.11);
+  --v-border: #E4E4E8;
+  --v-border-strong: #C9CCD6;
+  --v-radius-panel: 10px;
+  --v-radius-card: 8px;
+  --v-radius-ctrl: 6px;
+  --v-shadow-panel: 0 1px 2px rgba(17, 18, 21, 0.04), 0 8px 24px rgba(17, 18, 21, 0.05);
+  --v-shadow-card: 0 1px 2px rgba(17, 18, 21, 0.04);
+  --v-sq-light: #EAECEF;
+  --v-sq-dark: #8A94A6;
+  --v-sq-hi-from: rgba(79, 70, 229, 0.22);
+  --v-sq-hi-to: rgba(79, 70, 229, 0.36);
+  --v-arrow-main: rgba(79, 70, 229, 0.88);
+  --v-arrow-alt: rgba(3, 105, 161, 0.55);
+  --v-eval-white: #FFFFFF;
+  --v-eval-black: #1E2028;
+  --v-font-ui: var(--font-sans);
+  --v-backdrop: blur(12px);
+}
+.variant-canvas[data-variant="2a"][data-vtheme="dark"] {
+  --v-bg: #0B0C0F;
+  --v-surface: #13151A;
+  --v-surface-glass: rgba(19, 21, 26, 0.88);
+  --v-secondary: #1B1E26;
+  --v-text: #F4F5F8;
+  --v-muted: #9399A8;
+  --v-primary: #818CF8;
+  --v-primary-hover: #99A2FA;
+  --v-primary-fg: #0B0C0F;
+  --v-primary-soft: rgba(129, 140, 248, 0.15);
+  --v-info: #38BDF8;
+  --v-info-soft: rgba(56, 189, 248, 0.14);
+  --v-warning: #F59E0B;
+  --v-warning-soft: rgba(245, 158, 11, 0.15);
+  --v-danger: #F87171;
+  --v-danger-hover: #FCA5A5;
+  --v-danger-fg: #1C0808;
+  --v-danger-soft: rgba(248, 113, 113, 0.15);
+  --v-ok: #34D399;
+  --v-ok-soft: rgba(52, 211, 153, 0.14);
+  --v-border: #23262F;
+  --v-border-strong: #353A47;
+  --v-radius-panel: 10px;
+  --v-radius-card: 8px;
+  --v-radius-ctrl: 6px;
+  --v-shadow-panel: inset 0 1px 0 rgba(255,255,255,0.06), 0 16px 40px rgba(0, 0, 0, 0.50);
+  --v-shadow-card: inset 0 1px 0 rgba(255,255,255,0.05);
+  --v-sq-light: #C6CDD8;
+  --v-sq-dark: #5A6578;
+  --v-sq-hi-from: rgba(129, 140, 248, 0.30);
+  --v-sq-hi-to: rgba(129, 140, 248, 0.46);
+  --v-arrow-main: rgba(129, 140, 248, 0.92);
+  --v-arrow-alt: rgba(56, 189, 248, 0.58);
+  --v-eval-white: #E8EBF2;
+  --v-eval-black: #1E212B;
+  --v-font-ui: var(--font-sans);
+  --v-backdrop: blur(14px);
+}
+
+/* --- VARIANT 2B: APPLE SPATIAL PORCELAIN --- */
+.variant-canvas[data-variant="2b"][data-vtheme="light"] {
+  --v-bg: #F3F6F8;
+  --v-surface: #FFFFFF;
+  --v-surface-glass: rgba(255, 255, 255, 0.78);
+  --v-secondary: #E7EEF2;
+  --v-text: #16202A;
+  --v-muted: #526474;
+  --v-primary: #0F766E;
+  --v-primary-hover: #0D645D;
+  --v-primary-fg: #FFFFFF;
+  --v-primary-soft: rgba(15, 118, 110, 0.11);
+  --v-info: #0369A1;
+  --v-info-soft: rgba(3, 105, 161, 0.11);
+  --v-warning: #A16207;
+  --v-warning-soft: rgba(161, 98, 7, 0.12);
+  --v-danger: #BE123C;
+  --v-danger-hover: #9F1239;
+  --v-danger-fg: #FFFFFF;
+  --v-danger-soft: rgba(190, 18, 60, 0.10);
+  --v-ok: #0F766E;
+  --v-ok-soft: rgba(15, 118, 110, 0.12);
+  --v-border: #D8E2E8;
+  --v-border-strong: #B9CAD4;
+  --v-radius-panel: 18px;
+  --v-radius-card: 14px;
+  --v-radius-ctrl: 999px;
+  --v-shadow-panel: 0 2px 6px rgba(22, 32, 42, 0.04), 0 16px 40px rgba(22, 32, 42, 0.07);
+  --v-shadow-card: 0 1px 3px rgba(22, 32, 42, 0.05), 0 6px 16px rgba(22, 32, 42, 0.04);
+  --v-sq-light: #EBF1EE;
+  --v-sq-dark: #739A94;
+  --v-sq-hi-from: rgba(15, 118, 110, 0.22);
+  --v-sq-hi-to: rgba(15, 118, 110, 0.36);
+  --v-arrow-main: rgba(15, 118, 110, 0.88);
+  --v-arrow-alt: rgba(3, 105, 161, 0.56);
+  --v-eval-white: #FFFFFF;
+  --v-eval-black: #22303C;
+  --v-font-ui: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', sans-serif;
+  --v-backdrop: blur(22px) saturate(180%);
+}
+.variant-canvas[data-variant="2b"][data-vtheme="dark"] {
+  --v-bg: #0F1419;
+  --v-surface: #182028;
+  --v-surface-glass: rgba(24, 32, 40, 0.78);
+  --v-secondary: #222D38;
+  --v-text: #EEF4F8;
+  --v-muted: #8FA5B8;
+  --v-primary: #2DD4BF;
+  --v-primary-hover: #5EEAD4;
+  --v-primary-fg: #042420;
+  --v-primary-soft: rgba(45, 212, 191, 0.14);
+  --v-info: #38BDF8;
+  --v-info-soft: rgba(56, 189, 248, 0.14);
+  --v-warning: #FBBF24;
+  --v-warning-soft: rgba(251, 191, 36, 0.15);
+  --v-danger: #FB7185;
+  --v-danger-hover: #FDA4AF;
+  --v-danger-fg: #26060D;
+  --v-danger-soft: rgba(251, 113, 133, 0.14);
+  --v-ok: #2DD4BF;
+  --v-ok-soft: rgba(45, 212, 191, 0.14);
+  --v-border: #283542;
+  --v-border-strong: #3B4E61;
+  --v-radius-panel: 18px;
+  --v-radius-card: 14px;
+  --v-radius-ctrl: 999px;
+  --v-shadow-panel: inset 0 1px 0 rgba(255,255,255,0.08), 0 20px 48px rgba(0, 0, 0, 0.48);
+  --v-shadow-card: inset 0 1px 0 rgba(255,255,255,0.07), 0 8px 20px rgba(0, 0, 0, 0.25);
+  --v-sq-light: #CAD8D4;
+  --v-sq-dark: #4E7470;
+  --v-sq-hi-from: rgba(45, 212, 191, 0.26);
+  --v-sq-hi-to: rgba(45, 212, 191, 0.42);
+  --v-arrow-main: rgba(45, 212, 191, 0.90);
+  --v-arrow-alt: rgba(56, 189, 248, 0.60);
+  --v-eval-white: #E6F0F5;
+  --v-eval-black: #23303D;
+  --v-font-ui: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', sans-serif;
+  --v-backdrop: blur(22px) saturate(180%);
+}
+
+/* --- VARIANT 2C: CALM STUDY PAPER --- */
+.variant-canvas[data-variant="2c"][data-vtheme="light"] {
+  --v-bg: #F7F6F3;
+  --v-surface: #FDFCFA;
+  --v-surface-glass: rgba(253, 252, 250, 0.95);
+  --v-secondary: #ECEAE4;
+  --v-text: #2F2E2B;
+  --v-muted: #6A665E;
+  --v-primary: #355C4B;
+  --v-primary-hover: #2A4B3D;
+  --v-primary-fg: #FDFCFA;
+  --v-primary-soft: rgba(53, 92, 75, 0.11);
+  --v-info: #2F5D8A;
+  --v-info-soft: rgba(47, 93, 138, 0.11);
+  --v-warning: #9A5B13;
+  --v-warning-soft: rgba(154, 91, 19, 0.12);
+  --v-danger: #A93226;
+  --v-danger-hover: #8D291F;
+  --v-danger-fg: #FDFCFA;
+  --v-danger-soft: rgba(169, 50, 38, 0.11);
+  --v-ok: #355C4B;
+  --v-ok-soft: rgba(53, 92, 75, 0.12);
+  --v-border: #DFDDD5;
+  --v-border-strong: #C9C5B9;
+  --v-radius-panel: 12px;
+  --v-radius-card: 9px;
+  --v-radius-ctrl: 7px;
+  --v-shadow-panel: 0 1px 2px rgba(47, 46, 43, 0.04), 0 6px 20px rgba(47, 46, 43, 0.04);
+  --v-shadow-card: 0 1px 2px rgba(47, 46, 43, 0.04);
+  --v-sq-light: #F0ECE1;
+  --v-sq-dark: #9E937D;
+  --v-sq-hi-from: rgba(53, 92, 75, 0.20);
+  --v-sq-hi-to: rgba(53, 92, 75, 0.34);
+  --v-arrow-main: rgba(53, 92, 75, 0.86);
+  --v-arrow-alt: rgba(47, 93, 138, 0.56);
+  --v-eval-white: #FAF8F2;
+  --v-eval-black: #3B3934;
+  --v-font-ui: var(--font-sans);
+  --v-backdrop: none;
+}
+.variant-canvas[data-variant="2c"][data-vtheme="dark"] {
+  --v-bg: #191919;
+  --v-surface: #222220;
+  --v-surface-glass: rgba(34, 34, 32, 0.96);
+  --v-secondary: #2C2B28;
+  --v-text: #E7E5DF;
+  --v-muted: #A09C92;
+  --v-primary: #6BA388;
+  --v-primary-hover: #7EB399;
+  --v-primary-fg: #111B16;
+  --v-primary-soft: rgba(107, 163, 136, 0.16);
+  --v-info: #7BA7D2;
+  --v-info-soft: rgba(123, 167, 210, 0.15);
+  --v-warning: #DDA15E;
+  --v-warning-soft: rgba(221, 161, 94, 0.16);
+  --v-danger: #E07A6F;
+  --v-danger-hover: #EA938A;
+  --v-danger-fg: #26100E;
+  --v-danger-soft: rgba(224, 122, 111, 0.16);
+  --v-ok: #6BA388;
+  --v-ok-soft: rgba(107, 163, 136, 0.16);
+  --v-border: #33322E;
+  --v-border-strong: #47453E;
+  --v-radius-panel: 12px;
+  --v-radius-card: 9px;
+  --v-radius-ctrl: 7px;
+  --v-shadow-panel: 0 1px 0 rgba(255,255,255,0.03), 0 14px 34px rgba(0, 0, 0, 0.36);
+  --v-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.22);
+  --v-sq-light: #CFC7B5;
+  --v-sq-dark: #706757;
+  --v-sq-hi-from: rgba(107, 163, 136, 0.28);
+  --v-sq-hi-to: rgba(107, 163, 136, 0.44);
+  --v-arrow-main: rgba(107, 163, 136, 0.90);
+  --v-arrow-alt: rgba(123, 167, 210, 0.62);
+  --v-eval-white: #E3DFD3;
+  --v-eval-black: #32312D;
+  --v-font-ui: var(--font-sans);
+  --v-backdrop: none;
+}
+
+/* ==========================================================================
+   MINI-SCREEN 3-COLUMN CHESS TRAINER MOCKUP
+   ========================================================================== */
+.mockup-stage {
+  background: var(--v-bg);
+  color: var(--v-text);
+  font-family: var(--v-font-ui);
+  border: 1px solid var(--v-border);
+  border-radius: var(--v-radius-panel);
+  box-shadow: var(--v-shadow-panel);
+  overflow: hidden;
+  transition: background-color 0.22s ease, border-color 0.22s ease, color 0.22s ease;
+  position: relative;
+}
+/* Ambient gradient tint for 2B Apple Spatial Glass */
+.variant-canvas[data-variant="2b"][data-vtheme="light"] .mockup-stage {
+  background: radial-gradient(circle at 12% 10%, rgba(15, 118, 110, 0.08), transparent 45%),
+              radial-gradient(circle at 88% 85%, rgba(3, 105, 161, 0.08), transparent 45%),
+              var(--v-bg);
+}
+.variant-canvas[data-variant="2b"][data-vtheme="dark"] .mockup-stage {
+  background: radial-gradient(circle at 15% 12%, rgba(45, 212, 191, 0.09), transparent 45%),
+              radial-gradient(circle at 86% 85%, rgba(56, 189, 248, 0.08), transparent 45%),
+              var(--v-bg);
+}
+
+.app-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px;
+  background: var(--v-surface-glass);
+  backdrop-filter: var(--v-backdrop);
+  -webkit-backdrop-filter: var(--v-backdrop);
+  border-bottom: 1px solid var(--v-border);
+  flex-wrap: wrap;
+}
+.app-topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.win-dots {
+  display: flex;
+  gap: 6px;
+  margin-right: 4px;
+}
+.win-dots i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--v-border-strong);
+  display: block;
+}
+.app-logo {
+  font-weight: 650;
+  font-size: 13px;
+  letter-spacing: -0.015em;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.variant-canvas[data-variant="2c"] .app-logo {
+  font-family: var(--font-editorial);
+  font-size: 15px;
+  font-weight: 600;
+}
+.opening-chip {
+  font-size: 11.5px;
+  color: var(--v-muted);
+  background: var(--v-secondary);
+  border: 1px solid var(--v-border);
+  padding: 2px 9px;
+  border-radius: var(--v-radius-ctrl);
+}
+.app-topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 11.5px;
+  color: var(--v-muted);
+}
+.engine-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  padding: 3px 9px;
+  border-radius: var(--v-radius-ctrl);
+  background: var(--v-ok-soft);
+  color: var(--v-ok);
+  font-weight: 500;
+}
+.engine-pill::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+/* 3-Column App Grid */
+.app-grid {
+  display: grid;
+  grid-template-columns: 235px minmax(280px, 1fr) 310px;
+  gap: 12px;
+  padding: 12px;
+  align-items: stretch;
+}
+.app-col {
+  background: var(--v-surface-glass);
+  backdrop-filter: var(--v-backdrop);
+  -webkit-backdrop-filter: var(--v-backdrop);
+  border: 1px solid var(--v-border);
+  border-radius: var(--v-radius-card);
+  box-shadow: var(--v-shadow-card);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-width: 0;
+}
+.app-col-center {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  backdrop-filter: none;
+  justify-content: center;
+  gap: 8px;
+}
+
+.col-head {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--v-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--v-muted);
+}
+.col-head strong {
+  color: var(--v-text);
+  font-weight: 650;
+}
+
+/* Eval Graph */
+.eval-graph-box {
+  padding: 8px 10px 6px;
+  border-bottom: 1px solid var(--v-border);
+  background: var(--v-bg);
+}
+.eval-graph-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  color: var(--v-muted);
+  font-family: var(--font-mono);
+  margin-bottom: 4px;
+}
+.eval-graph-svg {
+  width: 100%;
+  height: 44px;
+  display: block;
+}
+
+/* Move History List */
+.move-list {
+  flex: 1;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+.move-row {
+  display: grid;
+  grid-template-columns: 26px 1fr 1fr;
+  gap: 4px;
+  align-items: center;
+}
+.move-num {
+  color: var(--v-muted);
+  font-size: 10.5px;
+  text-align: right;
+  padding-right: 4px;
+}
+.move-cell {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 6px;
+  border-radius: calc(var(--v-radius-ctrl) - 1px);
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: background 0.14s ease, border-color 0.14s ease;
+  color: var(--v-text);
+  background: transparent;
+  font-family: inherit;
+  font-size: inherit;
+}
+.move-cell:hover { background: var(--v-secondary); }
+.move-cell.active {
+  background: var(--v-primary-soft);
+  border-color: var(--v-primary);
+  color: var(--v-primary);
+  font-weight: 600;
+}
+.mq {
+  font-size: 9.5px;
+  font-weight: 700;
+  padding: 1px 4px;
+  border-radius: 4px;
+  line-height: 1.2;
+}
+.mq-brilliant { background: var(--v-info-soft); color: var(--v-info); }
+.mq-best { background: var(--v-ok-soft); color: var(--v-ok); }
+.mq-inacc { background: var(--v-warning-soft); color: var(--v-warning); }
+.mq-blunder { background: var(--v-danger-soft); color: var(--v-danger); }
+
+.left-actions {
+  padding: 9px 10px;
+  border-top: 1px solid var(--v-border);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+}
+
+/* Center Board Area */
+.player-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 11px;
+  background: var(--v-surface-glass);
+  backdrop-filter: var(--v-backdrop);
+  border: 1px solid var(--v-border);
+  border-radius: var(--v-radius-card);
+  font-size: 12px;
+}
+.player-id {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.avatar {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  font-weight: 700;
+  background: var(--v-secondary);
+  border: 1px solid var(--v-border);
+  color: var(--v-text);
+}
+.captured-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 11px;
+  color: var(--v-muted);
+  margin-left: 6px;
+}
+.mat-diff {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--v-ok);
+}
+.clock-pill {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: var(--v-radius-ctrl);
+  background: var(--v-secondary);
+  border: 1px solid var(--v-border);
+}
+.clock-pill.active-clock {
+  background: var(--v-primary-soft);
+  border-color: var(--v-primary);
+  color: var(--v-primary);
+}
+
+.board-and-eval {
+  display: flex;
+  align-items: stretch;
+  gap: 9px;
+  justify-content: center;
+}
+.eval-bar {
+  width: 22px;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid var(--v-border-strong);
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  flex-shrink: 0;
+  background: var(--v-eval-black);
+}
+.eval-black {
+  height: 31%;
+  background: var(--v-eval-black);
+  transition: height 0.35s ease;
+}
+.eval-white {
+  flex: 1;
+  background: var(--v-eval-white);
+}
+.eval-label {
+  position: absolute;
+  bottom: 4px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  font-weight: 700;
+  color: #16181D;
+}
+
+.chessboard-wrap {
+  position: relative;
+  width: 100%;
+  max-width: 344px;
+  aspect-ratio: 1 / 1;
+  border-radius: calc(var(--v-radius-card) - 1px);
+  overflow: hidden;
+  border: 1px solid var(--v-border-strong);
+  box-shadow: var(--v-shadow-card);
+}
+.chessboard-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Right Column: Tabs + Coach / Engine / Opening / Dashboard */
+.right-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 3px;
+  padding: 6px;
+  background: var(--v-secondary);
+  border-bottom: 1px solid var(--v-border);
+}
+.rtab {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--v-muted);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 550;
+  padding: 5px 4px;
+  border-radius: calc(var(--v-radius-ctrl) - 1px);
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+  white-space: nowrap;
+}
+.rtab:hover { color: var(--v-text); }
+.rtab.active {
+  background: var(--v-surface);
+  color: var(--v-text);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+  font-weight: 600;
+}
+.right-body {
+  padding: 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  flex: 1;
+}
+.right-pane { display: none; flex-direction: column; gap: 9px; flex: 1; }
+.right-pane.active { display: flex; }
+
+.engine-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  background: var(--v-bg);
+  border: 1px solid var(--v-border);
+  border-radius: calc(var(--v-radius-card) - 2px);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+.eval-score-chip {
+  font-weight: 700;
+  color: var(--v-ok);
+  background: var(--v-ok-soft);
+  padding: 2px 6px;
+  border-radius: 5px;
+}
+.pv-line {
+  color: var(--v-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.coach-card {
+  background: var(--v-bg);
+  border: 1px solid var(--v-border);
+  border-radius: var(--v-radius-card);
+  padding: 11px 12px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.coach-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+.coach-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 650;
+  color: var(--v-primary);
+}
+.inline-move {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--v-primary-soft);
+  color: var(--v-primary);
+}
+.variant-canvas[data-variant="2c"] .coach-card p {
+  font-size: 12.5px;
+  line-height: 1.58;
+}
+.coach-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 8px;
+}
+.coach-chip {
+  font-size: 10.5px;
+  padding: 3px 8px;
+  border-radius: var(--v-radius-ctrl);
+  border: 1px solid var(--v-border);
+  background: var(--v-surface);
+  color: var(--v-muted);
+}
+.mini-input-bar {
+  margin-top: auto;
+  display: flex;
+  gap: 6px;
+  padding-top: 4px;
+}
+.mini-input {
+  flex: 1;
+  background: var(--v-bg);
+  border: 1px solid var(--v-border);
+  border-radius: var(--v-radius-ctrl);
+  padding: 6px 9px;
+  font-size: 11.5px;
+  color: var(--v-muted);
+}
+
+/* Opening mini bar inside mockup & kit */
+.op-row {
+  display: grid;
+  grid-template-columns: 58px 48px 1fr;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: calc(var(--v-radius-ctrl) - 1px);
+  border: 1px solid var(--v-border);
+  background: var(--v-bg);
+  font-size: 11.5px;
+}
+.op-move {
+  font-family: var(--font-mono);
+  font-weight: 650;
+}
+.op-games {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--v-muted);
+}
+.wdl-bar {
+  height: 14px;
+  border-radius: 4px;
+  overflow: hidden;
+  display: flex;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 650;
+  border: 1px solid var(--v-border);
+}
+.wdl-w { background: var(--v-eval-white); color: #16181D; display: grid; place-items: center; }
+.wdl-d { background: var(--v-secondary); color: var(--v-muted); display: grid; place-items: center; }
+.wdl-b { background: var(--v-eval-black); color: #F2F4F8; display: grid; place-items: center; }
+
+.dash-kpi-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+}
+.dash-kpi {
+  background: var(--v-bg);
+  border: 1px solid var(--v-border);
+  border-radius: calc(var(--v-radius-card) - 2px);
+  padding: 9px 10px;
+}
+.dash-kpi small {
+  display: block;
+  font-size: 10px;
+  color: var(--v-muted);
+  margin-bottom: 3px;
+}
+.dash-kpi strong {
+  font-family: var(--font-mono);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+/* ==========================================================================
+   COLOR PALETTE GRID (LIGHT & DARK TOKENS WITH WCAG BADGES)
+   ========================================================================== */
+.palette-dual {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.palette-panel {
+  border: 1px solid var(--r-border);
+  border-radius: 14px;
+  padding: 16px;
+  background: var(--r-bg);
+}
+.palette-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  font-size: 13px;
+  font-weight: 650;
+}
+.palette-panel-head span.mode-pill {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--r-border);
+  background: var(--r-surface);
+  color: var(--r-muted);
+}
+.swatch-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.swatch-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--r-surface);
+  border: 1px solid var(--r-border);
+  cursor: pointer;
+  transition: border-color 0.14s ease, transform 0.12s ease;
+  text-align: left;
+  font-family: inherit;
+  color: inherit;
+}
+.swatch-card:hover {
+  border-color: var(--r-border-strong);
+  transform: translateY(-1px);
+}
+.swatch-chip {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  flex-shrink: 0;
+  border: 1px solid rgba(128, 128, 128, 0.25);
+}
+.swatch-meta {
+  min-width: 0;
+  flex: 1;
+}
+.swatch-name {
+  font-size: 11.5px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+.swatch-hex {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--r-muted);
+  display: block;
+}
+.swatch-oklch {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  color: var(--r-muted);
+  opacity: 0.85;
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wcag-badge {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+.wcag-aaa { background: var(--r-ok-bg); color: var(--r-ok); }
+.wcag-aa { background: var(--r-accent-soft); color: var(--r-accent); }
+.wcag-ui { background: var(--r-surface-2); color: var(--r-muted); }
+
+/* ==========================================================================
+   INTERACTIVE COMPONENT KIT (STYLED IN VARIANT'S OWN TOKENS)
+   ========================================================================== */
+.kit-stage {
+  background: var(--v-bg);
+  color: var(--v-text);
+  font-family: var(--v-font-ui);
+  border: 1px solid var(--v-border);
+  border-radius: var(--v-radius-panel);
+  padding: 20px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  transition: background-color 0.22s ease, border-color 0.22s ease;
+}
+.kit-block {
+  background: var(--v-surface-glass);
+  backdrop-filter: var(--v-backdrop);
+  border: 1px solid var(--v-border);
+  border-radius: var(--v-radius-card);
+  padding: 15px 16px;
+  box-shadow: var(--v-shadow-card);
+}
+.kit-label {
+  font-size: 11px;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--v-muted);
+  margin: 0 0 12px;
+}
+
+/* Variant Buttons */
+.btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.v-btn {
+  appearance: none;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 550;
+  padding: 7px 14px;
+  border-radius: var(--v-radius-ctrl);
+  cursor: pointer;
+  border: 1px solid transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease, transform 0.1s ease, box-shadow 0.14s ease;
+}
+.v-btn:active { transform: scale(0.98); }
+.v-btn:focus-visible {
+  outline: 2px solid var(--v-primary);
+  outline-offset: 2px;
+}
+.v-btn-sm { padding: 5px 10px; font-size: 11.5px; }
+
+.v-btn-primary {
+  background: var(--v-primary);
+  color: var(--v-primary-fg);
+}
+.v-btn-primary:hover { background: var(--v-primary-hover); }
+
+.v-btn-secondary {
+  background: var(--v-secondary);
+  color: var(--v-text);
+  border-color: var(--v-border);
+}
+.v-btn-secondary:hover { border-color: var(--v-border-strong); }
+
+.v-btn-outline {
+  background: transparent;
+  color: var(--v-text);
+  border-color: var(--v-border-strong);
+}
+.v-btn-outline:hover { background: var(--v-secondary); }
+
+.v-btn-destructive {
+  background: var(--v-danger-soft);
+  color: var(--v-danger);
+  border-color: transparent;
+}
+.v-btn-destructive:hover {
+  background: var(--v-danger);
+  color: var(--v-danger-fg);
+}
+
+.v-btn-ghost {
+  background: transparent;
+  color: var(--v-muted);
+}
+.v-btn-ghost:hover {
+  background: var(--v-secondary);
+  color: var(--v-text);
+}
+
+/* Segmented Control in Kit */
+.v-segmented {
+  display: inline-flex;
+  background: var(--v-secondary);
+  border: 1px solid var(--v-border);
+  border-radius: var(--v-radius-ctrl);
+  padding: 3px;
+  gap: 2px;
+}
+.v-seg-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--v-muted);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 550;
+  padding: 6px 12px;
+  border-radius: calc(var(--v-radius-ctrl) - 2px);
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+}
+.v-seg-btn:hover { color: var(--v-text); }
+.v-seg-btn.active {
+  background: var(--v-surface);
+  color: var(--v-text);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.10);
+  font-weight: 600;
+}
+.v-seg-btn:focus-visible {
+  outline: 2px solid var(--v-primary);
+  outline-offset: 1px;
+}
+
+/* Move Quality Badges in Kit */
+.badge-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.v-qbadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 4px 9px;
+  border-radius: var(--v-radius-ctrl);
+  border: 1px solid transparent;
+}
+.v-qbadge code {
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+.qb-brilliant { background: var(--v-info-soft); color: var(--v-info); }
+.qb-best { background: var(--v-ok-soft); color: var(--v-ok); }
+.qb-good { background: var(--v-primary-soft); color: var(--v-primary); }
+.qb-book { background: var(--v-secondary); color: var(--v-muted); border-color: var(--v-border); }
+.qb-inacc { background: var(--v-warning-soft); color: var(--v-warning); }
+.qb-mistake { background: var(--v-warning-soft); color: var(--v-warning); border-color: var(--v-warning); }
+.qb-blunder { background: var(--v-danger-soft); color: var(--v-danger); }
+
+/* Engine Card in Kit */
+.v-engine-card {
+  background: var(--v-bg);
+  border: 1px solid var(--v-border);
+  border-radius: calc(var(--v-radius-card) - 2px);
+  padding: 11px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.v-engine-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11.5px;
+  color: var(--v-muted);
+}
+.v-pv-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  padding: 5px 7px;
+  border-radius: 5px;
+  background: var(--v-surface);
+  border: 1px solid var(--v-border);
+}
+.v-pv-score {
+  font-weight: 700;
+  min-width: 44px;
+  color: var(--v-ok);
+}
+
+/* ==========================================================================
+   TYPOGRAPHY, ELEVATION & MOTION SPECS
+   ========================================================================== */
+.spec-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+.spec-card {
+  background: var(--r-bg);
+  border: 1px solid var(--r-border);
+  border-radius: 13px;
+  padding: 16px 18px;
+}
+.spec-card h4 {
+  margin: 0 0 10px;
+  font-size: 13px;
+  font-weight: 650;
+}
+.spec-card dl {
+  margin: 0;
+  font-size: 12.5px;
+}
+.spec-card dt {
+  color: var(--r-muted);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-top: 9px;
+}
+.spec-card dt:first-child { margin-top: 0; }
+.spec-card dd {
+  margin: 2px 0 0;
+  line-height: 1.45;
+}
+.spec-code {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  background: var(--r-surface);
+  border: 1px solid var(--r-border);
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+
+/* ==========================================================================
+   COMPARISON MATRIX
+   ========================================================================== */
+.matrix-section {
+  background: var(--r-surface);
+  border: 1px solid var(--r-border);
+  border-radius: 22px;
+  padding: 34px 36px;
+  box-shadow: var(--r-shadow);
+  scroll-margin-top: 84px;
+}
+.table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--r-border);
+  border-radius: 14px;
+  margin-top: 18px;
+}
+table.compare-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  min-width: 780px;
+}
+.compare-table th, .compare-table td {
+  padding: 13px 16px;
+  text-align: left;
+  border-bottom: 1px solid var(--r-border);
+  vertical-align: top;
+}
+.compare-table thead th {
+  background: var(--r-bg);
+  font-weight: 650;
+  font-size: 12.5px;
+}
+.compare-table tbody tr:last-child td { border-bottom: none; }
+.compare-table tbody td:first-child {
+  font-weight: 600;
+  color: var(--r-muted);
+  width: 210px;
+  background: var(--r-bg);
+}
+.rec-callout {
+  margin-top: 22px;
+  background: var(--r-accent-soft);
+  border: 1px solid var(--r-accent);
+  border-radius: 14px;
+  padding: 18px 22px;
+}
+.rec-callout h4 {
+  margin: 0 0 8px;
+  font-size: 14.5px;
+  color: var(--r-accent);
+}
+.rec-callout p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+
+/* Toast */
+.copy-toast {
+  position: fixed;
+  bottom: 22px;
+  right: 22px;
+  background: var(--r-text);
+  color: var(--r-surface);
+  padding: 9px 14px;
+  border-radius: 9px;
+  font-size: 12.5px;
+  font-weight: 550;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+  opacity: 0;
+  transform: translateY(8px);
+  pointer-events: none;
+  transition: opacity 0.18s ease, transform 0.18s ease;
+  z-index: 999;
+}
+.copy-toast.show {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* ==========================================================================
+   RESPONSIVE
+   ========================================================================== */
+@media (max-width: 1120px) {
+  .app-grid { grid-template-columns: 210px minmax(260px, 1fr) 265px; }
+}
+@media (max-width: 960px) {
+  .hero-cards, .overview-grid, .spec-grid, .palette-dual, .kit-stage {
+    grid-template-columns: 1fr;
+  }
+  .pros-cons { grid-template-columns: 1fr; }
+  .app-grid { grid-template-columns: 1fr; }
+  .chessboard-wrap { max-width: 360px; margin: 0 auto; }
+  .variant-section, .hero, .matrix-section { padding: 22px 18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+}
+</style>
+</head>
+<body>
+
+<!-- ========================================================================
+     SHARED VECTOR CHESS PIECE SPRITES (CRISP STAUNTON SILHOUETTES)
+     ======================================================================== -->
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 45 45">
+  <defs>
+    <!-- White Pieces -->
+    <g id="wp" fill="#FFFFFF" stroke="#1A1D24" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M22.5 9c-2.21 0-4 1.79-4 4 0 .89.29 1.71.78 2.38C17.33 16.5 16 18.59 16 21c0 2.03.94 3.84 2.41 5.03-3 1.06-7.41 5.55-7.41 13.47h23c0-7.92-4.41-12.41-7.41-13.47 1.47-1.19 2.41-3 2.41-5.03 0-2.41-1.33-4.5-3.28-5.62.49-.67.78-1.49.78-2.38 0-2.21-1.79-4-4-4z"/>
+    </g>
+    <g id="wr" fill="#FFFFFF" stroke="#1A1D24" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M9 39h27v-3H9v3zM12 36v-4h21v4H12zM11 14V9h4v2h5V9h5v2h5V9h4v5"/>
+      <path d="M34 14l-3 3H14l-3-3"/>
+      <path d="M31 17v12.5H14V17"/>
+      <path d="M31 29.5l1.5 2.5h-20l1.5-2.5"/>
+    </g>
+    <g id="wn" fill="#FFFFFF" stroke="#1A1D24" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M22 10c10.5 1 16.5 8 16 29H15c0-9 10-6.5 8-21"/>
+      <path d="M24 18c.38 2.91-5.55 7.37-8 9-3 2-2.82 4.34-5 4-1.04-.94 1.41-3.04 0-3-1 0 .19 1.23-1 2-1 0-4 1-4-4 0-2 6-12 6-12s1.89-1.9 2-3.5c-.73-.99-.5-2-.5-3 1-1 3 2.5 3 2.5h2s.78-1.99 2.5-3c1 0 1 3 1 3"/>
+      <circle cx="15" cy="15.5" r="1" fill="#1A1D24"/>
+    </g>
+    <g id="wb" fill="#FFFFFF" stroke="#1A1D24" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M9 36c3.39-.97 10.11.43 13.5-2 3.39 2.43 10.11 1.03 13.5 2 0 0 1.65.54 3 2-.68.97-1.65.99-3 .5-3.39-.97-10.11.46-13.5-1-3.39 1.46-10.11.03-13.5 1-1.35.49-2.32.47-3-.5 1.35-1.46 3-2 3-2z"/>
+      <path d="M15 32c2.5 2.5 12.5 2.5 15 0 .5-1.5 0-2 0-2 0-2.5-2.5-4-2.5-4 5.5-1.5 6-11.5-5-15.5-11 4-10.5 14-5 15.5 0 0-2.5 1.5-2.5 4 0 0-.5.5 0 2z"/>
+      <circle cx="22.5" cy="8" r="2.3"/>
+      <path d="M17.5 26h10M15 30h15M22.5 15.5v5M20 18h5" fill="none"/>
+    </g>
+    <g id="wq" fill="#FFFFFF" stroke="#1A1D24" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="6" cy="12" r="2.2"/><circle cx="14" cy="9" r="2.2"/><circle cx="22.5" cy="8" r="2.2"/><circle cx="31" cy="9" r="2.2"/><circle cx="39" cy="12" r="2.2"/>
+      <path d="M9 26c8.5-1.5 21-1.5 27 0l2-12-7 11V11l-5.5 13.5-3-15-3 15-5.5-14V25L7 14l2 12z"/>
+      <path d="M9 26c0 2 1.5 2 2.5 4 1 1.5 1 1 .5 3.5-1.5 1-1.5 2.5-1.5 2.5-1.5 1.5.5 2.5.5 2.5 6.5 1 16.5 1 23 0 0 0 1.5-1 0-2.5 0 0 .5-1.5-1-2.5-.5-2.5-.5-2 .5-3.5 1-2 2.5-2 2.5-4-8.5-1.5-18.5-1.5-27 0z"/>
+    </g>
+    <g id="wk" fill="#FFFFFF" stroke="#1A1D24" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M22.5 11.63V6M20 8h5" fill="none"/>
+      <path d="M22.5 25s4.5-7.5 3-10.5c0 0-1-2.5-3-2.5s-3 2.5-3 2.5c-1.5 3 3 10.5 3 10.5"/>
+      <path d="M11.5 37c5.5 3.5 15.5 3.5 21 0v-7s9-4.5 6-10.5c-4-6.5-13.5-3.5-16 4V27v-3.5c-3.5-7.5-13-10.5-16-4-3 6 5 10 5 10V37z"/>
+      <path d="M11.5 30c5.5-3 15.5-3 21 0M11.5 33.5c5.5-3 15.5-3 21 0" fill="none"/>
+    </g>
+
+    <!-- Black Pieces -->
+    <g id="bp" fill="#1E222B" stroke="#111318" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M22.5 9c-2.21 0-4 1.79-4 4 0 .89.29 1.71.78 2.38C17.33 16.5 16 18.59 16 21c0 2.03.94 3.84 2.41 5.03-3 1.06-7.41 5.55-7.41 13.47h23c0-7.92-4.41-12.41-7.41-13.47 1.47-1.19 2.41-3 2.41-5.03 0-2.41-1.33-4.5-3.28-5.62.49-.67.78-1.49.78-2.38 0-2.21-1.79-4-4-4z"/>
+    </g>
+    <g id="br" fill="#1E222B" stroke="#111318" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M9 39h27v-3H9v3zM12.5 32l1.5-2.5h17l1.5 2.5h-20zM12 36v-4h21v4H12z"/>
+      <path d="M14 29.5v-13h17v13H14zM14 16.5L11 14h23l-3 2.5H14zM11 14V9h4v2h5V9h5v2h5V9h4v5H11z"/>
+      <path d="M12 35.5h21M13 31.5h19M14 29.5h17M14 16.5h17" stroke="#E5E7EB" stroke-width="0.9" fill="none"/>
+    </g>
+    <g id="bn" fill="#1E222B" stroke="#111318" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M22 10c10.5 1 16.5 8 16 29H15c0-9 10-6.5 8-21"/>
+      <path d="M24 18c.38 2.91-5.55 7.37-8 9-3 2-2.82 4.34-5 4-1.04-.94 1.41-3.04 0-3-1 0 .19 1.23-1 2-1 0-4 1-4-4 0-2 6-12 6-12s1.89-1.9 2-3.5c-.73-.99-.5-2-.5-3 1-1 3 2.5 3 2.5h2s.78-1.99 2.5-3c1 0 1 3 1 3"/>
+      <circle cx="15" cy="15.5" r="1.1" fill="#F3F4F6" stroke="none"/>
+      <path d="M24.55 10.4l-.45 1.45.5.15c3.15 1 5.65 2.49 7.9 6.75S35.75 29.06 35.25 39" fill="none" stroke="#D1D5DB" stroke-width="0.9"/>
+    </g>
+    <g id="bb" fill="#1E222B" stroke="#111318" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M9 36c3.39-.97 10.11.43 13.5-2 3.39 2.43 10.11 1.03 13.5 2 0 0 1.65.54 3 2-.68.97-1.65.99-3 .5-3.39-.97-10.11.46-13.5-1-3.39 1.46-10.11.03-13.5 1-1.35.49-2.32.47-3-.5 1.35-1.46 3-2 3-2z"/>
+      <path d="M15 32c2.5 2.5 12.5 2.5 15 0 .5-1.5 0-2 0-2 0-2.5-2.5-4-2.5-4 5.5-1.5 6-11.5-5-15.5-11 4-10.5 14-5 15.5 0 0-2.5 1.5-2.5 4 0 0-.5.5 0 2z"/>
+      <circle cx="22.5" cy="8" r="2.3"/>
+      <path d="M17.5 26h10M15 30h15M22.5 15.5v5M20 18h5" stroke="#E5E7EB" stroke-width="1.2" fill="none"/>
+    </g>
+    <g id="bq" fill="#1E222B" stroke="#111318" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="6" cy="12" r="2.2"/><circle cx="14" cy="9" r="2.2"/><circle cx="22.5" cy="8" r="2.2"/><circle cx="31" cy="9" r="2.2"/><circle cx="39" cy="12" r="2.2"/>
+      <path d="M9 26c8.5-1.5 21-1.5 27 0l2.5-12.5L31 25l-.3-14.1-5.2 13.6-3-14.5-3 14.5-5.2-13.6L14 25 6.5 13.5 9 26z"/>
+      <path d="M9 26c0 2 1.5 2 2.5 4 1 1.5 1 1 .5 3.5-1.5 1-1.5 2.5-1.5 2.5-1.5 1.5.5 2.5.5 2.5 6.5 1 16.5 1 23 0 0 0 1.5-1 0-2.5 0 0 .5-1.5-1-2.5-.5-2.5-.5-2 .5-3.5 1-2 2.5-2 2.5-4-8.5-1.5-18.5-1.5-27 0z"/>
+      <path d="M11 38.5a35 35 1 0 0 23 0M11 29a35 35 1 0 1 23 0" stroke="#E5E7EB" stroke-width="1" fill="none"/>
+    </g>
+    <g id="bk" fill="#1E222B" stroke="#111318" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M22.5 11.63V6M20 8h5" fill="none" stroke-width="2"/>
+      <path d="M22.5 25s4.5-7.5 3-10.5c0 0-1-2.5-3-2.5s-3 2.5-3 2.5c-1.5 3 3 10.5 3 10.5"/>
+      <path d="M11.5 37c5.5 3.5 15.5 3.5 21 0v-7s9-4.5 6-10.5c-4-6.5-13.5-3.5-16 4V27v-3.5c-3.5-7.5-13-10.5-16-4-3 6 5 10 5 10V37z"/>
+      <path d="M11.5 30c5.5-3 15.5-3 21 0M11.5 33.5c5.5-3 15.5-3 21 0" stroke="#E5E7EB" stroke-width="1.1" fill="none"/>
+    </g>
+  </defs>
+</svg>
+
+<!-- ========================================================================
+     STICKY HEADER WITH LIVE LIGHT / DARK / SYSTEM SWITCHER
+     ======================================================================== -->
+<header class="report-nav">
+  <div class="report-nav-inner">
+    <div class="brand-group">
+      <div class="brand-dot" aria-hidden="true">♞</div>
+      <div>
+        <span class="brand-title">Исследование фронтенд-дизайна #2</span>
+        <span class="brand-sub">Modern Minimal · Precision SaaS &amp; Calm Focus</span>
+      </div>
+    </div>
+
+    <nav class="nav-links" aria-label="Навигация по разделам">
+      <a href="#overview">Обзор</a>
+      <a href="#variant-2a">2A · Linear Precision</a>
+      <a href="#variant-2b">2B · Apple Spatial</a>
+      <a href="#variant-2c">2C · Calm Study Paper</a>
+      <a href="#matrix">Матрица сравнения</a>
+    </nav>
+
+    <div class="theme-switcher" role="group" aria-label="Глобальная тема отчёта">
+      <button class="theme-btn active" data-global-theme="light" type="button">☀️ Светлая</button>
+      <button class="theme-btn" data-global-theme="dark" type="button">🌙 Тёмная</button>
+      <button class="theme-btn" data-global-theme="system" type="button">💻 Система</button>
+    </div>
+  </div>
+</header>
+
+<main class="container">
+
+  <!-- ======================================================================
+       HERO OVERVIEW
+       ====================================================================== -->
+  <section class="hero" id="overview">
+    <div class="eyebrow">Направление 2 · High-Craft Product UI · WCAG AA/AAA</div>
+    <h1>3 дизайн-концепции в эстетике Modern Minimal, Precision SaaS и Calm Focus</h1>
+    <p class="lead">
+      Проектирование локального ИИ-тренажёра по шахматам с 3-колоночной рабочей средой
+      (<strong>История ходов + График оценки</strong> | <strong>Доска + Шкала оценки + Взятые фигуры</strong> | <strong>Движок + ИИ-Тренер + Дебюты + Дашборд</strong>).
+      Все три варианта обеспечивают паритет <strong>Light / Dark / System</strong>, строгий контраст по WCAG 2.1 и снижают визуальный шум, чтобы внимание оставалось на расчёте вариантов. Переключайте тему вверху страницы или локально внутри каждого концепта.
+    </p>
+
+    <div class="hero-cards">
+      <a class="hero-card" href="#variant-2a">
+        <div class="hero-card-top">
+          <span class="hero-code">ВАРИАНТ 2A</span>
+          <div class="mini-swatches">
+            <span style="background:#FAFAFB"></span>
+            <span style="background:#0B0C0F"></span>
+            <span style="background:#4F46E5"></span>
+            <span style="background:#8A94A6"></span>
+          </div>
+        </div>
+        <h3>Linear Precision</h3>
+        <p>Графит, стекло и микро-контраст. 1px hairline-границы, точная инженерная плотность и кристальная моноширинная аналитика.</p>
+      </a>
+
+      <a class="hero-card" href="#variant-2b">
+        <div class="hero-card-top">
+          <span class="hero-code">ВАРИАНТ 2B</span>
+          <div class="mini-swatches">
+            <span style="background:#F3F6F8"></span>
+            <span style="background:#0F1419"></span>
+            <span style="background:#0F766E"></span>
+            <span style="background:#739A94"></span>
+          </div>
+        </div>
+        <h3>Apple Spatial Porcelain</h3>
+        <p>Воздушный минимализм HIG. Полупрозрачные слои, тактильные сегментированные контролы и спокойная палитра морского шалфея.</p>
+      </a>
+
+      <a class="hero-card" href="#variant-2c">
+        <div class="hero-card-top">
+          <span class="hero-code">ВАРИАНТ 2C</span>
+          <div class="mini-swatches">
+            <span style="background:#F7F6F3"></span>
+            <span style="background:#191919"></span>
+            <span style="background:#355C4B"></span>
+            <span style="background:#9E937D"></span>
+          </div>
+        </div>
+        <h3>Calm Study Paper</h3>
+        <p>Анти-усталость в стиле Notion и Readwise. Тёплая бумага (#F7F6F3) и мягкий уголь (#191919) для 2-часовых тренировок без кислотных цветов.</p>
+      </a>
+    </div>
+  </section>
+
+  <!-- ======================================================================
+       VARIANT 2A: LINEAR PRECISION
+       ====================================================================== -->
+  <section class="variant-section" id="variant-2a">
+    <div class="variant-header">
+      <div>
+        <span class="variant-tag">ВАРИАНТ 2A · PRECISION SAAS (LINEAR / VERCEL GEIST / RAYCAST)</span>
+        <h2>«Linear Precision» — Графит, стекло и микро-контраст</h2>
+        <p class="variant-subtitle">Чистый фарфор в Light Mode, глубокий обсидиан в Dark Mode, 1px hairline-сетка и предельная инженерная чёткость.</p>
+      </div>
+      <div class="local-mode-control">
+        <span class="local-mode-label">Локальный предпросмотр 2A</span>
+        <div class="theme-switcher" role="group" aria-label="Тема варианта 2A">
+          <button class="theme-btn active" data-local-toggle="2a" data-mode="light" type="button">☀️ Light</button>
+          <button class="theme-btn" data-local-toggle="2a" data-mode="dark" type="button">🌙 Dark</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 1. Overview -->
+    <div class="subsection-title"><span class="subsection-num">1</span> Концепция, читаемость и баланс</div>
+    <div class="overview-grid">
+      <div class="info-card">
+        <h4>Целевое настроение</h4>
+        <p>Инструмент класса Pro IDE для шахматиста: молниеносный отклик, выверенная сетка, чёткое разделение данных движка и пояснений ИИ. Референсы: <strong>Linear, Vercel Geist, Raycast</strong>.</p>
+      </div>
+      <div class="info-card">
+        <h4>Решение Light Mode</h4>
+        <p>Фон-холст <span class="spec-code">#FAFAFB</span> отделяет белые рабочие панели <span class="spec-code">#FFFFFF</span> с помощью резкой 1px-границы <span class="spec-code">#E4E4E8</span> вместо грязных серых теней. Контраст текста достигает <strong>18.7:1 (AAA)</strong>.</p>
+      </div>
+      <div class="info-card">
+        <h4>Когнитивная нагрузка</h4>
+        <p>Только один насыщенный акцент (индиго) для главного действия и активного хода. Второстепенная телеметрия (глубина, узлы/сек, номера ходов) выведена спокойным графитом с <span class="spec-code">tabular-nums</span>.</p>
+      </div>
+    </div>
+    <div class="pros-cons">
+      <div class="pc-box pros">
+        <h4>✓ Сильные стороны</h4>
+        <ul>
+          <li><strong>Максимальная информативность без каши:</strong> идеально держит 3 колонки на ноутбуках 13–14″.</li>
+          <li><strong>Абсолютный паритет Light / Dark:</strong> 1px-границы и микро-контраст работают одинаково чётко в обеих темах.</li>
+          <li><strong>Простота реализации в Tailwind / CSS Variables:</strong> строгие токены, нет тяжёлых эффектов рендеринга.</li>
+        </ul>
+      </div>
+      <div class="pc-box cons">
+        <h4>△ Компромиссы</h4>
+        <ul>
+          <li>Может показаться чуть более «техничным и прохладным» для новичков, ищущих уютный тренажёр.</li>
+          <li>Требует строгой дисциплины отступов (кратность 4px) — любое смещение заметно на hairline-сетке.</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Scoped Canvas for Mockup & Kit -->
+    <div class="variant-canvas" data-variant="2a" data-vtheme="light">
+      <!-- 2. Live 3-Column Mockup -->
+      <div class="subsection-title"><span class="subsection-num">2</span> Живой 3-колоночный макет тренажёра (кликните по ходам и вкладкам)</div>
+      <div class="mockup-stage" data-mockup="2a"></div>
+
+      <!-- 3. Color Palette -->
+      <div class="subsection-title"><span class="subsection-num">3</span> Полная цветовая палитра (HEX, OKLCH и верифицированный WCAG 2.1)</div>
+      <div class="palette-dual" data-palette="2a"></div>
+
+      <!-- 4. Interactive Component Kit -->
+      <div class="subsection-title"><span class="subsection-num">4</span> Интерактивный UI Component Kit — Linear Precision</div>
+      <div class="kit-stage" data-kit="2a"></div>
+    </div>
+
+    <!-- 5. Typography, Elevation & Motion -->
+    <div class="subsection-title"><span class="subsection-num">5</span> Типографика, Elevation и Motion</div>
+    <div class="spec-grid">
+      <div class="spec-card">
+        <h4>Типографика</h4>
+        <dl>
+          <dt>Интерфейс и чат</dt>
+          <dd><span class="spec-code">Inter</span> (400 / 500 / 600), трекинг заголовков <span class="spec-code">-0.02em</span>, базовый размер 13.5px для плотной рабочей среды.</dd>
+          <dt>Нотация, оценка и часы</dt>
+          <dd><span class="spec-code">JetBrains Mono</span> с обязательным <span class="spec-code">font-variant-numeric: tabular-nums</span> — колонки ходов и +1.84 никогда не дрожат.</dd>
+        </dl>
+      </div>
+      <div class="spec-card">
+        <h4>Elevation и границы</h4>
+        <dl>
+          <dt>Светлая тема</dt>
+          <dd>Плоская архитектура: <span class="spec-code">1px solid #E4E4E8</span> + микротень <span class="spec-code">0 1px 2px rgba(17,18,21,.04)</span>. Поповеры — <span class="spec-code">0 8px 24px rgba(17,18,21,.08)</span>.</dd>
+          <dt>Тёмная тема</dt>
+          <dd>Никаких «грязных» теней: слои разделены шагом яркости (+5% L) и верхним 1px бликом <span class="spec-code">inset 0 1px 0 rgba(255,255,255,.06)</span>.</dd>
+        </dl>
+      </div>
+      <div class="spec-card">
+        <h4>Motion и микро-интеракции</h4>
+        <dl>
+          <dt>Тайминги</dt>
+          <dd>Ультра-быстрый отклик: hover/press <span class="spec-code">120ms cubic-bezier(.2,0,0,1)</span>, ход фигуры <span class="spec-code">180ms ease-out</span>, Eval Bar <span class="spec-code">320ms cubic-bezier(.22,1,.36,1)</span>.</dd>
+          <dt>Фокус и доступность</dt>
+          <dd>Чёткое кольцо <span class="spec-code">:focus-visible</span> 2px индиго с отступом 2px; полная поддержка <span class="spec-code">prefers-reduced-motion</span>.</dd>
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================================================================
+       VARIANT 2B: APPLE SPATIAL PORCELAIN
+       ====================================================================== -->
+  <section class="variant-section" id="variant-2b">
+    <div class="variant-header">
+      <div>
+        <span class="variant-tag">ВАРИАНТ 2B · SPATIAL MINIMALISM (APPLE MACOS / VISIONOS HIG / THINGS 3)</span>
+        <h2>«Apple Spatial Porcelain» — Воздушный минимализм HIG</h2>
+        <p class="variant-subtitle">Мягкие полупрозрачные поверхности, тактильные пилюльные контролы, палитра морского шалфея и zero visual clutter.</p>
+      </div>
+      <div class="local-mode-control">
+        <span class="local-mode-label">Локальный предпросмотр 2B</span>
+        <div class="theme-switcher" role="group" aria-label="Тема варианта 2B">
+          <button class="theme-btn active" data-local-toggle="2b" data-mode="light" type="button">☀️ Light</button>
+          <button class="theme-btn" data-local-toggle="2b" data-mode="dark" type="button">🌙 Dark</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 1. Overview -->
+    <div class="subsection-title"><span class="subsection-num">1</span> Концепция, читаемость и баланс</div>
+    <div class="overview-grid">
+      <div class="info-card">
+        <h4>Целевое настроение</h4>
+        <p>Ощущение нативного macOS/iPadOS приложения премиум-класса. Интерфейс мягко «парит» вокруг доски, не конкурируя с ней за внимание. Референсы: <strong>Apple HIG, Things 3, Craft</strong>.</p>
+      </div>
+      <div class="info-card">
+        <h4>Решение Light Mode</h4>
+        <p>Светло-туманный фон <span class="spec-code">#F3F6F8</span> с лёгким градиентом и полупрозрачными карточками (<span class="spec-code">rgba(255,255,255,.78)</span> + <span class="spec-code">backdrop-filter</span>) убирает ощущение «табличной сетки», сохраняя контраст текста <strong>16.5:1 (AAA)</strong>.</p>
+      </div>
+      <div class="info-card">
+        <h4>Когнитивная нагрузка</h4>
+        <p>Спокойная сине-зелёная палитра (Deep Teal <span class="spec-code">#0F766E</span> + шалфейная доска) физиологически снижает зрительное напряжение. Второстепенные контролы спрятаны в аккуратные сегменты.</p>
+      </div>
+    </div>
+    <div class="pros-cons">
+      <div class="pc-box pros">
+        <h4>✓ Сильные стороны</h4>
+        <ul>
+          <li><strong>Премиальный «вау-эффект» с первой секунды:</strong> мягкий свет, скругления 14–18px и тактильные переходы.</li>
+          <li><strong>Уникальный спокойный характер:</strong> сине-зелёная доска и акценты выгодно отличают продукт от шаблонных сайтов.</li>
+          <li><strong>Высокая читаемость в тёмной теме:</strong> глубокий ночной сланец <span class="spec-code">#0F1419</span> + бирюзовый акцент (<strong>8.8:1 AAA</strong>).</li>
+        </ul>
+      </div>
+      <div class="pc-box cons">
+        <h4>△ Компромиссы</h4>
+        <ul>
+          <li>Крупные радиусы и воздушные отступы занимают чуть больше места — на экранах &lt;1280px требуется адаптивное сжатие колонок.</li>
+          <li>Эффекты <span class="spec-code">backdrop-filter</span> нужно ограничивать 3–4 крупными панелями ради 60 FPS на слабых GPU.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="variant-canvas" data-variant="2b" data-vtheme="light">
+      <!-- 2. Live 3-Column Mockup -->
+      <div class="subsection-title"><span class="subsection-num">2</span> Живой 3-колоночный макет тренажёра (кликните по ходам и вкладкам)</div>
+      <div class="mockup-stage" data-mockup="2b"></div>
+
+      <!-- 3. Color Palette -->
+      <div class="subsection-title"><span class="subsection-num">3</span> Полная цветовая палитра (HEX, OKLCH и верифицированный WCAG 2.1)</div>
+      <div class="palette-dual" data-palette="2b"></div>
+
+      <!-- 4. Interactive Component Kit -->
+      <div class="subsection-title"><span class="subsection-num">4</span> Интерактивный UI Component Kit — Apple Spatial Porcelain</div>
+      <div class="kit-stage" data-kit="2b"></div>
+    </div>
+
+    <!-- 5. Typography, Elevation & Motion -->
+    <div class="subsection-title"><span class="subsection-num">5</span> Типографика, Elevation и Motion</div>
+    <div class="spec-grid">
+      <div class="spec-card">
+        <h4>Типографика</h4>
+        <dl>
+          <dt>Нативный системный стек</dt>
+          <dd><span class="spec-code">-apple-system, 'SF Pro Text', Inter</span> — мгновенное ощущение системного приложения, мягкие пропорции, базовый кегль 14px.</dd>
+          <dt>Шахматные данные</dt>
+          <dd><span class="spec-code">SF Mono / JetBrains Mono</span> с <span class="spec-code">tabular-nums</span> для таймера, оценки и таблиц дебютов.</dd>
+        </dl>
+      </div>
+      <div class="spec-card">
+        <h4>Elevation и материалы</h4>
+        <dl>
+          <dt>Spatial Vibrancy</dt>
+          <dd><span class="spec-code">backdrop-filter: blur(22px) saturate(180%)</span>, крупные скругления панелей <span class="spec-code">14–18px</span> и пилюльные кнопки <span class="spec-code">999px</span>.</dd>
+          <dt>Мягкий объём</dt>
+          <dd>Двухслойная рассеянная тень в Light Mode и деликатная внутренняя кайма <span class="spec-code">inset 0 1px 0 rgba(255,255,255,.08)</span> в Dark Mode.</dd>
+        </dl>
+      </div>
+      <div class="spec-card">
+        <h4>Motion и физика</h4>
+        <dl>
+          <dt>Пружинные переходы</dt>
+          <dd>Сегментированный индикатор и переключение вкладок: <span class="spec-code">240ms cubic-bezier(.34,1.35,.64,1)</span> (мягкий spring без излишнего отскока).</dd>
+          <dt>Тактильность</dt>
+          <dd>Микро-сжатие кнопок <span class="spec-code">scale(0.98)</span> при нажатии и плавное появление подсказок ИИ-тренера.</dd>
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================================================================
+       VARIANT 2C: CALM STUDY PAPER
+       ====================================================================== -->
+  <section class="variant-section" id="variant-2c">
+    <div class="variant-header">
+      <div>
+        <span class="variant-tag">ВАРИАНТ 2C · ANTI-FATIGUE EDITORIAL (NOTION / READWISE / iA WRITER)</span>
+        <h2>«Calm Study Paper» — Спокойный кабинет для долгих тренировок</h2>
+        <p class="variant-subtitle">Тёплая бумага с пониженной яркостью белого (#F7F6F3), мягкий уголь (#191919) и приглушённые минеральные теги без кислотных цветов.</p>
+      </div>
+      <div class="local-mode-control">
+        <span class="local-mode-label">Локальный предпросмотр 2C</span>
+        <div class="theme-switcher" role="group" aria-label="Тема варианта 2C">
+          <button class="theme-btn active" data-local-toggle="2c" data-mode="light" type="button">☀️ Light</button>
+          <button class="theme-btn" data-local-toggle="2c" data-mode="dark" type="button">🌙 Dark</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 1. Overview -->
+    <div class="subsection-title"><span class="subsection-num">1</span> Концепция, читаемость и баланс</div>
+    <div class="overview-grid">
+      <div class="info-card">
+        <h4>Целевое настроение</h4>
+        <p>Интеллектуальный шахматный кабинет: как любимый учебник Дворецкого, объединенный с возможностями ИИ. Референсы: <strong>Notion, Readwise Reader, iA Writer</strong>.</p>
+      </div>
+      <div class="info-card">
+        <h4>Решение Light Mode («Анти-усталость»)</h4>
+        <p>Вместо слепящего <span class="spec-code">#FFFFFF</span> используется тёплая бумага <span class="spec-code">#F7F6F3</span> и кремовые карточки <span class="spec-code">#FDFCFA</span> с чернилами <span class="spec-code">#2F2E2B</span> (<strong>13.2:1 AAA</strong> — максимум читаемости без жёсткого гало при астигматизме).</p>
+      </div>
+      <div class="info-card">
+        <h4>Когнитивная нагрузка</h4>
+        <p>Природные пигменты (лесной шалфей, книжный синий, терракота, охра) не «кричат» с экрана. Идеально для 2-часового чтения разборов ИИ-тренера и изучения дебютных деревьев.</p>
+      </div>
+    </div>
+    <div class="pros-cons">
+      <div class="pc-box pros">
+        <h4>✓ Сильные стороны</h4>
+        <ul>
+          <li><strong>Лучший комфорт для глаз при сессиях 2+ часа:</strong> в светлой теме нет блика, в тёмной (<span class="spec-code">#191919</span>) нет OLED-смазывания.</li>
+          <li><strong>Превосходная читаемость текста ИИ-тренера:</strong> пояснения стратегий читаются как качественная аналитическая статья.</li>
+          <li><strong>Вневременная эстетика:</strong> тёплая ореховая доска и приглушённые бейджи не устареют через 3–5 лет.</li>
+        </ul>
+      </div>
+      <div class="pc-box cons">
+        <h4>△ Компромиссы</h4>
+        <ul>
+          <li>Менее «технологичный / геймерский» драйв для быстрых блиц-партий по 1–3 минуты.</li>
+          <li>Тёплая палитра требует аккуратной калибровки стрелок на доске, чтобы они оставались хорошо заметны на ореховых полях.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="variant-canvas" data-variant="2c" data-vtheme="light">
+      <!-- 2. Live 3-Column Mockup -->
+      <div class="subsection-title"><span class="subsection-num">2</span> Живой 3-колоночный макет тренажёра (кликните по ходам и вкладкам)</div>
+      <div class="mockup-stage" data-mockup="2c"></div>
+
+      <!-- 3. Color Palette -->
+      <div class="subsection-title"><span class="subsection-num">3</span> Полная цветовая палитра (HEX, OKLCH и верифицированный WCAG 2.1)</div>
+      <div class="palette-dual" data-palette="2c"></div>
+
+      <!-- 4. Interactive Component Kit -->
+      <div class="subsection-title"><span class="subsection-num">4</span> Интерактивный UI Component Kit — Calm Study Paper</div>
+      <div class="kit-stage" data-kit="2c"></div>
+    </div>
+
+    <!-- 5. Typography, Elevation & Motion -->
+    <div class="subsection-title"><span class="subsection-num">5</span> Типографика, Elevation и Motion</div>
+    <div class="spec-grid">
+      <div class="spec-card">
+        <h4>Типографика</h4>
+        <dl>
+          <dt>Редакционная пара</dt>
+          <dd><span class="spec-code">Inter</span> для UI + акценты <span class="spec-code">Newsreader</span> (антиква) в заголовках уроков и разборах тренера — сразу задаёт спокойный темп чтения.</dd>
+          <dt>Интерлиньяж</dt>
+          <dd>Увеличенный <span class="spec-code">line-height: 1.6</span> в сообщениях ИИ-тренера и <span class="spec-code">JetBrains Mono</span> для чипов ходов внутри текста.</dd>
+        </dl>
+      </div>
+      <div class="spec-card">
+        <h4>Elevation и бумага</h4>
+        <dl>
+          <dt>Тактильная плоскость</dt>
+          <dd>Почти без теней и blur: иерархия строится через оттенок бумаги (<span class="spec-code">#F7F6F3 → #FDFCFA</span>) и тонкие тёплые разделители <span class="spec-code">#DFDDD5</span>.</dd>
+          <dt>Тёмный кабинет</dt>
+          <dd>Мягкий уголь <span class="spec-code">#191919</span> + картон <span class="spec-code">#222220</span> + слоновая кость <span class="spec-code">#E7E5DF</span> без холодной синевы экрана.</dd>
+        </dl>
+      </div>
+      <div class="spec-card">
+        <h4>Motion и спокойствие</h4>
+        <dl>
+          <dt>Сдержанная анимация</dt>
+          <dd>Никаких резких вспышек и пульсаций: плавный <span class="spec-code">200ms ease-out</span> для переключений и деликатное затухание стрелок подсказок.</dd>
+          <dt>Фокус-режим</dt>
+          <dd>Идеально поддерживает режим «Концентрация», приглушая боковые панели на 15% во время обдумывания хода.</dd>
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================================================================
+       COMPARISON MATRIX
+       ====================================================================== -->
+  <section class="matrix-section" id="matrix">
+    <span class="variant-tag">ИТОГОВОЕ СРАВНЕНИЕ · ПРИНЯТИЕ РЕШЕНИЯ</span>
+    <h2 style="margin:0 0 6px; font-size: clamp(22px, 2.3vw, 28px); letter-spacing:-0.02em;">Сравнительная матрица трёх концепций</h2>
+    <p style="margin:0; color:var(--r-muted); font-size:14.5px;">Сопоставление по ключевым критериям UX, читаемости в Light/Dark режимах, плотности информации и стоимости реализации.</p>
+
+    <div class="table-wrap">
+      <table class="compare-table">
+        <thead>
+          <tr>
+            <th>Критерий</th>
+            <th>2A · Linear Precision</th>
+            <th>2B · Apple Spatial Porcelain</th>
+            <th>2C · Calm Study Paper</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Референсы и архетип</td>
+            <td>Linear, Vercel Geist, Raycast — «Профессиональная IDE для шахмат»</td>
+            <td>Apple HIG, Things 3, Craft — «Премиальный нативный инструмент»</td>
+            <td>Notion, Readwise, iA Writer — «Спокойный учебный кабинет»</td>
+          </tr>
+          <tr>
+            <td>Читаемость Light Mode</td>
+            <td><strong>18.7:1 (AAA)</strong> — кристально чётко, микро-контраст 1px-линий</td>
+            <td><strong>16.5:1 (AAA)</strong> — свежо и воздушно, мягкие слои без сеток</td>
+            <td><strong>13.2:1 (AAA)</strong> — лучший антиблик (<span class="spec-code">#F7F6F3</span>), нет гало</td>
+          </tr>
+          <tr>
+            <td>Комфорт на 2+ часа</td>
+            <td>Высокий (особенно в Dark Obsidian), строгий нейтральный тон</td>
+            <td>Очень высокий — шалфейная доска и прохладный туман берегут глаза</td>
+            <td><strong>Максимальный (эталон)</strong> — создан специально против усталости глаз</td>
+          </tr>
+          <tr>
+            <td>Плотность vs Воздух</td>
+            <td><strong>Высокая полезная плотность</strong> (лучше всех для 13″ ноутбуков)</td>
+            <td>Больше воздуха и скруглений — оптимум на экранах 14–27″</td>
+            <td>Сбалансированная учебная плотность, акцент на чтение текста тренера</td>
+          </tr>
+          <tr>
+            <td>Работа со слоями (Elevation)</td>
+            <td>1px hairline + микро-шаг яркости + 1px top highlight в Dark</td>
+            <td>Полупрозрачное стекло (<span class="spec-code">backdrop-filter</span>) + рассеянные тени</td>
+            <td>Тональная бумага без теней и blur — максимальная производительность</td>
+          </tr>
+          <tr>
+            <td>Акценты и бейджи WCAG</td>
+            <td>Индиго / Циан / Янтарь / Алый — все токены ≥ 4.8:1 (AA/AAA)</td>
+            <td>Глубокий Teal / Океан / Охра / Роза — все токены ≥ 4.9:1 (AA/AAA)</td>
+            <td>Шалфей / Книжный синий / Охра / Кирпич — все токены ≥ 5.3:1 (AA/AAA)</td>
+          </tr>
+          <tr>
+            <td>Стиль доски и стрелок</td>
+            <td>Холодный сланец (<span class="spec-code">#EAECEF / #8A94A6</span>) + стрелки индиго</td>
+            <td>Морской шалфей (<span class="spec-code">#EBF1EE / #739A94</span>) + бирюзовые стрелки</td>
+            <td>Тёплая бумага и орех (<span class="spec-code">#F0ECE1 / #9E937D</span>) + шалфейные стрелки</td>
+          </tr>
+          <tr>
+            <td>Сложность реализации</td>
+            <td><strong>Низкая</strong> — идеально ложится на Tailwind / shadcn/ui / CSS Vars</td>
+            <td>Средняя — нужен контроль blur/vibrancy и fallback для слабых GPU</td>
+            <td><strong>Низкая</strong> — минималистичные токены, ноль визуальной магии</td>
+          </tr>
+          <tr>
+            <td>Идеальный профиль игрока</td>
+            <td>Аналитик, разработчик, продвинутый клубный игрок (1500–2200 Elo)</td>
+            <td>Ценитель дизайна и экосистемы Apple, играющий ежедневно для удовольствия</td>
+            <td>Осознанный ученик, глубоко разбирающий партии и читающий объяснения ИИ</td>
+          </tr>
+          <tr>
+            <td>Когда выбирать</td>
+            <td>Если главный приоритет — <strong>скорость, компактность и точность анализа движка</strong></td>
+            <td>Если главный приоритет — <strong>современный премиальный облик и лёгкость восприятия</strong></td>
+            <td>Если главный приоритет — <strong>долгие учебные сессии с ИИ-тренером без усталости</strong></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="rec-callout">
+      <h4>💡 Стратегическая рекомендация исследователя #2</h4>
+      <p>
+        Все три концепции построены на <strong>единой семантической архитектуре CSS-переменных</strong> (<span class="spec-code">--bg</span>, <span class="spec-code">--surface</span>, <span class="spec-code">--primary</span>, <span class="spec-code">--border</span> и т.д.).
+        Для базового релиза оптимальным ядром является <strong>2A «Linear Precision»</strong> (за счёт идеальной 3-колоночной плотности и 100% надёжности в Light/Dark) ИЛИ <strong>2C «Calm Study Paper»</strong> (если ключевая фича продукта — длительное обучение и диалог с ИИ-тренером). При этом переключение между палитрами <em>Porcelain / Spatial / Paper</em> можно добавить в Настройки как выбор «Стиля оформления» буквально за 1 час без переписывания компонентов.
+      </p>
+    </div>
+  </section>
+
+</main>
+
+<div class="copy-toast" id="copyToast" role="status" aria-live="polite">Скопировано</div>
+
+<!-- ========================================================================
+     INTERACTIVE ENGINE: RENDERS 3-COLUMN MOCKUPS, PALETTES, KITS & THEME SYNC
+     ======================================================================== -->
+<script>
+(() => {
+  /* ---- Exact mathematically verified palette data (HEX + OKLCH + WCAG) ---- */
+  const PALETTES = {
+    '2a': {
+      lightLabel: 'Light · Clean Porcelain',
+      darkLabel: 'Dark · Deep Obsidian',
+      light: [
+        { name: 'Background', hex: '#FAFAFB', oklch: 'oklch(0.99 0.001 286)', wcag: 'Холст', cls: 'wcag-ui' },
+        { name: 'Surface / Card', hex: '#FFFFFF', oklch: 'oklch(1.00 0.000 0)', wcag: '1.04:1 слой', cls: 'wcag-ui' },
+        { name: 'Secondary', hex: '#F2F3F5', oklch: 'oklch(0.96 0.003 265)', wcag: 'Подложка', cls: 'wcag-ui' },
+        { name: 'Text Primary', hex: '#111215', oklch: 'oklch(0.18 0.006 271)', wcag: '18.7:1 AAA', cls: 'wcag-aaa' },
+        { name: 'Text Muted', hex: '#5C606B', oklch: 'oklch(0.49 0.018 270)', wcag: '6.3:1 AA+', cls: 'wcag-aa' },
+        { name: 'Primary', hex: '#4F46E5', oklch: 'oklch(0.51 0.230 277)', wcag: '6.3:1 AA+', cls: 'wcag-aa' },
+        { name: 'Info / Accent', hex: '#0369A1', oklch: 'oklch(0.50 0.119 243)', wcag: '5.9:1 AA', cls: 'wcag-aa' },
+        { name: 'Warning', hex: '#B45309', oklch: 'oklch(0.56 0.146 49)', wcag: '5.0:1 AA', cls: 'wcag-aa' },
+        { name: 'Danger', hex: '#DC2626', oklch: 'oklch(0.58 0.215 27)', wcag: '4.8:1 AA', cls: 'wcag-aa' },
+        { name: 'Border (1px)', hex: '#E4E4E8', oklch: 'oklch(0.92 0.005 286)', wcag: 'Hairline', cls: 'wcag-ui' }
+      ],
+      dark: [
+        { name: 'Background', hex: '#0B0C0F', oklch: 'oklch(0.15 0.007 271)', wcag: 'Холст', cls: 'wcag-ui' },
+        { name: 'Surface / Card', hex: '#13151A', oklch: 'oklch(0.20 0.011 268)', wcag: '+5% L слой', cls: 'wcag-ui' },
+        { name: 'Secondary', hex: '#1B1E26', oklch: 'oklch(0.24 0.016 269)', wcag: 'Подложка', cls: 'wcag-ui' },
+        { name: 'Text Primary', hex: '#F4F5F8', oklch: 'oklch(0.97 0.004 271)', wcag: '16.8:1 AAA', cls: 'wcag-aaa' },
+        { name: 'Text Muted', hex: '#9399A8', oklch: 'oklch(0.68 0.023 268)', wcag: '6.4:1 AA+', cls: 'wcag-aa' },
+        { name: 'Primary', hex: '#818CF8', oklch: 'oklch(0.68 0.158 277)', wcag: '6.1:1 AA+', cls: 'wcag-aa' },
+        { name: 'Info / Accent', hex: '#38BDF8', oklch: 'oklch(0.75 0.139 233)', wcag: '8.5:1 AAA', cls: 'wcag-aaa' },
+        { name: 'Warning', hex: '#F59E0B', oklch: 'oklch(0.77 0.165 70)', wcag: '8.5:1 AAA', cls: 'wcag-aaa' },
+        { name: 'Danger', hex: '#F87171', oklch: 'oklch(0.71 0.166 22)', wcag: '6.6:1 AA+', cls: 'wcag-aa' },
+        { name: 'Border (1px)', hex: '#23262F', oklch: 'oklch(0.27 0.017 271)', wcag: 'Hairline', cls: 'wcag-ui' }
+      ]
+    },
+    '2b': {
+      lightLabel: 'Light · Spatial Mist',
+      darkLabel: 'Dark · Midnight Glass',
+      light: [
+        { name: 'Background', hex: '#F3F6F8', oklch: 'oklch(0.97 0.004 236)', wcag: 'Холст', cls: 'wcag-ui' },
+        { name: 'Surface / Card', hex: '#FFFFFF', oklch: 'oklch(1.00 0.000 0)', wcag: 'Glass 78%', cls: 'wcag-ui' },
+        { name: 'Secondary', hex: '#E7EEF2', oklch: 'oklch(0.94 0.009 232)', wcag: 'Сегменты', cls: 'wcag-ui' },
+        { name: 'Text Primary', hex: '#16202A', oklch: 'oklch(0.24 0.024 249)', wcag: '16.5:1 AAA', cls: 'wcag-aaa' },
+        { name: 'Text Muted', hex: '#526474', oklch: 'oklch(0.49 0.034 245)', wcag: '6.1:1 AA+', cls: 'wcag-aa' },
+        { name: 'Primary', hex: '#0F766E', oklch: 'oklch(0.51 0.086 186)', wcag: '5.5:1 AA', cls: 'wcag-aa' },
+        { name: 'Info / Accent', hex: '#0369A1', oklch: 'oklch(0.50 0.119 243)', wcag: '5.9:1 AA', cls: 'wcag-aa' },
+        { name: 'Warning', hex: '#A16207', oklch: 'oklch(0.55 0.121 66)', wcag: '4.9:1 AA', cls: 'wcag-aa' },
+        { name: 'Danger', hex: '#BE123C', oklch: 'oklch(0.51 0.198 17)', wcag: '6.3:1 AA+', cls: 'wcag-aa' },
+        { name: 'Border', hex: '#D8E2E8', oklch: 'oklch(0.91 0.014 234)', wcag: 'Мягкая', cls: 'wcag-ui' }
+      ],
+      dark: [
+        { name: 'Background', hex: '#0F1419', oklch: 'oklch(0.19 0.013 249)', wcag: 'Холст', cls: 'wcag-ui' },
+        { name: 'Surface / Card', hex: '#182028', oklch: 'oklch(0.24 0.019 249)', wcag: 'Glass 78%', cls: 'wcag-ui' },
+        { name: 'Secondary', hex: '#222D38', oklch: 'oklch(0.29 0.025 249)', wcag: 'Сегменты', cls: 'wcag-ui' },
+        { name: 'Text Primary', hex: '#EEF4F8', oklch: 'oklch(0.96 0.008 237)', wcag: '14.8:1 AAA', cls: 'wcag-aaa' },
+        { name: 'Text Muted', hex: '#8FA5B8', oklch: 'oklch(0.71 0.037 244)', wcag: '6.5:1 AA+', cls: 'wcag-aa' },
+        { name: 'Primary', hex: '#2DD4BF', oklch: 'oklch(0.78 0.133 182)', wcag: '8.8:1 AAA', cls: 'wcag-aaa' },
+        { name: 'Info / Accent', hex: '#38BDF8', oklch: 'oklch(0.75 0.139 233)', wcag: '7.7:1 AAA', cls: 'wcag-aaa' },
+        { name: 'Warning', hex: '#FBBF24', oklch: 'oklch(0.84 0.164 84)', wcag: '9.9:1 AAA', cls: 'wcag-aaa' },
+        { name: 'Danger', hex: '#FB7185', oklch: 'oklch(0.72 0.169 13)', wcag: '6.1:1 AA+', cls: 'wcag-aa' },
+        { name: 'Border', hex: '#283542', oklch: 'oklch(0.32 0.029 249)', wcag: 'Мягкая', cls: 'wcag-ui' }
+      ]
+    },
+    '2c': {
+      lightLabel: 'Light · Warm Study Paper',
+      darkLabel: 'Dark · Charcoal Study',
+      light: [
+        { name: 'Background', hex: '#F7F6F3', oklch: 'oklch(0.97 0.004 91)', wcag: 'Антиблик', cls: 'wcag-ui' },
+        { name: 'Surface / Card', hex: '#FDFCFA', oklch: 'oklch(0.99 0.003 85)', wcag: 'Бумага', cls: 'wcag-ui' },
+        { name: 'Secondary', hex: '#ECEAE4', oklch: 'oklch(0.94 0.008 91)', wcag: 'Подложка', cls: 'wcag-ui' },
+        { name: 'Text Primary', hex: '#2F2E2B', oklch: 'oklch(0.30 0.005 92)', wcag: '13.2:1 AAA', cls: 'wcag-aaa' },
+        { name: 'Text Muted', hex: '#6A665E', oklch: 'oklch(0.51 0.013 85)', wcag: '5.6:1 AA', cls: 'wcag-aa' },
+        { name: 'Primary', hex: '#355C4B', oklch: 'oklch(0.44 0.053 165)', wcag: '7.4:1 AAA', cls: 'wcag-aaa' },
+        { name: 'Info / Accent', hex: '#2F5D8A', oklch: 'oklch(0.47 0.089 250)', wcag: '6.7:1 AA+', cls: 'wcag-aa' },
+        { name: 'Warning', hex: '#9A5B13', oklch: 'oklch(0.53 0.114 63)', wcag: '5.3:1 AA', cls: 'wcag-aa' },
+        { name: 'Danger', hex: '#A93226', oklch: 'oklch(0.50 0.157 30)', wcag: '6.5:1 AA+', cls: 'wcag-aa' },
+        { name: 'Border', hex: '#DFDDD5', oklch: 'oklch(0.90 0.011 95)', wcag: 'Тёплая', cls: 'wcag-ui' }
+      ],
+      dark: [
+        { name: 'Background', hex: '#191919', oklch: 'oklch(0.21 0.000 0)', wcag: 'Уголь', cls: 'wcag-ui' },
+        { name: 'Surface / Card', hex: '#222220', oklch: 'oklch(0.25 0.004 107)', wcag: 'Картон', cls: 'wcag-ui' },
+        { name: 'Secondary', hex: '#2C2B28', oklch: 'oklch(0.29 0.006 92)', wcag: 'Подложка', cls: 'wcag-ui' },
+        { name: 'Text Primary', hex: '#E7E5DF', oklch: 'oklch(0.92 0.008 91)', wcag: '12.7:1 AAA', cls: 'wcag-aaa' },
+        { name: 'Text Muted', hex: '#A09C92', oklch: 'oklch(0.69 0.015 89)', wcag: '5.8:1 AA', cls: 'wcag-aa' },
+        { name: 'Primary', hex: '#6BA388', oklch: 'oklch(0.67 0.072 163)', wcag: '5.5:1 AA', cls: 'wcag-aa' },
+        { name: 'Info / Accent', hex: '#7BA7D2', oklch: 'oklch(0.71 0.079 248)', wcag: '6.3:1 AA+', cls: 'wcag-aa' },
+        { name: 'Warning', hex: '#DDA15E', oklch: 'oklch(0.75 0.110 68)', wcag: '7.1:1 AAA', cls: 'wcag-aaa' },
+        { name: 'Danger', hex: '#E07A6F', oklch: 'oklch(0.69 0.129 27)', wcag: '5.5:1 AA', cls: 'wcag-aa' },
+        { name: 'Border', hex: '#33322E', oklch: 'oklch(0.32 0.007 95)', wcag: 'Тёплая', cls: 'wcag-ui' }
+      ]
+    }
+  };
+
+  /* ---- Realistic Sicilian Najdorf middlegame board position (after 13...b5, White to play 14. Nd5!) ---- */
+  const PIECES = [
+    ['br',0,0], ['bq',2,1], ['br',5,0], ['bk',6,0],
+    ['bb',1,1], ['bb',4,1], ['bn',3,1], ['bn',5,2],
+    ['bp',0,2], ['bp',1,3], ['bp',3,2], ['bp',4,3], ['bp',5,1], ['bp',6,1], ['bp',7,1],
+    ['wp',0,6], ['wp',1,6], ['wp',2,6], ['wp',4,4], ['wp',5,5], ['wp',6,6], ['wp',7,6],
+    ['wn',2,5], ['wb',4,5], ['wb',5,4], ['wq',3,6], ['wr',3,7], ['wr',5,7], ['wk',6,7]
+  ];
+
+  function buildBoardSVG(vid) {
+    const files = ['a','b','c','d','e','f','g','h'];
+    let squares = '';
+    for (let r = 0; r < 8; r++) {
+      for (let c = 0; c < 8; c++) {
+        const isLight = (r + c) % 2 === 0;
+        const x = c * 50, y = r * 50;
+        squares += `<rect x="${x}" y="${y}" width="50" height="50" fill="var(${isLight ? '--v-sq-light' : '--v-sq-dark'})"/>`;
+      }
+    }
+    // Last move highlight: b7 -> b5 (col 1, row 1 -> col 1, row 3)
+    squares += `<rect x="50" y="50" width="50" height="50" fill="var(--v-sq-hi-from)"/>`;
+    squares += `<rect x="50" y="150" width="50" height="50" fill="var(--v-sq-hi-to)"/>`;
+
+    // Coordinates
+    let coords = '';
+    for (let i = 0; i < 8; i++) {
+      coords += `<text x="3" y="${i*50 + 11}" font-size="9.5" font-weight="600" font-family="var(--font-mono)" fill="rgba(17,18,21,0.52)">${8 - i}</text>`;
+      coords += `<text x="${i*50 + 41}" y="396" font-size="9.5" font-weight="600" font-family="var(--font-mono)" fill="rgba(17,18,21,0.52)">${files[i]}</text>`;
+    }
+
+    // Pieces
+    let piecesSvg = '';
+    for (const [id, col, row] of PIECES) {
+      piecesSvg += `<use href="#${id}" x="${col * 50 + 2.5}" y="${row * 50 + 2.5}" width="45" height="45"/>`;
+    }
+
+    // Tactical Arrows: Main recommendation Nc3 -> d5 (col 2,row 5 -> col 3,row 3) + Alt Be3 -> g5 (col 4,row 5 -> col 6,row 3)
+    const arrows = `
+      <defs>
+        <marker id="ah-main-${vid}" markerWidth="5" markerHeight="5" refX="2.5" refY="2.5" orient="auto">
+          <polygon points="0,0 5,2.5 0,5" fill="var(--v-arrow-main)"/>
+        </marker>
+        <marker id="ah-alt-${vid}" markerWidth="5" markerHeight="5" refX="2.5" refY="2.5" orient="auto">
+          <polygon points="0,0 5,2.5 0,5" fill="var(--v-arrow-alt)"/>
+        </marker>
+      </defs>
+      <line x1="225" y1="275" x2="314" y2="186" stroke="var(--v-arrow-alt)" stroke-width="5.5" stroke-linecap="round" marker-end="url(#ah-alt-${vid})"/>
+      <line x1="125" y1="275" x2="169" y2="188" stroke="var(--v-arrow-main)" stroke-width="7.5" stroke-linecap="round" marker-end="url(#ah-main-${vid})"/>
+      <circle cx="175" cy="175" r="21" fill="none" stroke="var(--v-arrow-main)" stroke-width="2.5" stroke-dasharray="4 3"/>
+    `;
+
+    return `<svg class="chessboard-svg" viewBox="0 0 400 400" role="img" aria-label="Шахматная позиция Сицилианской защиты с рекомендованным ходом Кd5">${squares}${coords}${piecesSvg}${arrows}</svg>`;
+  }
+
+  function buildMockupHTML(vid) {
+    const appNames = { '2a': 'ChessMind · Precision', '2b': 'ChessMind', '2c': 'Кабинет · ChessMind' };
+    return `
+      <div class="app-topbar">
+        <div class="app-topbar-left">
+          <div class="win-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+          <span class="app-logo">♞ ${appNames[vid]}</span>
+          <span class="opening-chip">Сицилианская · Найдорф B90</span>
+        </div>
+        <div class="app-topbar-right">
+          <span class="engine-pill">Stockfish 17 · d24</span>
+          <span style="font-family:var(--font-mono);font-size:11px;">100% локально</span>
+        </div>
+      </div>
+
+      <div class="app-grid">
+        <!-- LEFT COLUMN: Eval Graph + Move History + Actions -->
+        <div class="app-col">
+          <div class="col-head">
+            <strong>История ходов</strong>
+            <span style="font-family:var(--font-mono)">Точность 91%</span>
+          </div>
+          <div class="eval-graph-box">
+            <div class="eval-graph-meta"><span>График оценки</span><span style="color:var(--v-ok);font-weight:650">+1.84</span></div>
+            <svg class="eval-graph-svg" viewBox="0 0 210 44" preserveAspectRatio="none" aria-hidden="true">
+              <line x1="0" y1="22" x2="210" y2="22" stroke="var(--v-border-strong)" stroke-dasharray="3 3" stroke-width="1"/>
+              <path d="M0 24 L25 22 L50 20 L75 23 L100 18 L125 26 L150 17 L175 13 L200 9 L200 22 L0 22 Z" fill="var(--v-primary-soft)"/>
+              <polyline points="0,24 25,22 50,20 75,23 100,18 125,26 150,17 175,13 200,9" fill="none" stroke="var(--v-primary)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="200" cy="9" r="3.2" fill="var(--v-primary)"/>
+            </svg>
+          </div>
+          <div class="move-list" data-movelist="${vid}">
+            <div class="move-row">
+              <span class="move-num">10.</span>
+              <button type="button" class="move-cell"><span>Be3</span></button>
+              <button type="button" class="move-cell"><span>Be7</span></button>
+            </div>
+            <div class="move-row">
+              <span class="move-num">11.</span>
+              <button type="button" class="move-cell"><span>f3</span></button>
+              <button type="button" class="move-cell"><span>0-0</span></button>
+            </div>
+            <div class="move-row">
+              <span class="move-num">12.</span>
+              <button type="button" class="move-cell"><span>Qd2</span><span class="mq mq-best">!</span></button>
+              <button type="button" class="move-cell"><span>Nbd7</span></button>
+            </div>
+            <div class="move-row">
+              <span class="move-num">13.</span>
+              <button type="button" class="move-cell"><span>Bc4</span><span class="mq mq-inacc">?!</span></button>
+              <button type="button" class="move-cell"><span>b5</span><span class="mq mq-blunder">?</span></button>
+            </div>
+            <div class="move-row">
+              <span class="move-num">14.</span>
+              <button type="button" class="move-cell active"><span>Nd5!</span><span class="mq mq-brilliant">!!</span></button>
+              <button type="button" class="move-cell" style="color:var(--v-muted)"><span>…</span></button>
+            </div>
+          </div>
+          <div class="left-actions">
+            <button type="button" class="v-btn v-btn-primary v-btn-sm">Анализ</button>
+            <button type="button" class="v-btn v-btn-destructive v-btn-sm">Сдаться</button>
+          </div>
+        </div>
+
+        <!-- CENTER COLUMN: Opponent + Eval Bar + Board + Player -->
+        <div class="app-col app-col-center">
+          <div class="player-strip">
+            <div class="player-id">
+              <span class="avatar">ИИ</span>
+              <div>
+                <div style="font-weight:600;line-height:1.2">Бот-Спарринг <span style="color:var(--v-muted);font-weight:400">1950</span></div>
+                <div class="captured-row">♙♙</div>
+              </div>
+            </div>
+            <span class="clock-pill">11:32</span>
+          </div>
+
+          <div class="board-and-eval">
+            <div class="eval-bar" title="Оценка Stockfish: +1.84 в пользу белых">
+              <div class="eval-black"></div>
+              <div class="eval-white"></div>
+              <span class="eval-label">+1.8</span>
+            </div>
+            <div class="chessboard-wrap">
+              ${buildBoardSVG(vid)}
+            </div>
+          </div>
+
+          <div class="player-strip">
+            <div class="player-id">
+              <span class="avatar" style="background:var(--v-primary-soft);color:var(--v-primary);border-color:var(--v-primary)">ВЫ</span>
+              <div>
+                <div style="font-weight:600;line-height:1.2">Алексей <span style="color:var(--v-muted);font-weight:400">1640</span></div>
+                <div class="captured-row">♟♟♞ <span class="mat-diff">+1</span></div>
+              </div>
+            </div>
+            <span class="clock-pill active-clock">12:48</span>
+          </div>
+        </div>
+
+        <!-- RIGHT COLUMN: AI Coach / Engine / Opening Explorer / Coach Dashboard -->
+        <div class="app-col">
+          <div class="right-tabs" role="tablist" data-rtabs="${vid}">
+            <button type="button" class="rtab active" data-pane="coach" role="tab" aria-selected="true">ИИ-Тренер</button>
+            <button type="button" class="rtab" data-pane="engine" role="tab" aria-selected="false">Движок</button>
+            <button type="button" class="rtab" data-pane="opening" role="tab" aria-selected="false">Дебюты</button>
+            <button type="button" class="rtab" data-pane="dash" role="tab" aria-selected="false">Прогресс</button>
+          </div>
+          <div class="right-body" data-rbody="${vid}">
+            <!-- Pane 1: AI Coach Chat -->
+            <div class="right-pane active" data-pane-content="coach">
+              <div class="engine-strip">
+                <span class="eval-score-chip">+1.84</span>
+                <span class="pv-line">14. Кd5 К×d5 15. e×d5 Фc7</span>
+              </div>
+              <div class="coach-card">
+                <div class="coach-card-head">
+                  <span class="coach-badge">✦ ИИ-Тренер · Разбор хода</span>
+                  <span class="mq mq-brilliant">!! Блестящий</span>
+                </div>
+                <p style="margin:0">
+                  После <span class="inline-move">13…b5?</span> чёрные ослабили пункт <strong>d5</strong>.
+                  Вторжение <span class="inline-move">14. Кd5!</span> использует связку по вертикали d и перехватывает инициативу на ферзевом фланге.
+                </p>
+                <div class="coach-chips">
+                  <span class="coach-chip">Показать линию</span>
+                  <span class="coach-chip">Почему не Сg5?</span>
+                </div>
+              </div>
+              <div class="mini-input-bar">
+                <div class="mini-input">Спросить тренера о позиции…</div>
+                <button type="button" class="v-btn v-btn-primary v-btn-sm">→</button>
+              </div>
+            </div>
+
+            <!-- Pane 2: Live Engine -->
+            <div class="right-pane" data-pane-content="engine">
+              <div class="v-engine-head">
+                <strong>Stockfish 17 NNUE</strong>
+                <span style="font-family:var(--font-mono)">d24 · 3.2M n/s</span>
+              </div>
+              <div class="v-pv-row"><span class="v-pv-score">+1.84</span><span>14. Nd5 Nxd5 15. exd5 Nb6</span></div>
+              <div class="v-pv-row"><span class="v-pv-score" style="color:var(--v-info)">+0.92</span><span>14. Bg5 b4 15. Nce2 a5</span></div>
+              <div class="v-pv-row"><span class="v-pv-score" style="color:var(--v-muted)">+0.41</span><span>14. Bb3 Nc5 15. Kb1 Bb7</span></div>
+            </div>
+
+            <!-- Pane 3: Opening Explorer -->
+            <div class="right-pane" data-pane-content="opening">
+              <div style="font-size:11px;color:var(--v-muted)">База мастеров · 1 420 партий</div>
+              <div class="op-row">
+                <span class="op-move">14. Кd5</span>
+                <span class="op-games">684</span>
+                <div class="wdl-bar"><span class="wdl-w" style="width:54%">54%</span><span class="wdl-d" style="width:28%">28</span><span class="wdl-b" style="width:18%">18</span></div>
+              </div>
+              <div class="op-row">
+                <span class="op-move">14. Сg5</span>
+                <span class="op-games">492</span>
+                <div class="wdl-bar"><span class="wdl-w" style="width:43%">43%</span><span class="wdl-d" style="width:32%">32</span><span class="wdl-b" style="width:25%">25</span></div>
+              </div>
+              <div class="op-row">
+                <span class="op-move">14. Сb3</span>
+                <span class="op-games">244</span>
+                <div class="wdl-bar"><span class="wdl-w" style="width:39%">39%</span><span class="wdl-d" style="width:34%">34</span><span class="wdl-b" style="width:27%">27</span></div>
+              </div>
+            </div>
+
+            <!-- Pane 4: Coach Dashboard -->
+            <div class="right-pane" data-pane-content="dash">
+              <div class="dash-kpi-grid">
+                <div class="dash-kpi"><small>Точность за неделю</small><strong style="color:var(--v-ok)">88.4%</strong></div>
+                <div class="dash-kpi"><small>Зевки / партия</small><strong style="color:var(--v-primary)">0.6 ↓</strong></div>
+                <div class="dash-kpi"><small>Решено задач</small><strong>42 / 50</strong></div>
+                <div class="dash-kpi"><small>Слабый этап</small><strong style="font-size:12px;color:var(--v-warning)">Эндшпиль</strong></div>
+              </div>
+              <div class="coach-card" style="padding:9px 10px">
+                <strong style="font-size:11.5px;display:block;margin-bottom:3px">План на сегодня</strong>
+                <span style="color:var(--v-muted);font-size:11px">Закрепить атаку на пункт d5 в Сицилианской защите (3 позиции).</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function buildPaletteHTML(vid) {
+    const p = PALETTES[vid];
+    const renderCol = (label, modeTag, list) => `
+      <div class="palette-panel">
+        <div class="palette-panel-head">
+          <span>${label}</span>
+          <span class="mode-pill">${modeTag} · клик = копировать</span>
+        </div>
+        <div class="swatch-grid">
+          ${list.map(t => `
+            <button type="button" class="swatch-card" data-copy-hex="${t.hex}" title="Нажмите, чтобы скопировать ${t.hex}">
+              <span class="swatch-chip" style="background:${t.hex}"></span>
+              <span class="swatch-meta">
+                <span class="swatch-name">
+                  <span>${t.name}</span>
+                  <span class="wcag-badge ${t.cls}">${t.wcag}</span>
+                </span>
+                <span class="swatch-hex">${t.hex}</span>
+                <span class="swatch-oklch">${t.oklch}</span>
+              </span>
+            </button>
+          `).join('')}
+        </div>
+      </div>
+    `;
+    return renderCol(p.lightLabel, 'LIGHT', p.light) + renderCol(p.darkLabel, 'DARK', p.dark);
+  }
+
+  function buildKitHTML(vid) {
+    return `
+      <!-- Buttons & Segmented Tabs -->
+      <div class="kit-block">
+        <div class="kit-label">Кнопки (hover / focus-visible) и Segmented Tabs</div>
+        <div class="btn-row" style="margin-bottom:14px">
+          <button type="button" class="v-btn v-btn-primary">Запустить анализ</button>
+          <button type="button" class="v-btn v-btn-secondary">Подсказка</button>
+          <button type="button" class="v-btn v-btn-outline">Экспорт PGN</button>
+          <button type="button" class="v-btn v-btn-destructive">Сдаться</button>
+          <button type="button" class="v-btn v-btn-ghost">Сбросить</button>
+        </div>
+        <div class="v-segmented" role="tablist" data-kit-seg="${vid}">
+          <button type="button" class="v-seg-btn active">ИИ-Тренер</button>
+          <button type="button" class="v-seg-btn">Движок (Multi-PV)</button>
+          <button type="button" class="v-seg-btn">Дебюты</button>
+          <button type="button" class="v-seg-btn">Дашборд</button>
+        </div>
+      </div>
+
+      <!-- Move Quality Badges -->
+      <div class="kit-block">
+        <div class="kit-label">Бейджи качества ходов (Move Quality Badges)</div>
+        <div class="badge-row">
+          <span class="v-qbadge qb-brilliant"><code>!!</code> Блестящий</span>
+          <span class="v-qbadge qb-best"><code>!</code> Лучший ход</span>
+          <span class="v-qbadge qb-good"><code>✓</code> Хороший</span>
+          <span class="v-qbadge qb-book"><code>📖</code> Книжный</span>
+          <span class="v-qbadge qb-inacc"><code>?!</code> Неточность</span>
+          <span class="v-qbadge qb-mistake"><code>?</code> Ошибка</span>
+          <span class="v-qbadge qb-blunder"><code>??</code> Зевок</span>
+        </div>
+      </div>
+
+      <!-- AI Coach Chat Bubble -->
+      <div class="kit-block">
+        <div class="kit-label">Карточка сообщения ИИ-Тренера (Chat Bubble)</div>
+        <div class="coach-card">
+          <div class="coach-card-head">
+            <span class="coach-badge">✦ ИИ-Тренер · Стратегический разбор</span>
+            <span style="font-family:var(--font-mono);font-size:10.5px;color:var(--v-muted)">Ход 14 · Белые</span>
+          </div>
+          <p style="margin:0">
+            Отличная находка! Ход <span class="inline-move">14. Кd5!</span> форсирует взятие и открывает диагональ для слона <span class="inline-move">c4</span>.
+            Если чёрные ответят <span class="inline-move">14…С×d5</span>, следует <span class="inline-move">15. С×d5</span> с двойным ударом на ладью и центр.
+          </p>
+          <div class="coach-chips">
+            <span class="coach-chip">Разыграть с этой позиции</span>
+            <span class="coach-chip">Добавить в карточки повторения</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Engine Analysis Card & Opening Explorer Row -->
+      <div class="kit-block" style="display:flex;flex-direction:column;gap:12px">
+        <div>
+          <div class="kit-label">Карточка движка (Stockfish Multi-PV)</div>
+          <div class="v-engine-card">
+            <div class="v-engine-head">
+              <strong>Stockfish 17 NNUE · Локально</strong>
+              <span style="font-family:var(--font-mono)">Глубина 24 · 3.4M узл/с</span>
+            </div>
+            <div class="v-pv-row"><span class="v-pv-score">+1.84</span><span>14. Nd5 Nxd5 15. exd5 Nb6 16. Bb3</span></div>
+            <div class="v-pv-row"><span class="v-pv-score" style="color:var(--v-info)">+0.92</span><span>14. Bg5 b4 15. Nce2 a5 16. Kb1</span></div>
+          </div>
+        </div>
+        <div>
+          <div class="kit-label">Строка Opening Explorer (W / D / L)</div>
+          <div class="op-row">
+            <span class="op-move">14. Кd5</span>
+            <span class="op-games">684 игр</span>
+            <div class="wdl-bar">
+              <span class="wdl-w" style="width:54%">54%</span>
+              <span class="wdl-d" style="width:28%">28%</span>
+              <span class="wdl-b" style="width:18%">18%</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  /* ---- Populate all 3 variants ---- */
+  ['2a', '2b', '2c'].forEach(vid => {
+    document.querySelector(`[data-mockup="${vid}"]`).innerHTML = buildMockupHTML(vid);
+    document.querySelector(`[data-palette="${vid}"]`).innerHTML = buildPaletteHTML(vid);
+    document.querySelector(`[data-kit="${vid}"]`).innerHTML = buildKitHTML(vid);
+  });
+
+  /* ---- Global & Local Theme State Management ---- */
+  const rootEl = document.documentElement;
+  const mediaDark = window.matchMedia('(prefers-color-scheme: dark)');
+
+  function syncLocalButtons(vid, mode) {
+    document.querySelectorAll(`[data-local-toggle="${vid}"]`).forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.mode === mode);
+    });
+  }
+
+  function applyGlobalTheme(choice) {
+    const resolved = choice === 'system' ? (mediaDark.matches ? 'dark' : 'light') : choice;
+    rootEl.setAttribute('data-theme', resolved);
+    document.querySelectorAll('[data-global-theme]').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.globalTheme === choice);
+    });
+    // Sync all variant canvases to match the global theme toggle
+    document.querySelectorAll('.variant-canvas').forEach(canvas => {
+      canvas.setAttribute('data-vtheme', resolved);
+      syncLocalButtons(canvas.dataset.variant, resolved);
+    });
+  }
+
+  document.querySelectorAll('[data-global-theme]').forEach(btn => {
+    btn.addEventListener('click', () => applyGlobalTheme(btn.dataset.globalTheme));
+  });
+
+  mediaDark.addEventListener('change', () => {
+    const sysBtn = document.querySelector('[data-global-theme="system"]');
+    if (sysBtn && sysBtn.classList.contains('active')) applyGlobalTheme('system');
+  });
+
+  // Per-variant local Light/Dark override buttons
+  document.querySelectorAll('[data-local-toggle]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const vid = btn.dataset.localToggle;
+      const mode = btn.dataset.mode;
+      const canvas = document.querySelector(`.variant-canvas[data-variant="${vid}"]`);
+      if (canvas) canvas.setAttribute('data-vtheme', mode);
+      syncLocalButtons(vid, mode);
+    });
+  });
+
+  /* ---- Interactive Mockup Tabs, Move Selection & Kit Segmented Controls ---- */
+  document.addEventListener('click', (e) => {
+    // Mockup right-column tabs
+    const rtab = e.target.closest('.rtab');
+    if (rtab) {
+      const bar = rtab.closest('[data-rtabs]');
+      const vid = bar.dataset.rtabs;
+      const pane = rtab.dataset.pane;
+      bar.querySelectorAll('.rtab').forEach(b => {
+        const on = b === rtab;
+        b.classList.toggle('active', on);
+        b.setAttribute('aria-selected', on ? 'true' : 'false');
+      });
+      const body = document.querySelector(`[data-rbody="${vid}"]`);
+      body.querySelectorAll('.right-pane').forEach(p => {
+        p.classList.toggle('active', p.dataset.paneContent === pane);
+      });
+      return;
+    }
+
+    // Mockup clickable move history cells
+    const mcell = e.target.closest('.move-cell');
+    if (mcell) {
+      const list = mcell.closest('[data-movelist]');
+      list.querySelectorAll('.move-cell').forEach(c => c.classList.remove('active'));
+      mcell.classList.add('active');
+      return;
+    }
+
+    // Kit segmented buttons
+    const segBtn = e.target.closest('.v-seg-btn');
+    if (segBtn) {
+      const seg = segBtn.closest('.v-segmented');
+      seg.querySelectorAll('.v-seg-btn').forEach(b => b.classList.remove('active'));
+      segBtn.classList.add('active');
+      return;
+    }
+
+    // Copy HEX color swatch
+    const swatch = e.target.closest('[data-copy-hex]');
+    if (swatch) {
+      const hex = swatch.dataset.copyHex;
+      if (navigator.clipboard) navigator.clipboard.writeText(hex).catch(() => {});
+      const toast = document.getElementById('copyToast');
+      toast.textContent = `Скопировано: ${hex}`;
+      toast.classList.add('show');
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => toast.classList.remove('show'), 1500);
+    }
+  });
+})();
+</script>
+</body>
+</html>

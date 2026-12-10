@@ -25,6 +25,10 @@
               window.matchMedia &&
               window.matchMedia("(prefers-color-scheme: dark)").matches);
           document.documentElement.classList.toggle("dark", isDark);
+          var design = localStorage.getItem("chess-design-theme");
+          if (design && design !== "default") {
+            document.documentElement.setAttribute("data-design-theme", design);
+          }
         } catch (e) {}
       })();
     </script>
