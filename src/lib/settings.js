@@ -6,14 +6,14 @@ const OLD_DEFAULT_RATE = 1.05;
 export const DEFAULT_TTS_SETTINGS = {
   enabled: true,
   autoSpeak: true,
-  engine: "piper", // "piper" (local) | "edge" (online) | "browser"
+  engine: "piper", // "piper" (local/WASM) | "piper-wasm" (browser WASM) | "edge" (online) | "browser"
   voice: "ru-RU-DmitryNeural", // Edge voice
   piperVoice: "ru_RU-denis-medium",
   rate: 0.95,
   schema: TTS_SETTINGS_SCHEMA,
 };
 
-export const TTS_ENGINES = ["piper", "edge", "browser"];
+export const TTS_ENGINES = ["piper", "piper-wasm", "edge", "browser"];
 
 /** Local Piper voices (download with `npm run tts:model`). */
 export const PIPER_VOICES = [
@@ -229,7 +229,7 @@ const voiceLang = (voices, id) => voices.find((voice) => voice.id === id)?.lang;
 
 /** Language ("ru" | "en") of the voice the given engine speaks with. */
 export const getTtsVoiceLang = (settings) =>
-  settings.engine === "piper"
+  settings.engine === "piper" || settings.engine === "piper-wasm"
     ? voiceLang(PIPER_VOICES, settings.piperVoice)
     : voiceLang(EDGE_VOICES, settings.voice);
 

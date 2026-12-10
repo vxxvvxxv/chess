@@ -611,16 +611,52 @@ export const TRANSLATIONS = {
     "settings.ttsEnable": "Включить озвучку",
     "settings.ttsAuto": "Автоозвучка ответов ИИ",
     "settings.ttsEngine": "Движок озвучки",
-    "settings.ttsEnginePiper": "Piper (локально, быстро)",
-    "settings.ttsEngineEdge": "Edge Neural (онлайн)",
+    "settings.ttsEnginePiper": "Piper (авто: локально / браузер WASM)",
+    "settings.ttsEnginePiperWasm": "Piper WASM (в браузере, офлайн)",
+    "settings.ttsEngineEdge": "Edge Neural (онлайн, локальный сервер)",
     "settings.ttsEngineBrowser": "Браузерный (системный голос)",
     "settings.ttsPiperMissing":
-      "Модель Piper не установлена — выполните npm run tts:model. Пока используется Edge, затем голос браузера.",
+      "Локальная модель Piper не установлена — выполните pnpm run tts:model (или выберите «Piper WASM (в браузере)»).",
     "settings.ttsFallbackHint":
-      "Если движок недоступен: Piper → Edge → голос браузера.",
+      "На статическом сайте (GitHub Pages) Piper автоматически работает прямо в браузере через WASM; на локальном сервере: Piper → Edge → голос браузера.",
+    "settings.ttsWasmCached": "Голос кэширован в браузере (работает офлайн)",
+    "settings.ttsWasmNotCached":
+      "При первом запуске скачаются WASM-движок и голос (~92 МБ, 1 раз, сохранится в браузере).",
+    "settings.ttsWasmDownloadBtn": "Скачать голос заранее",
+    "settings.ttsWasmDownloading": "Загрузка: {pct}%…",
+    "settings.ttsWasmClearCache": "Очистить кэш WASM",
     "tts.loading": "Готовлю озвучку…",
     "tts.piperUnavailable":
       "Локальный Piper недоступен ({reason}). Озвучиваю через Edge.",
+    "tts.piperWasmFailed":
+      "Браузерный Piper WASM не загрузился ({reason}). Переключаюсь на голос браузера.",
+    "tts.wasmFile.onnx": "ONNX Runtime (WASM)",
+    "tts.wasmFile.phonemizer": "Фонемайзер Piper (WASM)",
+    "tts.wasmFile.espeakData": "Словарь фонем (eSpeak-NG)",
+    "tts.wasmFile.voiceModel": "Голосовая модель Piper",
+    "tts.wasmDownloadTitle": "Загрузка голоса Piper (WASM)",
+    "tts.wasmInitTitle": "Запуск нейросети Piper…",
+    "tts.wasmReadyTitle": "Голос Piper готов!",
+    "tts.wasmErrorTitle": "Не удалось загрузить Piper WASM",
+    "tts.wasmCanPlayBadge": "Можно играть",
+    "tts.wasmCanPlayDesc":
+      "Загрузка идёт в фоне — можно спокойно играть и делать ходы. После скачивания файлы сохранятся в браузере офлайн.",
+    "tts.wasmInitDesc":
+      "Все файлы скачаны. Компилирую WASM и запускаю модель (можно продолжать играть)…",
+    "tts.wasmReadyDesc":
+      "Все WASM-файлы и голос сохранены в браузере — дальше озвучка работает офлайн без скачивания.",
+    "tts.wasmErrorDesc":
+      "Ошибка ({reason}). Пока используется системная озвучка браузера.",
+    "tts.wasmDownloadedOf": "Скачано {loaded} из {total} ({pct}%)",
+    "tts.wasmRemaining": "осталось {left}",
+    "tts.wasmRemainingShort": "осталось {left}",
+    "tts.wasmFinalizing": "подготовка…",
+    "tts.wasmEta": "примерно {eta}",
+    "tts.wasmCachedShort": "в кэше",
+    "tts.wasmCollapse": "Свернуть",
+    "tts.wasmExpand": "Развернуть прогресс загрузки",
+    "tts.wasmCancel": "Отменить загрузку",
+    "tts.wasmRetry": "Повторить",
     "tts.edgeFailed":
       "Edge TTS не ответил ({reason}). Пробую системный голос браузера.",
     "tts.noBrowserVoice":
@@ -1235,16 +1271,52 @@ export const TRANSLATIONS = {
     "settings.ttsEnable": "Enable voiceover",
     "settings.ttsAuto": "Auto-speak AI replies",
     "settings.ttsEngine": "TTS Engine",
-    "settings.ttsEnginePiper": "Piper (local, fast)",
-    "settings.ttsEngineEdge": "Edge Neural (online)",
+    "settings.ttsEnginePiper": "Piper (auto: local / browser WASM)",
+    "settings.ttsEnginePiperWasm": "Piper WASM (in-browser, offline)",
+    "settings.ttsEngineEdge": "Edge Neural (online, local server)",
     "settings.ttsEngineBrowser": "Browser (system voice)",
     "settings.ttsPiperMissing":
-      "Piper model is not installed — run npm run tts:model. Edge and then the browser voice are used meanwhile.",
+      "Local Piper model is not installed — run pnpm run tts:model (or choose “Piper WASM (in-browser)”).",
     "settings.ttsFallbackHint":
-      "If an engine is unavailable: Piper → Edge → browser voice.",
+      "On static hosting (GitHub Pages), Piper automatically runs in-browser via WASM; on local dev server: Piper → Edge → browser voice.",
+    "settings.ttsWasmCached": "Voice cached in browser (works offline)",
+    "settings.ttsWasmNotCached":
+      "First run downloads WASM runtime & voice (~92 MB once, cached offline in browser).",
+    "settings.ttsWasmDownloadBtn": "Pre-download voice",
+    "settings.ttsWasmDownloading": "Downloading: {pct}%…",
+    "settings.ttsWasmClearCache": "Clear WASM cache",
     "tts.loading": "Preparing voice…",
     "tts.piperUnavailable":
       "Local Piper is unavailable ({reason}). Speaking via Edge.",
+    "tts.piperWasmFailed":
+      "Browser Piper WASM failed ({reason}). Falling back to browser voice.",
+    "tts.wasmFile.onnx": "ONNX Runtime (WASM)",
+    "tts.wasmFile.phonemizer": "Piper Phonemizer (WASM)",
+    "tts.wasmFile.espeakData": "Phoneme Data (eSpeak-NG)",
+    "tts.wasmFile.voiceModel": "Piper Voice Model",
+    "tts.wasmDownloadTitle": "Downloading Piper Voice (WASM)",
+    "tts.wasmInitTitle": "Starting Piper neural engine…",
+    "tts.wasmReadyTitle": "Piper voice is ready!",
+    "tts.wasmErrorTitle": "Piper WASM download failed",
+    "tts.wasmCanPlayBadge": "Safe to play",
+    "tts.wasmCanPlayDesc":
+      "Downloading in the background — you can keep playing normally. Once downloaded, files stay cached offline in your browser.",
+    "tts.wasmInitDesc":
+      "All files downloaded. Compiling WASM & warming up voice model (you can keep playing)…",
+    "tts.wasmReadyDesc":
+      "All WASM binaries and voice model are cached in your browser for instant offline speech.",
+    "tts.wasmErrorDesc":
+      "Error ({reason}). Using the browser's built-in voice meanwhile.",
+    "tts.wasmDownloadedOf": "Downloaded {loaded} / {total} ({pct}%)",
+    "tts.wasmRemaining": "{left} left",
+    "tts.wasmRemainingShort": "{left} left",
+    "tts.wasmFinalizing": "finishing…",
+    "tts.wasmEta": "about {eta}",
+    "tts.wasmCachedShort": "cached",
+    "tts.wasmCollapse": "Minimize",
+    "tts.wasmExpand": "Expand download progress",
+    "tts.wasmCancel": "Cancel download",
+    "tts.wasmRetry": "Retry",
     "tts.edgeFailed":
       "Edge TTS did not respond ({reason}). Trying the browser's system voice.",
     "tts.noBrowserVoice":

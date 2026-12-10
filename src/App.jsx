@@ -16,6 +16,7 @@ import MobilePanelTabs from "@/components/mobile-panel-tabs";
 import MoveHistorySidebar from "@/components/move-history-sidebar";
 import OpeningDrillMode from "@/components/opening-drill-mode";
 import OpeningStatsPanel from "@/components/opening-stats-panel";
+import PiperDownloadBanner from "@/components/piper-download-banner";
 import PositionSetupDialog from "@/components/position-setup-dialog";
 import PuzzleMode from "@/components/puzzle-mode";
 import SavedGamesDialog from "@/components/saved-games-dialog";
@@ -2210,6 +2211,8 @@ const App = () => {
         open={openingStatsOpen}
         onClose={() => setOpeningStatsOpen(false)}
       />
+
+      <PiperDownloadBanner />
     </div>
   );
 };

@@ -4,6 +4,10 @@ import { stripBoardMarkers } from "@/lib/board-annotations";
 import { tablesForSpeech } from "@/lib/markdown-tables";
 import { t } from "@/lib/i18n";
 import {
+  isBrowserPiperSupported,
+  synthesizeWithPiperWasm,
+} from "@/lib/piper-wasm";
+import {
   DEFAULT_TTS_SETTINGS,
   EDGE_VOICES,
   getCoachLanguage,
@@ -361,10 +365,42 @@ export const buildSpeechSegments = (rawText, cues = [], lang = "ru") => {
 // engines stream into a plain <audio> element: POST /api/tts returns a stream
 // URL and audio starts while the rest is still being synthesized.
 
+/**
+ * True when running against a local dev server (localhost / 127.0.0.1 / ::1)
+ * where the Vite `/api/tts` middleware can run native Piper / Edge TTS.
+ * On static hosts such as GitHub Pages this is false, so Piper routes directly
+ * to in-browser Piper WASM without making doomed `/api/tts` requests.
+ */
+export const isLocalApiHost = () => {
+  if (typeof window === "undefined") return true;
+  const host = String(window.location?.hostname || "").toLowerCase();
+  return (
+    !host ||
+    host === "localhost" ||
+    host === "127.0.0.1" ||
+    host === "::1" ||
+    host === "[::1]" ||
+    host.endsWith(".localhost") ||
+    /^127(?:\.\d{1,3}){3}$/.test(host)
+  );
+};
+
 const ENGINE_CHAINS = {
   piper: ["piper", "edge", "browser"],
+  "piper-wasm": ["piper-wasm", "browser"],
   edge: ["edge", "browser"],
   browser: ["browser"],
+};
+
+export const resolveEngineChain = (engine) => {
+  if (engine === "piper-wasm") return ENGINE_CHAINS["piper-wasm"];
+  if (engine === "piper" && !isLocalApiHost() && isBrowserPiperSupported()) {
+    return ENGINE_CHAINS["piper-wasm"];
+  }
+  if (engine === "edge" && !isLocalApiHost()) {
+    return ENGINE_CHAINS.browser;
+  }
+  return ENGINE_CHAINS[engine] || ENGINE_CHAINS.piper;
 };
 // No sound within this time → treat the engine as failed and fall back.
 const SERVER_START_TIMEOUT_MS = 15_000;
@@ -794,6 +830,120 @@ const playPiperSegments = ({ segments, voice, rate, seq }) => {
   });
 };
 
+/**
+ * In-browser Piper WASM through Web Audio (or <audio> fallback), segment by
+ * segment with synchronized board move cues (`cues`). Works on GitHub Pages
+ * with zero backend; downloads & caches WASM/ONNX files with live progress.
+ */
+const playPiperWasmSegments = ({
+  segments,
+  voice,
+  rate,
+  seq,
+  onStart = null,
+}) => {
+  const controller = new AbortController();
+  currentAbortController = controller;
+  const playbackRate = Math.max(0.5, Math.min(1.5, Number(rate) || 1));
+
+  return new Promise((resolve) => {
+    let settled = false;
+    let started = false;
+    let finishTimer = null;
+    const settle = (result) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(finishTimer);
+      if (cancelCurrentPlayback === cancel) cancelCurrentPlayback = null;
+      if (result.status !== "played") stopAllSources();
+      resolve(result);
+    };
+    const cancel = () => {
+      controller.abort();
+      settle({ status: "aborted" });
+    };
+    cancelCurrentPlayback = cancel;
+
+    (async () => {
+      const context = await getRunningAudioContext();
+      if (settled) return;
+      if (!context) {
+        settle({ status: "blocked" });
+        return;
+      }
+
+      let playHead = 0;
+      for (const segment of segments) {
+        if (settled) return;
+        const wavBlob = await synthesizeWithPiperWasm({
+          text: segment.text,
+          voiceId: voice,
+          signal: controller.signal,
+        });
+        if (settled) return;
+        if (!wavBlob || wavBlob.size <= 44) continue;
+
+        const arrayBuf = await wavBlob.arrayBuffer();
+        if (settled) return;
+        const bytes = new Uint8Array(arrayBuf);
+        const sampleRate = new DataView(arrayBuf).getUint32(24, true) || 22050;
+        const pcmBytes = bytes.subarray(44);
+        if (pcmBytes.length < 2) continue;
+
+        const evenLen = pcmBytes.length - (pcmBytes.length % 2);
+        const samples = pcm16ToFloat32(pcmBytes.subarray(0, evenLen));
+        const buffer = context.createBuffer(1, samples.length, sampleRate);
+        buffer.copyToChannel(samples, 0);
+
+        const source = context.createBufferSource();
+        source.buffer = buffer;
+        source.playbackRate.value = playbackRate;
+        source.connect(context.destination);
+
+        const segStart = Math.max(playHead, context.currentTime + 0.03);
+        const segDuration = buffer.duration / playbackRate;
+        source.start(segStart);
+        trackSource(source);
+
+        if (!started) {
+          started = true;
+          if (isCurrent(seq)) setStatus("speaking");
+          onStart?.();
+        }
+
+        for (const cue of segment.cues || []) {
+          const offsetSec =
+            cue.fraction > 0
+              ? segDuration * cue.fraction + (cue.delay || 0) / playbackRate
+              : (cue.delay || 0) / playbackRate;
+          scheduleCue(segStart + offsetSec - context.currentTime, cue.run, seq);
+        }
+
+        playHead = segStart + segDuration + (segment.pause || 0) / playbackRate;
+      }
+
+      if (!started) {
+        settle({ status: "failed", reason: "empty audio" });
+        return;
+      }
+      finishTimer = setTimeout(
+        () => settle({ status: "played" }),
+        Math.max(0, (playHead - context.currentTime) * 1000) + 50,
+      );
+    })().catch((error) => {
+      if (settled) return;
+      if (!isCurrent(seq) || error?.name === "AbortError") {
+        settle({ status: "aborted" });
+        return;
+      }
+      settle({
+        status: started ? "interrupted" : "failed",
+        reason: error?.message || "Piper WASM error",
+      });
+    });
+  });
+};
+
 const sleepCancelable = (seconds, signal, seq) =>
   new Promise((resolve) => {
     const ms = Math.max(0, Math.round(seconds * 1000));
@@ -1147,6 +1297,7 @@ const pickVoice = (voices, current, lang) =>
 
 const FALLBACK_MESSAGES = {
   piper: "tts.piperUnavailable",
+  "piper-wasm": "tts.piperWasmFailed",
   edge: "tts.edgeFailed",
 };
 
@@ -1192,7 +1343,7 @@ export const speakText = async (
   setStatus("loading");
 
   const rate = settings.rate || DEFAULT_TTS_SETTINGS.rate;
-  const chain = ENGINE_CHAINS[settings.engine] || ENGINE_CHAINS.piper;
+  const chain = resolveEngineChain(settings.engine);
   const finish = () => {
     if (isCurrent(seq)) stopSpeaking();
   };
@@ -1208,6 +1359,14 @@ export const speakText = async (
         text: spokenText,
         cues,
         lang,
+        rate,
+        seq,
+      });
+    } else if (engine === "piper-wasm") {
+      const segments = buildSpeechSegments(rawText, cues, lang);
+      result = await playPiperWasmSegments({
+        segments,
+        voice: pickVoice(PIPER_VOICES, settings.piperVoice, lang),
         rate,
         seq,
       });
@@ -1285,6 +1444,7 @@ const warmedVoices = new Set();
 /** Preload the Piper model in the dev server so the first phrase is instant. */
 export const prewarmTts = () => {
   try {
+    if (!isLocalApiHost()) return;
     const settings = getTtsSettings();
     if (!settings.enabled || settings.engine !== "piper") return;
     if (warmedVoices.has(settings.piperVoice)) return;
@@ -1301,6 +1461,7 @@ export const prewarmTts = () => {
 
 /** Which server engines can run right now (for the settings dialog). */
 export const fetchTtsEngineStatus = async () => {
+  if (!isLocalApiHost()) return null;
   try {
     const response = await fetch("/api/tts/engines");
     if (!response.ok) return null;
@@ -1324,7 +1485,9 @@ export const prefetchTtsSegment = async (
     ? { ...getTtsSettings(), ...overrideSettings }
     : getTtsSettings();
   const engine = settings.engine;
-  if (engine !== "piper" && engine !== "edge") return null;
+  if (!isLocalApiHost() || (engine !== "piper" && engine !== "edge")) {
+    return null;
+  }
   const lang = getTtsVoiceLang(settings) || getCoachLanguage() || "ru";
   const text = normalizeChessTextForSpeech(rawText, lang);
   if (!text) return null;
@@ -1365,14 +1528,14 @@ export const playTtsSegment = async (
   setStatus("loading");
 
   const rate = settings.rate || DEFAULT_TTS_SETTINGS.rate;
-  const chain = ENGINE_CHAINS[settings.engine] || ENGINE_CHAINS.piper;
+  const chain = resolveEngineChain(settings.engine);
 
   for (let index = 0; index < chain.length; index += 1) {
     const engine = chain[index];
     if (!isCurrent(seq)) return { status: "aborted" };
 
     const voice =
-      engine === "piper"
+      engine === "piper" || engine === "piper-wasm"
         ? pickVoice(PIPER_VOICES, settings.piperVoice, lang)
         : pickVoice(EDGE_VOICES, settings.voice, lang);
 
@@ -1382,6 +1545,15 @@ export const playTtsSegment = async (
         rawText,
         text: spokenText,
         lang,
+        rate,
+        seq,
+        onStart,
+      });
+    } else if (engine === "piper-wasm") {
+      const segments = [{ text: spokenText, pause: 0, cues: [] }];
+      result = await playPiperWasmSegments({
+        segments,
+        voice,
         rate,
         seq,
         onStart,

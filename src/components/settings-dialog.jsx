@@ -1,4 +1,14 @@
-import { Key, Volume2, Square, Languages, Sparkles } from "lucide-react";
+import {
+  Key,
+  Volume2,
+  Square,
+  Languages,
+  Sparkles,
+  Download,
+  Trash2,
+  CheckCircle2,
+  Loader2,
+} from "lucide-react";
 import { useState, useEffect } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -14,6 +24,13 @@ import useI18n from "@/hooks/use-i18n";
 import { CLAUDE_MODELS } from "@/lib/claude-ai";
 import { GEMINI_MODELS } from "@/lib/google-ai";
 import { setLanguage as applyGlobalLanguage } from "@/lib/i18n";
+import {
+  clearPiperWasmCache,
+  ensurePiperVoiceReady,
+  getPiperDownloadState,
+  listCachedPiperVoices,
+  subscribePiperDownload,
+} from "@/lib/piper-wasm";
 import {
   alignTtsVoicesToLanguage,
   EDGE_VOICES,
@@ -34,7 +51,12 @@ import {
   saveTtsSettings,
   getApiKey,
 } from "@/lib/settings";
-import { fetchTtsEngineStatus, speakText, stopSpeaking } from "@/lib/tts";
+import {
+  fetchTtsEngineStatus,
+  isLocalApiHost,
+  speakText,
+  stopSpeaking,
+} from "@/lib/tts";
 
 const OPENAI_MODELS = [
   { id: "gpt-4o-mini", label: "GPT-4o Mini" },
@@ -62,8 +84,12 @@ const SettingsDialog = ({ open, onOpenChange }) => {
   const [ttsVoice, setTtsVoice] = useState("ru-RU-DmitryNeural");
   const [ttsPiperVoice, setTtsPiperVoice] = useState("ru_RU-denis-medium");
   const [engineStatus, setEngineStatus] = useState(null);
+  const [cachedWasmVoices, setCachedWasmVoices] = useState([]);
+  const [wasmDownload, setWasmDownload] = useState(getPiperDownloadState);
   const [ttsRate, setTtsRate] = useState(0.95);
   const [testingVoice, setTestingVoice] = useState(false);
+
+  useEffect(() => subscribePiperDownload(setWasmDownload), []);
 
   useEffect(() => {
     if (!open) return;
@@ -91,10 +117,18 @@ const SettingsDialog = ({ open, onOpenChange }) => {
     fetchTtsEngineStatus().then((status) => {
       if (!cancelled) setEngineStatus(status);
     });
+    listCachedPiperVoices().then((voices) => {
+      if (!cancelled) setCachedWasmVoices(voices);
+    });
     return () => {
       cancelled = true;
     };
   }, [open]);
+
+  useEffect(() => {
+    if (!open || wasmDownload.phase !== "ready") return;
+    listCachedPiperVoices().then(setCachedWasmVoices).catch(() => {});
+  }, [open, wasmDownload.phase]);
 
   const handleSave = () => {
     const parsedElo = Math.max(
@@ -418,6 +452,9 @@ const SettingsDialog = ({ open, onOpenChange }) => {
                   className="flex h-8 w-full rounded-md border border-input bg-background px-2 text-xs"
                 >
                   <option value="piper">{t("settings.ttsEnginePiper")}</option>
+                  <option value="piper-wasm">
+                    {t("settings.ttsEnginePiperWasm")}
+                  </option>
                   <option value="edge">{t("settings.ttsEngineEdge")}</option>
                   <option value="browser">
                     {t("settings.ttsEngineBrowser")}
@@ -429,22 +466,33 @@ const SettingsDialog = ({ open, onOpenChange }) => {
                 <label className="text-[11px] text-muted-foreground">
                   {t("settings.ttsVoice")}
                 </label>
-                {ttsEngine === "piper" ? (
+                {ttsEngine === "piper" || ttsEngine === "piper-wasm" ? (
                   <select
                     value={ttsPiperVoice}
                     disabled={!ttsEnabled}
                     onChange={(e) => setTtsPiperVoice(e.target.value)}
                     className="flex h-8 w-full rounded-md border border-input bg-background px-2 text-xs"
                   >
-                    {PIPER_VOICES.map((v) => (
-                      <option key={v.id} value={v.id}>
-                        {v.label}
-                        {engineStatus?.piper &&
-                        !engineStatus.piper.voices?.includes(v.id)
+                    {PIPER_VOICES.map((v) => {
+                      const usesBrowserWasm =
+                        ttsEngine === "piper-wasm" || !isLocalApiHost();
+                      const isCached = usesBrowserWasm
+                        ? cachedWasmVoices.includes(v.id)
+                        : engineStatus?.piper?.voices?.includes(v.id);
+                      const suffix = usesBrowserWasm
+                        ? isCached
+                          ? " ✓"
+                          : ""
+                        : engineStatus?.piper && !isCached
                           ? " — не скачан"
-                          : ""}
-                      </option>
-                    ))}
+                          : "";
+                      return (
+                        <option key={v.id} value={v.id}>
+                          {v.label}
+                          {suffix}
+                        </option>
+                      );
+                    })}
                   </select>
                 ) : (
                   <select
@@ -464,7 +512,76 @@ const SettingsDialog = ({ open, onOpenChange }) => {
             </div>
 
             {ttsEnabled &&
+              (ttsEngine === "piper-wasm" ||
+                (ttsEngine === "piper" && !isLocalApiHost())) && (
+                <div className="rounded-md border border-border/70 bg-background/60 p-2.5 space-y-2">
+                  <div className="flex items-center justify-between gap-2 text-[11px]">
+                    <span className="flex items-center gap-1.5 text-muted-foreground">
+                      {cachedWasmVoices.includes(ttsPiperVoice) ? (
+                        <>
+                          <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                          <span className="text-emerald-700 dark:text-emerald-300 font-medium">
+                            {t("settings.ttsWasmCached")}
+                          </span>
+                        </>
+                      ) : (
+                        <span>{t("settings.ttsWasmNotCached")}</span>
+                      )}
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {!cachedWasmVoices.includes(ttsPiperVoice) && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="h-7 text-[11px] gap-1.5"
+                        disabled={
+                          wasmDownload.phase === "downloading" ||
+                          wasmDownload.phase === "initializing"
+                        }
+                        onClick={() => {
+                          ensurePiperVoiceReady(ttsPiperVoice).catch(() => {});
+                        }}
+                      >
+                        {wasmDownload.phase === "downloading" ||
+                        wasmDownload.phase === "initializing" ? (
+                          <>
+                            <Loader2 className="h-3 w-3 animate-spin" />
+                            {t("settings.ttsWasmDownloading", {
+                              pct: wasmDownload.percent,
+                            })}
+                          </>
+                        ) : (
+                          <>
+                            <Download className="h-3 w-3" />
+                            {t("settings.ttsWasmDownloadBtn")}
+                          </>
+                        )}
+                      </Button>
+                    )}
+                    {cachedWasmVoices.length > 0 && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="h-7 text-[11px] gap-1 text-muted-foreground hover:text-destructive"
+                        onClick={async () => {
+                          await clearPiperWasmCache();
+                          setCachedWasmVoices([]);
+                        }}
+                      >
+                        <Trash2 className="h-3 w-3" />
+                        {t("settings.ttsWasmClearCache")}
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              )}
+
+            {ttsEnabled &&
               ttsEngine === "piper" &&
+              isLocalApiHost() &&
               engineStatus?.piper &&
               !engineStatus.piper.voices?.includes(ttsPiperVoice) && (
                 <p className="text-[11px] text-amber-700 dark:text-amber-300">

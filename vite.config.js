@@ -22,6 +22,12 @@ export default defineConfig(({ command }) => ({
           if (!id.includes('node_modules')) return undefined
           if (id.includes('@google/genai')) return 'vendor-genai'
           if (
+            id.includes('onnxruntime-web') ||
+            id.includes('@mintplex-labs/piper-tts-web')
+          ) {
+            return 'vendor-piper-wasm'
+          }
+          if (
             /[\\/]node_modules[\\/](react-markdown|remark-|rehype-|micromark|mdast-|hast-|unist-|unified|vfile|property-information|space-separated-tokens|comma-separated-tokens|decode-named-character-reference|character-entities|html-url-attributes|devlop|bail|trough|zwitch|ccount|longest-streak|estree-util|style-to)/.test(
               id,
             )
