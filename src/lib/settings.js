@@ -15,6 +15,122 @@ export const DEFAULT_TTS_SETTINGS = {
 
 export const TTS_ENGINES = ["piper", "piper-wasm", "edge", "browser"];
 
+// ── Stockfish 19 engine settings ─────────────────────────────────────────────
+export const STOCKFISH_SETTINGS_KEY = "chess-stockfish-settings";
+export const STOCKFISH_SETTINGS_CHANGED_EVENT =
+  "chess-stockfish-settings-changed";
+export const STOCKFISH_HASH_OPTIONS = [16, 32, 64, 128, 256];
+
+export const DEFAULT_STOCKFISH_SETTINGS = Object.freeze({
+  analysisDepth: 15, // 10..24 — live analysis / best move
+  gameReviewDepth: 10, // 8..18 — post-game full review (EVO)
+  multiPV: 3, // 1..5 — candidate lines
+  hashMb: 32, // 16 | 32 | 64 | 128 | 256
+  threads: 1, // 1 on single-threaded WASM (no COOP/COEP)
+});
+
+export const STOCKFISH_PRESETS = Object.freeze({
+  fast: Object.freeze({
+    analysisDepth: 12,
+    gameReviewDepth: 9,
+    multiPV: 2,
+    hashMb: 16,
+    threads: 1,
+  }),
+  balanced: DEFAULT_STOCKFISH_SETTINGS,
+  deep: Object.freeze({
+    analysisDepth: 20,
+    gameReviewDepth: 14,
+    multiPV: 4,
+    hashMb: 128,
+    threads: 1,
+  }),
+});
+
+export const getHardwareCores = () => {
+  if (typeof navigator === "undefined") return 1;
+  const cores = Number(navigator.hardwareConcurrency);
+  return Number.isFinite(cores) && cores >= 1 ? Math.round(cores) : 1;
+};
+
+/**
+ * Multi-threaded Stockfish WASM requires SharedArrayBuffer (COOP/COEP headers)
+ * AND a pthread-enabled binary. The app ships `stockfish-19-lite-single.wasm`
+ * so it runs reliably on GitHub Pages without COOP/COEP — therefore max active
+ * threads is 1 until a COOP/COEP multi-threaded worker is loaded.
+ */
+export const isStockfishMultiThreadSupported = () => false;
+
+export const getMaxStockfishThreads = () =>
+  isStockfishMultiThreadSupported() ? Math.min(8, getHardwareCores()) : 1;
+
+const clampInt = (value, min, max, fallback) => {
+  const n = Number.parseInt(value, 10);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.max(min, Math.min(max, n));
+};
+
+export const normalizeStockfishSettings = (raw = {}) => {
+  const src = raw && typeof raw === "object" ? raw : {};
+  const hashNum = Number(src.hashMb);
+  const hashMb = STOCKFISH_HASH_OPTIONS.includes(hashNum)
+    ? hashNum
+    : DEFAULT_STOCKFISH_SETTINGS.hashMb;
+
+  return {
+    analysisDepth: clampInt(
+      src.analysisDepth,
+      10,
+      24,
+      DEFAULT_STOCKFISH_SETTINGS.analysisDepth,
+    ),
+    gameReviewDepth: clampInt(
+      src.gameReviewDepth,
+      8,
+      18,
+      DEFAULT_STOCKFISH_SETTINGS.gameReviewDepth,
+    ),
+    multiPV: clampInt(src.multiPV, 1, 5, DEFAULT_STOCKFISH_SETTINGS.multiPV),
+    hashMb,
+    threads: clampInt(
+      src.threads,
+      1,
+      getMaxStockfishThreads(),
+      DEFAULT_STOCKFISH_SETTINGS.threads,
+    ),
+  };
+};
+
+export const getStockfishSettings = () => {
+  try {
+    const raw = localStorage.getItem(STOCKFISH_SETTINGS_KEY);
+    if (!raw) return { ...DEFAULT_STOCKFISH_SETTINGS };
+    return normalizeStockfishSettings(JSON.parse(raw));
+  } catch {
+    return { ...DEFAULT_STOCKFISH_SETTINGS };
+  }
+};
+
+export const saveStockfishSettings = (partial) => {
+  const next = normalizeStockfishSettings({
+    ...getStockfishSettings(),
+    ...(partial || {}),
+  });
+  try {
+    localStorage.setItem(STOCKFISH_SETTINGS_KEY, JSON.stringify(next));
+  } catch {
+    /* storage unavailable */
+  }
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(
+      new window.CustomEvent(STOCKFISH_SETTINGS_CHANGED_EVENT, {
+        detail: next,
+      }),
+    );
+  }
+  return next;
+};
+
 /** Local Piper voices (download with `npm run tts:model`). */
 export const PIPER_VOICES = [
   {

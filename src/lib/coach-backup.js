@@ -35,9 +35,11 @@ import {
   getCoachLanguage,
   getElo,
   getShowEngineArrows,
+  getStockfishSettings,
   getTtsSettings,
   saveAutoAnalysis,
   saveShowEngineArrows,
+  saveStockfishSettings,
   saveTtsSettings,
 } from "./settings.js";
 
@@ -119,6 +121,7 @@ export const exportCoachBackup = async () => {
     autoAnalysis: getAutoAnalysis(),
     autoExplainBlunders: getAutoExplainBlunders(),
     tts: getTtsSettings(),
+    stockfish: getStockfishSettings(),
     themeMode: storedThemeMode,
     designTheme: storedDesignTheme,
   });
@@ -349,6 +352,9 @@ export const importCoachBackup = async (payload, { mode = "merge" } = {}) => {
       }
       if (prefs.tts && typeof prefs.tts === "object") {
         saveTtsSettings(stripSecrets(prefs.tts));
+      }
+      if (prefs.stockfish && typeof prefs.stockfish === "object") {
+        saveStockfishSettings(prefs.stockfish);
       }
       if (
         prefs.themeMode === "system" ||

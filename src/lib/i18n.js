@@ -625,6 +625,34 @@ export const TRANSLATIONS = {
     "settings.ttsWasmDownloadBtn": "Скачать голос заранее",
     "settings.ttsWasmDownloading": "Загрузка: {pct}%…",
     "settings.ttsWasmClearCache": "Очистить кэш WASM",
+    "settings.tabCoach": "ИИ-тренер",
+    "settings.tabStockfish": "Stockfish 19",
+    "settings.tabTts": "Озвучка",
+    "settings.sfPresets": "Профиль производительности",
+    "settings.sfReset": "Сбросить",
+    "settings.sfPresetFast": "Быстрый",
+    "settings.sfPresetBalanced": "Баланс",
+    "settings.sfPresetDeep": "Глубокий",
+    "settings.sfTierFast": "быстро",
+    "settings.sfTierBalanced": "оптимально",
+    "settings.sfTierDeep": "глубоко",
+    "settings.sfAnalysisDepth": "Глубина анализа позиции",
+    "settings.sfAnalysisDepthHint":
+      "Сколько полуходов вперёд считает Stockfish в режиме «Анализ», «Лучший ход» и «Думай как гроссмейстер». Выше = точнее, но дольше.",
+    "settings.sfReviewDepth": "Глубина разбора партии (Анализ EVO)",
+    "settings.sfReviewDepthHint":
+      "Глубина оценки каждого хода при полном отчёте (точность, ACPL, ELO, поиск зевков). При 14+ разбор длинной партии займёт больше времени.",
+    "settings.sfMultiPv": "Количество линий (MultiPV)",
+    "settings.sfMultiPvHint":
+      "Сколько лучших вариантов-кандидатов одновременно показывает Stockfish.",
+    "settings.sfHash": "Хэш-таблица (RAM)",
+    "settings.sfMb": "МБ",
+    "settings.sfHashHint":
+      "Объём памяти для кэша просчитанных позиций (UCI-опция Hash). Больше памяти ускоряет глубокий анализ.",
+    "settings.sfThreads": "Потоки / Ядра CPU (Threads)",
+    "settings.sfHardwareCores": "в системе: {cores}",
+    "settings.sfThreadsSingleHint":
+      "Используется однопоточный Stockfish 19 WASM (lite-single) для 100% совместимости с GitHub Pages без серверных заголовков COOP/COEP (SharedArrayBuffer).",
     "tts.loading": "Готовлю озвучку…",
     "tts.piperUnavailable":
       "Локальный Piper недоступен ({reason}). Озвучиваю через Edge.",
@@ -1285,6 +1313,34 @@ export const TRANSLATIONS = {
     "settings.ttsWasmDownloadBtn": "Pre-download voice",
     "settings.ttsWasmDownloading": "Downloading: {pct}%…",
     "settings.ttsWasmClearCache": "Clear WASM cache",
+    "settings.tabCoach": "AI Coach",
+    "settings.tabStockfish": "Stockfish 19",
+    "settings.tabTts": "Voiceover",
+    "settings.sfPresets": "Performance Preset",
+    "settings.sfReset": "Reset",
+    "settings.sfPresetFast": "Fast",
+    "settings.sfPresetBalanced": "Balanced",
+    "settings.sfPresetDeep": "Deep",
+    "settings.sfTierFast": "fast",
+    "settings.sfTierBalanced": "balanced",
+    "settings.sfTierDeep": "deep",
+    "settings.sfAnalysisDepth": "Position Analysis Depth",
+    "settings.sfAnalysisDepthHint":
+      "How many plies ahead Stockfish searches for Live Analysis, Best Move, and Think Like a GM. Higher is stronger but slower.",
+    "settings.sfReviewDepth": "Full Game Review Depth (EVO)",
+    "settings.sfReviewDepthHint":
+      "Search depth per move during post-game reports (accuracy, ACPL, ELO, blunder detection). Higher values take longer on long games.",
+    "settings.sfMultiPv": "Candidate Lines (MultiPV)",
+    "settings.sfMultiPvHint":
+      "How many top variations Stockfish calculates and displays simultaneously.",
+    "settings.sfHash": "Hash Table Memory (RAM)",
+    "settings.sfMb": "MB",
+    "settings.sfHashHint":
+      "Memory reserved for transposition cache (UCI Hash option). Larger hash speeds up deep searches.",
+    "settings.sfThreads": "CPU Threads / Cores",
+    "settings.sfHardwareCores": "system: {cores}",
+    "settings.sfThreadsSingleHint":
+      "Runs single-threaded Stockfish 19 WASM (lite-single) so it works reliably on GitHub Pages without server COOP/COEP headers (SharedArrayBuffer).",
     "tts.loading": "Preparing voice…",
     "tts.piperUnavailable":
       "Local Piper is unavailable ({reason}). Speaking via Edge.",

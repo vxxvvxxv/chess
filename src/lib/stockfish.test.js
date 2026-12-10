@@ -1,6 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
+  DEFAULT_STOCKFISH_SETTINGS,
+  getStockfishSettings,
+  normalizeStockfishSettings,
+  saveStockfishSettings,
+} from "@/lib/settings";
+import {
   destroyStockfishEngine,
   getStockfishEngine,
   StockfishEngine,
@@ -138,5 +144,58 @@ describe("StockfishEngine", () => {
     vi.stubGlobal("Worker", MockWorker);
 
     await expect(engine.init()).resolves.toBe(engine);
+  });
+
+  it("clamps Stockfish settings and applies UCI Hash and default analysis depth/MultiPV", async () => {
+    const store = new Map();
+    vi.stubGlobal("localStorage", {
+      getItem: (k) => (store.has(k) ? store.get(k) : null),
+      setItem: (k, v) => store.set(String(k), String(v)),
+      removeItem: (k) => store.delete(String(k)),
+    });
+
+    expect(
+      normalizeStockfishSettings({
+        analysisDepth: 99,
+        gameReviewDepth: 2,
+        multiPV: 10,
+        hashMb: 999,
+        threads: 16,
+      }),
+    ).toEqual({
+      analysisDepth: 24,
+      gameReviewDepth: 8,
+      multiPV: 5,
+      hashMb: DEFAULT_STOCKFISH_SETTINGS.hashMb,
+      threads: 1,
+    });
+
+    saveStockfishSettings({
+      analysisDepth: 20,
+      gameReviewDepth: 14,
+      multiPV: 4,
+      hashMb: 128,
+    });
+    expect(getStockfishSettings()).toMatchObject({
+      analysisDepth: 20,
+      gameReviewDepth: 14,
+      multiPV: 4,
+      hashMb: 128,
+    });
+
+    const engine = getStockfishEngine();
+    await engine.analyze("startpos");
+
+    const messages = MockWorker.instances[0].messages;
+    expect(messages).toContain("setoption name Hash value 128");
+    expect(messages).toContain("setoption name MultiPV value 4");
+    expect(messages).toContain("go depth 20");
+
+    // Updating Hash dynamically sends a new UCI Hash command on the next request
+    saveStockfishSettings({ hashMb: 64 });
+    await engine.analyze("startpos");
+    expect(MockWorker.instances[0].messages).toContain(
+      "setoption name Hash value 64",
+    );
   });
 });

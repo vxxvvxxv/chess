@@ -26,6 +26,7 @@ import {
   getGoogleModel,
   getModel,
   getProvider,
+  getStockfishSettings,
   getTtsSettings,
 } from "@/lib/settings";
 import { getStockfishEngine } from "@/lib/stockfish";
@@ -425,7 +426,8 @@ const useEngineCoach = ({
     try {
       const sf = getStockfishEngine();
       const fen = gameRef.current.fen();
-      const result = await sf.analyze(fen, 15, 1);
+      const { analysisDepth } = getStockfishSettings();
+      const result = await sf.analyze(fen, analysisDepth, 1);
       if (getEpoch() !== epoch) return;
       applyEvalScore(result, fen);
       const seed = messageSeedReference.current++;
@@ -488,7 +490,8 @@ const useEngineCoach = ({
     try {
       const sf = getStockfishEngine();
       const fen = gameRef.current.fen();
-      const result = await sf.analyze(fen, 12, 1);
+      const { analysisDepth } = getStockfishSettings();
+      const result = await sf.analyze(fen, Math.max(10, analysisDepth - 3), 1);
       if (getEpoch() !== epoch) return;
       const seed = messageSeedReference.current++;
       const card = buildHintCard(result, fen, seed);
@@ -513,9 +516,10 @@ const useEngineCoach = ({
       setAnalysisProgress(0);
       setGameReport(null);
       try {
+        const { gameReviewDepth } = getStockfishSettings();
         const report = await analyzeFullGame(
           history,
-          10,
+          gameReviewDepth,
           (done, total) => {
             if (getEpoch() === epoch) {
               setAnalysisProgress(Math.round((done / total) * 100));
@@ -593,9 +597,11 @@ const useEngineCoach = ({
       try {
         const sf = getStockfishEngine();
         const fen = gameRef.current.fen();
+        const { analysisDepth, multiPV } = getStockfishSettings();
+        const deepDepth = Math.min(24, Math.max(analysisDepth, analysisDepth + 2));
 
-        // Deep MultiPV analysis — 3 lines at depth 18
-        const result = await sf.analyze(fen, 18, 3);
+        // Deep MultiPV analysis using user Stockfish settings
+        const result = await sf.analyze(fen, deepDepth, multiPV);
         if (isStale()) return;
         applyEvalScore(result, fen);
 

@@ -11,12 +11,13 @@
  */
 
 import { withBaseUrl } from "./base-url.js";
+import { getStockfishSettings } from "./settings.js";
 
 const SKILL = { easy: 3, medium: 12, hard: 20 };
 const MOVETIME = { easy: 150, medium: 800, hard: 2000 };
 const INIT_TIMEOUT_MS = 90_000;
 const MOVE_TIMEOUT_EXTRA_MS = 15_000;
-const ANALYZE_TIMEOUT_MS = 120_000;
+const ANALYZE_TIMEOUT_MS = 180_000;
 
 export class StockfishEngine {
   constructor() {
@@ -25,6 +26,8 @@ export class StockfishEngine {
     this._initPromise = null;
     this._initTimeoutId = null;
     this._pending = null;
+    this._appliedHashMb = null;
+    this._appliedThreads = null;
     // Requests are strictly serialized: one UCI search at a time, so a
     // `bestmove` line can never be attributed to the wrong request.
     this._chain = Promise.resolve();
@@ -46,6 +49,24 @@ export class StockfishEngine {
     }
     this._ready = false;
     this._initPromise = null;
+    this._appliedHashMb = null;
+    this._appliedThreads = null;
+  }
+
+  _buildEngineOptionCommands() {
+    const { hashMb, threads } = getStockfishSettings();
+    const cmds = [];
+    if (hashMb !== this._appliedHashMb) {
+      cmds.push(`setoption name Hash value ${hashMb}`);
+      this._appliedHashMb = hashMb;
+    }
+    if (threads !== this._appliedThreads && threads > 1) {
+      cmds.push(`setoption name Threads value ${threads}`);
+      this._appliedThreads = threads;
+    } else if (this._appliedThreads === null) {
+      this._appliedThreads = threads;
+    }
+    return cmds;
   }
 
   // ── Lazy init ─────────────────────────────────────────────────────────────
@@ -64,6 +85,9 @@ export class StockfishEngine {
           // Init handshake (handled before _ready is true)
           if (!this._ready) {
             if (line === "uciok") {
+              for (const cmd of this._buildEngineOptionCommands()) {
+                this._worker.postMessage(cmd);
+              }
               this._worker.postMessage("isready");
               return;
             }
@@ -221,6 +245,7 @@ export class StockfishEngine {
     return this._schedule(
       "move",
       [
+        ...this._buildEngineOptionCommands(),
         "setoption name MultiPV value 1",
         `setoption name Skill Level value ${skill}`,
         `position fen ${fen}`,
@@ -237,15 +262,19 @@ export class StockfishEngine {
    * @param {number} [multiPV]   number of top lines to return
    * @returns {Promise<{ lines, bestMove, scoreCp, isMate, mateIn, pv }>} analysis result with multiple lines and best move
    */
-  analyze(fen, depth = 18, multiPV = 3, { clearHash = false } = {}) {
+  analyze(fen, depth, multiPV, { clearHash = false } = {}) {
+    const cfg = getStockfishSettings();
+    const resolvedDepth = depth ?? cfg.analysisDepth;
+    const resolvedMultiPV = multiPV ?? cfg.multiPV;
     return this._schedule(
       "analyze",
       [
+        ...this._buildEngineOptionCommands(),
         ...(clearHash ? ["ucinewgame"] : []),
-        `setoption name MultiPV value ${multiPV}`,
+        `setoption name MultiPV value ${resolvedMultiPV}`,
         "setoption name Skill Level value 20", // full strength for analysis
         `position fen ${fen}`,
-        `go depth ${depth}`,
+        `go depth ${resolvedDepth}`,
       ],
       ANALYZE_TIMEOUT_MS,
     );
@@ -275,6 +304,8 @@ export class StockfishEngine {
     }
     this._ready = false;
     this._initPromise = null;
+    this._appliedHashMb = null;
+    this._appliedThreads = null;
   }
 }
 

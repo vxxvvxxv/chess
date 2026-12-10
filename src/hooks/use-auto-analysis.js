@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 
 import { buildAnalysisArrows } from "@/lib/engine-arrows";
+import {
+  getStockfishSettings,
+  STOCKFISH_SETTINGS_CHANGED_EVENT,
+} from "@/lib/settings";
 import { getStockfishEngine } from "@/lib/stockfish";
 
 export const AUTO_ANALYSIS_DEPTH = 15;
@@ -36,7 +40,24 @@ const useAutoAnalysis = ({
   getEngine = getStockfishEngine,
 }) => {
   const [analysis, setAnalysis] = useState(null);
+  const [sfSettings, setSfSettings] = useState(getStockfishSettings);
   const requestIdReference = useRef(0);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return undefined;
+    const onSettingsChanged = (event) => {
+      setSfSettings(event?.detail || getStockfishSettings());
+    };
+    window.addEventListener(
+      STOCKFISH_SETTINGS_CHANGED_EVENT,
+      onSettingsChanged,
+    );
+    return () =>
+      window.removeEventListener(
+        STOCKFISH_SETTINGS_CHANGED_EVENT,
+        onSettingsChanged,
+      );
+  }, []);
 
   useEffect(() => {
     requestIdReference.current += 1;
@@ -47,13 +68,12 @@ const useAutoAnalysis = ({
       requestIdReference.current === requestId &&
       (!gameRef?.current || gameRef.current.fen() === fen);
 
+    const depth = sfSettings.analysisDepth || AUTO_ANALYSIS_DEPTH;
+    const lines = sfSettings.multiPV || AUTO_ANALYSIS_LINES;
+
     const timer = setTimeout(async () => {
       try {
-        const result = await getEngine().analyze(
-          fen,
-          AUTO_ANALYSIS_DEPTH,
-          AUTO_ANALYSIS_LINES,
-        );
+        const result = await getEngine().analyze(fen, depth, lines);
         if (!isCurrent()) return;
         setAnalysis({ fen, result });
         applyEvalScore?.(result, fen);
@@ -72,6 +92,9 @@ const useAutoAnalysis = ({
     getEngine,
     applyEvalScore,
     setBestMoveArrows,
+    sfSettings.analysisDepth,
+    sfSettings.multiPV,
+    sfSettings.hashMb,
   ]);
 
   let status = "off";
